@@ -410,6 +410,11 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-row.cur { background:#fff3e0; border-radius:6px; }
 .nav-row.ks { color:#777; font-style:italic; }
 .nav-row.rest { color:#2a6fb0; font-weight:700; }
+/* 便と便の間の休憩（2026-11-30）。まだ来ていない休憩はゆるやかに点滅。過ぎた休憩は点滅しない */
+.nav-row.rest.br { color:#00695c; background:#e0f5f1; box-shadow:inset 4px 0 0 #26a69a; padding-left:8px; }   /* 休憩はミントの緑。系統の緑（#43a047）とは別の青みの緑（2026-11-30） */
+.nav-row.rest.blink { animation: navRestBlink 2.4s ease-in-out infinite; }
+@keyframes navRestBlink { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+.nav-row.rest small { font-weight:700; opacity:.85; margin-left:4px; }
 /* 経由（系統）。同じ行き先で経由が2つ以上ある区間は黄色で注意 */
 .nav-via { display:inline-block; margin-top:5px; padding:2px 8px; border-radius:7px; background:#eef3ff; color:#2a4fa0;
   font-size:calc(13px * var(--fs, 1)); font-weight:800; line-height:1.4; }
@@ -5083,7 +5088,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v343';
+const APP_VERSION   = 'v344';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -5305,7 +5310,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.63';
+const APP_LABEL = 'バージョン 4.64';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -10046,8 +10051,23 @@ function renderNav(){
 
   /* 今日の行程の一覧 */
   let L='<div class="nav-list">';
+  /* 便と便の間に「休憩」を入れる（2026-11-30 乗務員さんより）。
+     前の便の着いた場所と、次の便の出る場所が同じなら「休憩」、違えば「休憩（回送込）」。
+     系統表の「休」の行はこれに置き換える。営業所へ戻ったあと（中間解放・乗る分の間）は休憩ではないので出さない */
+  let prevRow = null;
   pl.items.forEach(function(x){
-    if(x.k==='休'){ L+='<div class="nav-row rest"><span class="tm">☕</span>休憩（'+navPlaceName(x.p)+'）</div>'; return; }
+    if(x.k==='休') return;
+    if(prevRow && !(prevRow.syn && prevRow.t==='営')){
+      const gap = navMin(x.d) - navMin(prevRow.a);
+      if(gap >= 15){   // 15分未満は折り返しなので休憩は出さない（2026-11-30 乗務員さんより）
+        const same = !x.f || !prevRow.t || x.f===prevRow.t;
+        const rpast = navMin(x.d) <= nm;
+        L+='<div class="nav-row rest br'+(rpast?' past':' blink')+'"><span class="tm">'+prevRow.a+'→'+x.d+'</span>'
+          +'<span>☕ '+(same ? '休憩' : '休憩（回送込）')+'<small>'+gap+'分</small>'
+          +(same && x.f ? '<br><small style="margin-left:0">'+navPlaceName(x.f)+'</small>' : '')+'</span></div>';
+      }
+    }
+    prevRow = x;
     const past = navMin(x.a)<=nm, cur=(x===curTrip||x===nextTrip);
     const vcol=navViaColor(x), vmul=navViaMulti(x);
     L+='<div class="nav-row'+(past?' past':'')+(cur?' cur':'')+(x.k==='回送'?' ks':'')+(vcol?' vc-'+vcol:(vmul?' vw':''))+'">'
