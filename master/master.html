@@ -10052,30 +10052,43 @@ function renderNav(){
   /* 今日の行程の一覧 */
   let L='<div class="nav-list">';
   /* 便と便の間に「休憩」を入れる（2026-11-30 乗務員さんより）。
-     前の便の着いた場所と、次の便の出る場所が同じなら「休憩」、違えば「休憩（回送込）」。
-     系統表の「休」の行はこれに置き換える。営業所へ戻ったあと（中間解放・乗る分の間）は休憩ではないので出さない */
-  let prevRow = null;
-  pl.items.forEach(function(x){
-    if(x.k==='休') return;
-    if(prevRow && !(prevRow.syn && prevRow.t==='営')){
-      const gap = navMin(x.d) - navMin(prevRow.a);
-      if(gap >= 15){   // 15分未満は折り返しなので休憩は出さない（2026-11-30 乗務員さんより）
-        const same = !x.f || !prevRow.t || x.f===prevRow.t;
-        const rpast = navMin(x.d) <= nm;
-        L+='<div class="nav-row rest br'+(rpast?' past':' blink')+'"><span class="tm">'+prevRow.a+'→'+x.d+'</span>'
-          +'<span>☕ '+(same ? '休憩' : '休憩（回送込）')+'<small>'+gap+'分</small>'
-          +(same && x.f ? '<br><small style="margin-left:0">'+navPlaceName(x.f)+'</small>' : '')+'</span></div>';
-      }
-    }
-    prevRow = x;
+     ・営業の便が着いてから、次の営業の便が出るまでを休憩とする（15分未満は折り返しなので出さない）
+     ・間に回送（回送・待機も）があれば、その回送の行はまとめて「☕ 休憩（回送込）◯分」の1行にする
+       例：18:36 学研北生駒駅着 → 回送 → 19:20 学研奈良登美ケ丘駅発 ＝ 休憩（回送込）44分
+     ・回送が無くても、着いた場所と次に出る場所が違えば「休憩（回送込）」
+     ・営業所へ戻る／営業所から出る（中間解放・乗る分の間）をはさむ所は休憩ではないので、今まで通り
+     ・系統表の「休」の行はこれに置き換える */
+  const rows = pl.items.filter(function(x){ return x.k!=='休'; });
+  const rowHtml = function(x){
     const past = navMin(x.a)<=nm, cur=(x===curTrip||x===nextTrip);
     const vcol=navViaColor(x), vmul=navViaMulti(x);
-    L+='<div class="nav-row'+(past?' past':'')+(cur?' cur':'')+(x.k==='回送'?' ks':'')+(vcol?' vc-'+vcol:(vmul?' vw':''))+'">'
+    return '<div class="nav-row'+(past?' past':'')+(cur?' cur':'')+(x.k==='回送'?' ks':'')+(vcol?' vc-'+vcol:(vmul?' vw':''))+'">'
       +'<span class="tm">'+x.d+'→'+x.a+'</span>'
       +'<span>'+(x.k==='回送' ? ksName(x) : navRoute(x.f,x.t))
         +(x.v && !x.k ? '<br><span class="vt'+(vcol?' vc-'+vcol:(vmul?' w':''))+'">'+navViaMark(x)+navViaName(x.v)+'</span>' : '')+'</span>'
       +'</div>';
-  });
+  };
+  for(let i=0;i<rows.length;i++){
+    const x=rows[i];
+    L+=rowHtml(x);
+    if(x.k==='回送') continue;
+    /* 次の営業の便を探す（間は回送だけ。営業所へ戻る・出る行があれば休憩ではない） */
+    let j=i+1, ks=0, cut=false;
+    while(j<rows.length && rows[j].k==='回送'){
+      if(rows[j].syn || rows[j].f==='営' || rows[j].t==='営'){ cut=true; break; }
+      ks++; j++;
+    }
+    if(cut || j>=rows.length) continue;
+    const y=rows[j];
+    const gap = navMin(y.d) - navMin(x.a);
+    if(gap < 15) continue;   // 折り返し。回送の行もそのまま出す
+    const moved = ks>0 || (x.t && y.f && x.t!==y.f);
+    const rpast = navMin(y.d) <= nm;
+    L+='<div class="nav-row rest br'+(rpast?' past':' blink')+'"><span class="tm">'+x.a+'→'+y.d+'</span>'
+      +'<span>☕ '+(moved ? '休憩（回送込）' : '休憩')+'<small>'+gap+'分</small>'
+      +'<br><small style="margin-left:0">'+((moved && x.t!==y.f) ? navPlaceName(x.t)+' → '+navPlaceName(y.f) : navPlaceName(y.f))+'</small></span></div>';   // 回送・待機で同じ場所なら場所は1つ
+    i=j-1;   // 間の回送の行は休憩（回送込）にまとめたので出さない
+  }
   lb.innerHTML=L+'</div>';
 }
 
