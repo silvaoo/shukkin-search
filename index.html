@@ -5088,7 +5088,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v346';
+const APP_VERSION   = 'v348';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -5310,7 +5310,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.66';
+const APP_LABEL = 'バージョン 4.67';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -10082,12 +10082,16 @@ function renderNav(){
     const y=rows[j];
     const gap = navMin(y.d) - navMin(x.a);
     if(gap < 15) continue;   // 折り返し。回送の行もそのまま出す
-    /* 着いた場所と次に出る場所が同じなら、間に「回送・待機」があっても回送は無いので「休憩」（2026-11-30 乗務員さんより） */
-    const moved = !!(x.t && y.f && x.t!==y.f);
+    /* 着いた場所と次に出る場所が同じで、間が「回送・待機」（場所が変わらない）だけなら「休憩」。
+       同じ場所に戻ってきても、間に UT場 などへ行く回送があれば「休憩（回送込）」（2026-11-30 乗務員さんより） */
+    const path=[x.t];
+    for(let k=i+1;k<j;k++){ const c=rows[k].t; if(c && c!==path[path.length-1]) path.push(c); }   // 回送の行き先だけを順にたどる
+    if(y.f && y.f!==path[path.length-1]) path.push(y.f);
+    const moved = path.length>1;
     const rpast = navMin(y.d) <= nm;
     L+='<div class="nav-row rest br'+(rpast?' past':' blink')+'"><span class="tm">'+x.a+'→'+y.d+'</span>'
       +'<span>☕ '+(moved ? '休憩（回送込）' : '休憩')+'<small>'+gap+'分</small>'
-      +'<br><small style="margin-left:0">'+((moved && x.t!==y.f) ? navPlaceName(x.t)+' → '+navPlaceName(y.f) : navPlaceName(y.f))+'</small></span></div>';   // 回送・待機で同じ場所なら場所は1つ
+      +'<br><small style="margin-left:0">'+(moved ? path.map(navPlaceName).join(' → ') : navPlaceName(y.f))+'</small></span></div>';   // 例：富雄駅 → 富雄UT場 → 富雄駅
     i=j-1;   // 間の回送の行は休憩（回送込）にまとめたので出さない
   }
   lb.innerHTML=L+'</div>';
