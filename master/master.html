@@ -386,6 +386,9 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-run { text-align:center; font-size:calc(22px * var(--fs, 1)); font-weight:900; color:#d32f2f; letter-spacing:.1em;
   background:#ffebee; border:2px solid #e53935; border-radius:10px; padding:6px 4px; animation: navBlink 1.2s ease-in-out infinite; }
 .nav-run.ks { color:#6a1b9a; background:#f3e5f5; border-color:#8e24aa; }
+.nav-run.wk { color:#8a4b00; background:#fff3e0; border-color:#f39c12; }   /* 手入れ・業務中（2026-12-01） */
+.nav-row.wk { color:#8a4b00; font-style:normal; font-weight:700; background:#fff6e8; box-shadow:inset 4px 0 0 #f39c12; padding-left:8px; }
+.nav-row.wk small { font-weight:600; color:#7a5a2a; }
 .nav-safe { text-align:center; font-size:calc(15px * var(--fs, 1)); font-weight:800; color:#b71c1c; margin-top:6px; }
 @keyframes navBlink { 0%,100% { opacity:1; } 50% { opacity:.25; } }
 @media (prefers-reduced-motion: reduce) { .nav-run { animation:none; } }
@@ -9645,7 +9648,7 @@ function navPlan(date, dialOverride){
     let last=0;
     list.forEach(function(x){
       /* すぐ近くの場所どうしの回送（学研北生駒駅→営業所など）は、着いたらそのまま休憩なので出さない */
-      if(x.k==='回送' && navNear(x.f, x.t)) return;
+      if(x.k==='回送' && navNear(x.f, x.t) && !x.n && !x.g) return;   // 着替えなどの添え書き（n）がある行は出す（2026-12-01）
       const key = (x.k==='休') ? last+0.5 : navMin(x.d);
       if(x.k!=='休') last=navMin(x.a);
       const xx = (pc.src===NAV) ? x : navXlate(pc.code, pc.src, x);   // 他のダイヤは略号を直す
@@ -9919,10 +9922,14 @@ function renderNav(){
   /* 回送で発着が同じ場所のものは、その場での待機を含むので「回送・待機」と呼ぶ */
   const ksName=function(x){
     /* 業務（朝予備・ゴミ回収 など）。行程データの g に業務の名前。そのあとの回送もまとめて1行（2026-11-20） */
+    /* 手入れ（車両整備）・営業所での業務（2026-12-01）：te=1 が手入れ、n に業務の中身 */
+    if(x.te) return '🔧 '+escapeHtml(x.g);
+    if(x.g && x.f==='営' && x.t==='営') return '🧹 '+escapeHtml(x.g)+(x.n ? '<br><small>'+escapeHtml(x.n)+'</small>' : '');
     if(x.g) return '業務（'+escapeHtml(x.g)+'）'
       + (x.t==='営' ? ' → 営業所へ戻る' : (x.t && x.t!==x.f ? ' → '+navPlaceName(x.t)+'へ回送' : ''));
     if(x.f && x.f===x.t) return '回送・待機（'+navPlaceName(x.f)+'）';
-    if(x.t==='営') return (x.f ? '営業所へ戻る（'+navPlaceName(x.f)+'から）' : '営業所へ戻る') + (x.syn ? '<small>（時刻は目安）</small>' : '');
+    if(x.t==='営') return (x.f ? '営業所へ戻る（'+navPlaceName(x.f)+'から）' : '営業所へ戻る') + (x.syn ? '<small>（時刻は目安）</small>' : '')
+      + (x.n ? '<br><small>'+escapeHtml(x.n)+'</small>' : '');   // 例：作業服に着替え（2026-12-01）
     if(x.f==='営' && x.syn) return '営業所から出庫（→ '+navPlaceName(x.t)+'）<small>（時刻は目安）</small>';
     return '回送（'+navRoute(x.f,x.t)+'）';
   };
@@ -9983,7 +9990,18 @@ function renderNav(){
     curTrip = trips.find(function(x){ return navMin(x.d)<=nm && nm<navMin(x.a); }) || null;
     nextTrip = trips.find(function(x){ return navMin(x.d)>nm; }) || null;
     const prev = trips.filter(function(x){ return navMin(x.a)<=nm; }).pop() || null;
-    if(curTrip){
+    if(curTrip && curTrip.te){
+      /* 手入れ中：怪我に気をつける（2026-12-01 乗務員さんより） */
+      h+='<div class="nav-run wk">🔧 手入れ中</div>'
+       +'<div class="nav-safe">⚠ 怪我のないように気をつけて作業してください</div>'
+       +'<div class="nav-next"><small>手入れ　'+curTrip.d+'〜'+curTrip.a+'</small></div>'
+       +'<div class="nav-cd">終わりまで <b>'+(navMin(curTrip.a)-nm)+'</b> 分</div>';
+    }else if(curTrip && curTrip.g && curTrip.f==='営' && curTrip.t==='営'){
+      h+='<div class="nav-run wk">🧹 業務中</div>'
+       +'<div class="nav-next"><small>'+escapeHtml(curTrip.g)+'　'+curTrip.d+'〜'+curTrip.a+'</small></div>'
+       +(curTrip.n ? '<div class="nav-then">'+escapeHtml(curTrip.n)+'</div>' : '')
+       +'<div class="nav-cd">終わりまで <b>'+(navMin(curTrip.a)-nm)+'</b> 分</div>';
+    }else if(curTrip){
       h+='<div class="nav-run'+(curTrip.k==='回送'?' ks':'')+'">'+(curTrip.g?'🧰 業務中':(curTrip.k==='回送'?'🚌 回送中':'🚌 運行中'))+'</div>'
        +(curTrip.g ? '' : '<div class="nav-safe">⚠ 気をつけて運転してください</div>')
        +'<div class="nav-next"><small>'+(curTrip.g ? ksName(curTrip)+'　'+curTrip.a+'まで' : navRoute(curTrip.f,curTrip.t)+'　'+curTrip.a+'着予定')+'</small></div>';
@@ -10026,8 +10044,15 @@ function renderNav(){
       /* 同じ区間（行き・帰り）を前に走った便。経由が変わるなら知らせる */
       const prevSame = trips.filter(function(x){ return !x.k && x.v && navMin(x.d)<navMin(nextTrip.d)
         && [x.f,x.t].sort().join('|')===[nextTrip.f,nextTrip.t].sort().join('|'); }).pop() || null;
+      /* 手入れ・業務のすぐ後に続くものは「そのあと」とだけ出す（あと◯分が二つ並ばないように） */
+      if(curTrip && (curTrip.te || curTrip.g) && navMin(nextTrip.d)===navMin(curTrip.a)){
+        h+='<div class="nav-then">そのあと '+nextTrip.d+'〜 '+ksName(nextTrip).replace(/<br>/g,'　')+'</div>';
+      }else{
       h+='<div class="nav-next">次は '+desc(nextTrip)+'</div>'+navViaTag(nextTrip, prevSame)
-       +'<div class="nav-cd">発車まで <b>'+(navMin(nextTrip.d)-nm)+'</b> 分</div>';
+       +'<div class="nav-cd">'+((nextTrip.te || (nextTrip.g && nextTrip.f==='営' && nextTrip.t==='営')) ? '始まるまで' : '発車まで')
+       +' <b>'+(navMin(nextTrip.d)-nm)+'</b> 分</div>';
+      if(nextTrip.te) h+='<div class="nav-then">手入れは '+nextTrip.d+'〜'+nextTrip.a+'。怪我のないように気をつけて作業してください</div>';
+      }
       if(nextTrip.k==='回送'){
         const after = trips.find(function(x){ return x.k!=='回送' && navMin(x.d)>=navMin(nextTrip.a); });
         if(after) h+='<div class="nav-then">そのあと '+after.d+' '+navPlaceName(after.f)+'発 → '+navPlaceName(after.t)+'</div>';
@@ -10085,7 +10110,8 @@ function renderNav(){
   };
   for(let i=0;i<rows.length;i++){
     const x=rows[i];
-    L+=rowHtml(x);
+    /* 手入れ・営業所での業務は、回送（灰色の斜め字）ではなく橙の行にする */
+    L+=(x.te || (x.g && x.f==='営' && x.t==='営')) ? rowHtml(x).replace(' ks','').replace('class="nav-row','class="nav-row wk') : rowHtml(x);
     if(x.k==='回送') continue;
     /* 次の営業の便を探す（間は回送だけ。営業所へ戻る・出る行があれば休憩ではない） */
     let j=i+1, ks=0, cut=false;
