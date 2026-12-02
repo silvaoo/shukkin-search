@@ -1361,6 +1361,27 @@ body.multi .only-multi{ display:block !important; }
 .rv-cell-lb{ font-size:calc(11.5px * var(--fs, 1)); color:var(--dim); }
 .rv-cell-v{ font-size:calc(21px * var(--fs, 1)); font-weight:800; font-variant-numeric:tabular-nums; }
 .rv-cell-v small{ font-size:calc(12px * var(--fs, 1)); font-weight:400; }
+/* 年休の残り（2026-12-02） */
+.rv-cell.tap{ cursor:pointer; }
+.rv-cell.tap .rv-cell-lb::after{ content:' ▾'; }
+.lv-box{ background:var(--bg-card); border:1px solid #ff5c72; border-radius:12px; padding:12px; margin-bottom:9px;
+  font-size:calc(13px * var(--fs, 1)); }
+.lv-h{ font-weight:800; color:#ff5c72; margin-bottom:8px; font-size:calc(14px * var(--fs, 1)); }
+.lv-pool{ border-top:1px dashed var(--border); padding:8px 0 6px; }
+.lv-pool:first-of-type{ border-top:none; padding-top:0; }
+.lv-pool-t{ color:var(--dim); font-size:calc(12px * var(--fs, 1)); }
+.lv-pool-v{ font-size:calc(19px * var(--fs, 1)); font-weight:800; font-variant-numeric:tabular-nums; }
+.lv-pool-v small{ font-size:calc(12px * var(--fs, 1)); font-weight:600; color:var(--dim); margin-left:4px; }
+.lv-pool-s{ font-size:calc(12px * var(--fs, 1)); color:var(--dim); margin-top:2px; }
+.lv-ng{ color:#ff5c72; font-weight:800; }
+.lv-list{ margin-top:6px; font-size:calc(12.5px * var(--fs, 1)); }
+.lv-list div{ display:flex; gap:8px; padding:3px 0; border-bottom:1px dotted var(--border); }
+.lv-list b{ margin-left:auto; font-variant-numeric:tabular-nums; }
+.lv-edit{ margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.lv-edit input{ width:6.5em; padding:7px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text);
+  font-size:calc(15px * var(--fs, 1)); font-variant-numeric:tabular-nums; }
+.lv-btn{ padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:transparent; color:var(--text);
+  font-size:calc(12.5px * var(--fs, 1)); font-family:inherit; cursor:pointer; }
 .rv-bars{ background:var(--bg-card); border:1px solid var(--border); border-radius:12px;
   padding:12px; margin-bottom:9px; }
 .rv-bars-t{ font-size:calc(12px * var(--fs, 1)); color:var(--dim); margin-bottom:8px; }
@@ -5106,7 +5127,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v350';
+const APP_VERSION   = 'v351';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -5328,7 +5349,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.69';
+const APP_LABEL = 'バージョン 4.70';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -7015,6 +7036,128 @@ const REV_MAX_AHEAD=1;
 let revOffset=0;      // 0=今の期間、-1=前の期間、+1=次の期間
 let revAll=false;     // true=登録した時間外を全期間まとめて見る
 let revOpenDays=false;
+let revLeaveOpen=false;     // ふりかえりの「年休」をタップして開く残りの表示（2026-12-02）
+let revLeaveEdit=false;
+
+/* =====================================================================
+   年休の残り（2026-12-02 乗務員さんより）
+   ・年休は毎年 9/16 に20日もらえる。前の年の分は 9/15 で消える（買取り）
+   ・1日は 7時間39分（459分）。20日＝153:00
+   ・年休の日は、その日のダイヤの労働時間を、前年分から先に引いていく
+   ・何日使ったかは、使った時間を 7:39 で割り、端数が 3:50 以上なら1日に切り上げ（四捨五入）
+   ・最初は「前年20日・本年20日（9/16時点）」とみなす。確認書の残り時間で直せる。
+     直した日より後の年休だけを引く
+   ・覚えておくもの：直した残り時間と直した日（a-leave-base）。
+     消えるのは「初めの値に戻す」を押した時か、アプリを消した時。9/16 を過ぎると自動で次の年に繰り越す
+   ===================================================================== */
+const LV_DAY=459, LV_GRANT=20, LV_FULL=LV_DAY*LV_GRANT;   // 153:00
+const LV_KEY='a-leave-base';
+function lvHm(min){ min=Math.max(0,Math.round(min)); return Math.floor(min/60)+':'+String(min%60).padStart(2,'0'); }
+function lvParse(t){
+  const m=String(t||'').trim().replace(/[：．.]/g,':').match(/^(\d{1,3})(?::(\d{1,2}))?$/);
+  if(!m) return null;
+  const v=parseInt(m[1],10)*60+(m[2]?parseInt(m[2],10):0);
+  return (v>=0 && v<=LV_FULL) ? v : null;
+}
+/* 使った時間 → 使った日数（端数 230分＝3:50 以上で1日） */
+function lvUsedDays(u){ u=Math.max(0,u); return Math.floor(u/LV_DAY) + ((u%LV_DAY)>=230 ? 1 : 0); }
+function lvDays(remain){ return LV_GRANT - lvUsedDays(LV_FULL-remain); }
+/* あと何分使うと、日数が1つ減るか */
+function lvToNext(remain){
+  const u=LV_FULL-remain, k=lvUsedDays(u);
+  return (k*LV_DAY+230) - u;
+}
+/* その日付が入る年休の年度の始まり（9/16） */
+function lvStart(d){ const y=(d.getMonth()>8 || (d.getMonth()===8 && d.getDate()>=16)) ? d.getFullYear() : d.getFullYear()-1; return new Date(y,8,16); }
+function lvLoadBase(){ try{ const j=JSON.parse(localStorage.getItem(LV_KEY)||'null'); return (j && j.iso) ? j : null; }catch(e){ return null; } }
+/* 年休の日と、その日の労働時間 */
+function lvLeaveDays(fromIso, toIso){
+  const all=otLoad(), out=[];
+  Object.keys(all).sort().forEach(function(iso){
+    if(iso<=fromIso || iso>toIso || !otIsLeave(all[iso])) return;
+    const d=new Date(iso.replace(/-/g,'/')), dt=dayType(d), n=otBaseDial(d);
+    const rec=(n!==null)?DB[n]:null, slot=(rec&&rec[dt])?rec[dt]:null;
+    const und = !!(slot && String(slot.o)==='—');   // 時刻未定（奈良学園など）
+    /* 公休の日に年休を入れても労働時間は0（引かない）。時刻未定だけ「時間不明」 */
+    out.push({iso:iso, d:d, n:n, w:slot ? otMin(slot.w) : 0, nodata:und, off:!und && (!slot || !otMin(slot.w))});
+  });
+  return out;
+}
+/* いまの年度の、前年分・本年分の残りを計算する */
+function lvCalc(){
+  const today=new Date(), P=lvStart(today);
+  const pIso=toISO(new Date(P.getTime()-86400000));           // 年度の始まりの前の日（9/15）
+  const endIso=toISO(new Date(P.getFullYear()+1,8,15));       // 年度の終わり（次の 9/15）
+  let base=lvLoadBase();
+  let prev=LV_FULL, cur=LV_FULL, fromIso=pIso, fixed=false;
+  if(base){
+    let bs=lvStart(new Date(base.iso.replace(/-/g,'/')));
+    let pv=base.prev, cu=base.cur, f=base.iso;
+    /* 直した日が前の年度なら、9/16 ごとに繰り越す（本年分→前年分、新しく20日） */
+    while(bs<P){
+      const e=toISO(new Date(bs.getFullYear()+1,8,15));
+      lvLeaveDays(f, e).forEach(function(x){ const a=Math.min(pv,x.w); pv-=a; cu-=(x.w-a); });
+      pv=Math.max(0,cu); cu=LV_FULL; f=e; bs=new Date(bs.getFullYear()+1,8,16);
+    }
+    prev=pv; cur=cu; fromIso=f; fixed=(base.iso>pIso);
+  }
+  const days=lvLeaveDays(fromIso, endIso);
+  const todayIso=toISO(today);
+  let p1=prev, c1=cur, pNow=prev, cNow=cur;
+  days.forEach(function(x){
+    const a=Math.min(p1,x.w); p1-=a; c1-=(x.w-a); x.fromCur=(x.w-a);
+    if(x.iso<=todayIso){ pNow=p1; cNow=c1; }
+  });
+  return {P:P, endIso:endIso, base:base, fixed:fixed, prev:p1, cur:c1, prevNow:pNow, curNow:cNow, days:days};
+}
+function revLeaveToggle(){ revLeaveOpen=!revLeaveOpen; revLeaveEdit=false; renderRevPane(); }
+function revLeaveEditToggle(){ revLeaveEdit=!revLeaveEdit; renderRevPane(); }
+function revLeaveSave(){
+  const p=lvParse(document.getElementById('lvPrev').value), c=lvParse(document.getElementById('lvCur').value);
+  if(p===null || c===null){ alert('「137:09」のように、時間:分 で入れてください（153:00 まで）'); return; }
+  try{ localStorage.setItem(LV_KEY, JSON.stringify({iso:toISO(new Date()), prev:p, cur:c})); }catch(e){}
+  revLeaveEdit=false; renderRevPane();
+}
+function revLeaveReset(){
+  if(!confirm('初めの値（前年20日・本年20日）に戻しますか？')) return;
+  try{ localStorage.removeItem(LV_KEY); }catch(e){}
+  revLeaveEdit=false; renderRevPane();
+}
+function revLeaveHtml(){
+  const L=lvCalc();
+  const pool=function(title, remain, note){
+    return '<div class="lv-pool"><div class="lv-pool-t">'+title+'</div>'
+      +'<div class="lv-pool-v">残り '+lvDays(remain)+'日<small>（'+lvHm(remain)+'）</small></div>'
+      +(remain>0 ? '<div class="lv-pool-s">あと <b>'+lvHm(Math.min(lvToNext(remain),remain))+'</b> 休むと '+(lvDays(remain)-1)+'日に減ります</div>' : '')
+      +(note||'')+'</div>';
+  };
+  const endTxt=L.endIso.slice(0,4)+'/'+parseInt(L.endIso.slice(5,7),10)+'/'+parseInt(L.endIso.slice(8),10);
+  let h='<div class="lv-box"><div class="lv-h">🌴 年休の残り（入れてある年休の予定も含む）</div>';
+  const eat=L.days.reduce(function(s,x){ return s+(x.fromCur||0); },0);
+  h+=pool('前年分（'+endTxt+' で消えます）', L.prev,
+      L.prev<=0 ? '<div class="lv-pool-s lv-ng">前年分を使い切りました</div>' : '');
+  h+=pool('本年分', L.cur,
+      eat>0 ? '<div class="lv-pool-s lv-ng">⚠ 本年分に '+lvHm(eat)+' 食い込んでいます</div>' : '');
+  if(L.days.length){
+    h+='<div class="lv-list">'+L.days.map(function(x){
+      return '<div><span>'+(x.d.getMonth()+1)+'/'+x.d.getDate()+'（'+DW[x.d.getDay()]+'）</span><span>'+(x.n!==null?x.n+'番':'')+'</span>'
+        +'<b>'+(x.nodata ? '時間不明' : x.off ? '公休 0:00' : lvHm(x.w))+'</b></div>';
+    }).join('')+'</div>';
+  }else{
+    h+='<div class="lv-pool-s">この年度（'+(L.P.getMonth()+1)+'/'+L.P.getDate()+'〜）に入れた年休はまだありません</div>';
+  }
+  h+='<div class="lv-pool-s" style="margin-top:6px">'+(L.fixed ? L.base.iso.replace(/-/g,'/')+' に直した残り時間から計算' : '9/16 に前年20日・本年20日あったとして計算')+'。1日＝7:39、端数3:50以上で1日</div>';
+  if(revLeaveEdit){
+    h+='<div class="lv-edit">前年 <input id="lvPrev" inputmode="decimal" placeholder="137:09" value="'+lvHm(L.prevNow)+'">'
+      +' 本年 <input id="lvCur" inputmode="decimal" placeholder="153:00" value="'+lvHm(L.curNow)+'">'
+      +'<button class="lv-btn" onclick="revLeaveSave()">保存</button><button class="lv-btn" onclick="revLeaveEditToggle()">やめる</button></div>'
+      +'<div class="lv-pool-s">確認書の「年休残時間（前年）（本年）」を入れてください。今日より後の年休だけを引きます</div>';
+  }else{
+    h+='<div class="lv-edit"><button class="lv-btn" onclick="revLeaveEditToggle()">✏️ 確認書の残り時間で直す</button>'
+      +(L.base ? '<button class="lv-btn" onclick="revLeaveReset()">初めの値に戻す</button>' : '')+'</div>';
+  }
+  return h+'</div>';
+}
 
 function revMove(n){ revOffset+=n; revOpenDays=false; renderRevPane(); }
 /* 期間の見出しを押すと、全期間のまとめに切り替わる。
@@ -8005,8 +8148,9 @@ function renderRevPane(){
     +'<div class="rv-cell"><div class="rv-cell-lb">出勤</div><div class="rv-cell-v">'+now.work+'<small>日</small></div></div>'
     +'<div class="rv-cell"><div class="rv-cell-lb">休み</div><div class="rv-cell-v">'+now.off+'<small>日</small></div></div>'
     +'<div class="rv-cell"><div class="rv-cell-lb">公出</div><div class="rv-cell-v" style="color:#4aa3ff">'+now.kyu+'<small>回</small></div></div>'
-    +'<div class="rv-cell"><div class="rv-cell-lb">年休</div><div class="rv-cell-v" style="color:#ff5c72">'+now.leave+'<small>日</small></div></div>'
+    +'<div class="rv-cell tap" onclick="revLeaveToggle()"><div class="rv-cell-lb">年休</div><div class="rv-cell-v" style="color:#ff5c72">'+now.leave+'<small>日</small></div></div>'
     +'</div>';
+  if(revLeaveOpen) h+=revLeaveHtml();   // 年休をタップすると残りを出す
 
   const tot=now.work+now.off||1;
   const pc=v=>(v/tot*100);
