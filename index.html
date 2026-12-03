@@ -5129,7 +5129,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v353';
+const APP_VERSION   = 'v355';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -5351,7 +5351,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.72';
+const APP_LABEL = 'バージョン 4.73';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -9516,6 +9516,17 @@ function navXlate(code, src, x){
   }
   return y;
 }
+/* 回送 ks のあと、回送だけをはさんで続く営業の便（間が30分以内）。無ければ null */
+function navOnlyKsBefore(trips, ks){
+  const i = trips.indexOf(ks);
+  for(let k=i+1;k<trips.length;k++){
+    const x=trips[k];
+    if(x.k==='回送'){ if(x.g || x.te || x.syn) return null; continue; }
+    if(x.k) return null;
+    return (navMin(x.d) - navMin(ks.a) <= 30) ? x : null;
+  }
+  return null;
+}
 /* いまのダイヤ改正と、行程データの改正日が合うときだけ使う */
 function navRevOk(){
   return !!(NAV && NAV.meta && NAV.meta.revision === REVISION_ISO
@@ -10166,6 +10177,8 @@ function renderNav(){
       /* 前の便と次の便の間に休憩の場所があれば、そこにいるはず */
       const restMark = pl.items.find(function(x){ return x.k==='休' && x.key>navMin(prev.a)-0.01 && (!nextTrip || x.key<navMin(nextTrip.d)); });
       place = restMark ? restMark.p : prev.t;
+      /* 中間ダイヤの後半に出勤したあと（前半の最後の便から後）は、営業所にいる（2026-12-03） */
+      if(pl.io && pl.io.in.length>1 && nm>=navMin(pl.io.in[1]) && navMin(prev.a)<=navMin(pl.io.out[0])) place='営';
       /* 次の便が別の場所から出るのに、系統表に回送の線が無いとき。
          発車の NAV_ARRIVE_EARLY 分前にはその場所に着いているはずとして、移動の時間を見積もる。
          （例: 学研北生駒駅に着いて営業所で休み、18:29 高山サイエンスタウン発。18:23 にはもう高山にいるはず） */
@@ -10198,13 +10211,21 @@ function renderNav(){
       /* 手入れ・業務のすぐ後に続くものは「そのあと」とだけ出す（あと◯分が二つ並ばないように） */
       if(curTrip && (curTrip.te || curTrip.g) && navMin(nextTrip.d)===navMin(curTrip.a)){
         h+='<div class="nav-then">そのあと '+nextTrip.d+'〜 '+ksName(nextTrip).replace(/<br>/g,'　')+'</div>';
+      }else if(nextTrip.k==='回送' && !nextTrip.g && !nextTrip.te && navOnlyKsBefore(trips, nextTrip)){
+        /* 次が回送で、そのあとに営業の便が続くときは、営業の便の発車を大きく出す（2026-12-03 乗務員さんより）。
+           例：66番の後半 17:13 営業所から回送 → 17:23 高山サイエンスタウン発。発車は 17:23 */
+        const rv = navOnlyKsBefore(trips, nextTrip);
+        h+='<div class="nav-next">次は '+desc(rv)+'</div>'+navViaTag(rv, prevSame)
+         +'<div class="nav-cd">発車まで <b>'+(navMin(rv.d)-nm)+'</b> 分</div>'
+         +'<div class="nav-then">🚌 '+nextTrip.d+' に'+(nextTrip.f==='営' ? '営業所' : navPlaceName(nextTrip.f))+'から回送で向かいます（あと '+(navMin(nextTrip.d)-nm)+'分）</div>';
+        nextTrip = rv; place = '';   // 下の「そのあと」「次の発車は◯からです」は出さない
       }else{
       h+='<div class="nav-next">次は '+desc(nextTrip)+'</div>'+navViaTag(nextTrip, prevSame)
        +'<div class="nav-cd">'+((nextTrip.te || (nextTrip.g && nextTrip.f==='営' && nextTrip.t==='営')) ? '始まるまで' : '発車まで')
        +' <b>'+(navMin(nextTrip.d)-nm)+'</b> 分</div>';
       if(nextTrip.te) h+='<div class="nav-then">手入れは '+nextTrip.d+'〜'+nextTrip.a+'。怪我のないように気をつけて作業してください</div>';
       }
-      if(nextTrip.k==='回送'){
+      if(nextTrip.k==='回送' && !navOnlyKsBefore(trips, nextTrip)){
         const after = trips.find(function(x){ return x.k!=='回送' && navMin(x.d)>=navMin(nextTrip.a); });
         if(after) h+='<div class="nav-then">そのあと '+after.d+' '+navPlaceName(after.f)+'発 → '+navPlaceName(after.t)+'</div>';
       }else if(place && nextTrip.f!==place){
