@@ -1450,8 +1450,12 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .rl-tag.xt-off{ color:#2e7d4f; border:1px solid rgba(46,125,79,.5); }
 .rl-tag.xt-work{ color:#1a2442; border:1px solid rgba(26,36,66,.35); }
 .xt-body{ padding:0 0 10px; }
-.xt-say{ font-weight:900; font-size:calc(17px * var(--fs, 1)); line-height:1.45; color:#111; }
-.xt-why{ margin-top:2px; font-size:calc(13px * var(--fs, 1)); line-height:1.5; color:#4b4f5e; font-weight:700; font-variant-numeric:tabular-nums; }
+.xt-say{ font-weight:700; font-size:calc(13.5px * var(--fs, 1)); line-height:1.5; color:#5a5f70; }   /* 説明は控えめに（2026-12-05） */
+.rl-tag.xt-k{ font-weight:900; font-size:calc(14px * var(--fs, 1)); color:#fff; border:none; padding:2px 8px; }
+.rl-tag.xt-k.off{ background:#2e7d4f; }
+.rl-tag.xt-k.late{ background:#6a3fb5; }
+.rl-tag.xt-k.early{ background:#c2571a; }
+.xt-why{ margin-top:2px; font-size:calc(12px * var(--fs, 1)); line-height:1.5; color:#4b4f5e; font-weight:700; font-variant-numeric:tabular-nums; }
 .xt-ex{ margin-top:3px; font-size:calc(13.5px * var(--fs, 1)); line-height:1.55; color:#1f3a7a; font-weight:700; font-variant-numeric:tabular-nums; }
 .xt-ex span{ white-space:nowrap; }
 .xt-more{ display:inline-block; margin-left:4px; color:#8a6a2a; cursor:pointer; -webkit-user-select:none; user-select:none; }
@@ -1529,6 +1533,22 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .xt-sum-r .st{ flex:none; }
 .xt-sum-r .pk{ flex:none; color:#e8590c; font-weight:900; }
 .xt-sum-r.want{ background:#fff7dc; }
+.xtj-box{ margin:8px 0 6px; padding:12px; border-radius:14px; background:#fff; border:2.5px solid #1a2442; }
+.xtj-box-t{ font-weight:900; font-size:calc(16px * var(--fs, 1)); color:#1a2442; margin-bottom:4px; }
+.xtj-row{ display:flex; align-items:center; gap:10px; margin-top:8px; }
+.xtj-row .lb{ flex:none; width:3.6em; font-weight:900; color:#1a2442; font-size:calc(16px * var(--fs, 1)); }
+.xtj-row select{ flex:1; min-width:0; padding:11px 8px; border-radius:10px; border:2px solid #1a2442; background:#fffdf6; font-weight:900;
+  font-size:calc(17px * var(--fs, 1)); font-family:inherit; color:#1a2442; }
+.xtj-row input{ width:4.5em; padding:10px; border-radius:10px; border:2px solid #1a2442; font-size:calc(26px * var(--fs, 1));
+  font-weight:900; text-align:center; font-family:inherit; }
+.xtj-row input:disabled{ background:#eee; border-color:#bbb; }
+.xtj-row .bn{ font-size:calc(18px * var(--fs, 1)); font-weight:900; color:#1a2442; }
+.xtj-ok small{ display:block; margin-top:2px; font-size:calc(15px * var(--fs, 1)); color:#1d5c38; }
+.xtj-day.sel{ border-color:#1a2442; box-shadow:0 0 0 2px rgba(26,36,66,.3); }
+.xtj-w{ margin-left:6px; padding:1px 6px; border-radius:6px; background:#e8a317; color:#fff; font-size:calc(12px * var(--fs, 1)); white-space:nowrap; }
+.xtj-h .me .k{ display:inline-block; padding:1px 7px; border-radius:6px; color:#fff; margin-right:4px; }
+.xtj-h .me .k.off{ background:#2e7d4f; } .xtj-h .me .k.late{ background:#6a3fb5; } .xtj-h .me .k.early{ background:#c2571a; }
+.xtj-h .me small{ font-size:calc(12px * var(--fs, 1)); color:#7a7f8e; }
 .xtj-how{ margin:8px 0 4px; padding:9px 11px; border-radius:10px; background:#1a2442; color:#fff; font-weight:800;
   font-size:calc(14px * var(--fs, 1)); line-height:1.6; }
 .xtj-how b{ color:#f5d27a; }
@@ -1550,12 +1570,12 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .xtj-res{ margin-top:8px; }
 .xtj-hint{ color:#8a8170; font-size:calc(13px * var(--fs, 1)); font-weight:700; }
 .xtj-ok{ padding:10px; border-radius:10px; background:#e7f6ec; border:1.5px solid #2e7d4f; color:#1d5c38; font-weight:900;
-  font-size:calc(15.5px * var(--fs, 1)); margin-top:6px; }
+  font-size:calc(22px * var(--fs, 1)); margin-top:6px; }
 .xtj-ok button{ display:block; width:100%; margin-top:8px; padding:11px; border-radius:10px; border:none; cursor:pointer;
   background:#2e7d4f; color:#fff; font-weight:900; font-size:calc(15px * var(--fs, 1)); font-family:inherit; }
 .xtj-ok button.on{ background:#e8590c; }
 .xtj-ng{ padding:10px; border-radius:10px; background:#fdecea; border:1.5px solid #c0261f; color:#a11a14; font-weight:900;
-  font-size:calc(15px * var(--fs, 1)); margin-top:6px; }
+  font-size:calc(22px * var(--fs, 1)); margin-top:6px; }
 .xtj-ng small{ display:block; margin-top:3px; font-size:calc(12.5px * var(--fs, 1)); font-weight:700; color:#7a2a22; line-height:1.5; }
 .xtj-all{ margin-top:10px; font-size:calc(12.5px * var(--fs, 1)); color:#6b5a35; }
 .xtj-all summary{ cursor:pointer; font-weight:800; }
@@ -7640,8 +7660,7 @@ function openXt(keep){
       +'配車はこれまで通りの決まりで行ってください。</small></div>';
     h+='<div class="xt-sub">'+md(from)+(nDays>1 ? ' 〜 '+md(last) : '')+'（'+escapeHtml(DIA_NAME_SHORT())+'）</div>';
     /* 2026-12-05 案1：穴の番号を入れて確かめる。助役さんは日をタップ → 番号を入れるだけ */
-    h+='<div class="xtj-how">① 穴の空いた<b>日をタップ</b>　② <b>番号を入れる</b>　③ ⭕なら「お願いする」</div>'
-      +'<div class="xt-rule">☆ は本人が特に入りたい日です。☆ が無い日にもお願いできます。</div>';
+    h+=xtjBox();
   }else{
     /* 乗務員の画面：まず注意（毎回出す） */
     h+='<div class="xt-notice"><b class="big">⚠ 送っても、必ず時間外が入るとは限りません</b>'
@@ -7666,22 +7685,18 @@ function openXt(keep){
     let hit=[], none=[];
     _xtDays.forEach(function(x,i){ (x.list.length ? hit : none).push(i); });
     const onlyWant = false;
-    if(XT_VIEW){   // ⭐の日を先に、その下にほかの日
-      hit = hit.filter(function(i){ return xtDayHasWant(_xtDays[i]); })
-        .concat(hit.filter(function(i){ return !xtDayHasWant(_xtDays[i]); }));
-    }
+    /* 助役さんの画面は日付の順のまま（☆ は行に付ける） */
     h+='<div class="xt-list">';
     let _wSeen=false, _oSeen=false;
     hit.forEach(function(i){
       const x=_xtDays[i], d=x.d, past=xtIsPast(d);
       if(XT_VIEW){   // 区切りの見出しを出してから、1日1行
         const w=xtDayHasWant(x);
-        if(w && !_wSeen){ _wSeen=true; h+='<div class="xt-divh">☆ 本人が特に入りたい日</div>'; }
-        if(!w && !_oSeen){ _oSeen=true; h+='<div class="xt-divh">'+(_wSeen ? 'ほかに入れられる日' : '入れられる日')+'</div>'; }
+        if(!_oSeen){ _oSeen=true; h+='<div class="xt-divh">この人の空いている日（タップで上の日にちに入ります）</div>'; }
         h+=xtjRow(i); return;
       }
       const tag = (past ? '<span class="rl-tag xt-pasttag">過ぎた日</span>' : '')
-        +(x.type==='off' ? '<span class="rl-tag xt-off">公休</span>' : '<span class="rl-tag xt-work">'+x.me.dn+'番</span>');
+        +xtKindTag(x);   // 公休／遅出 15:41出勤／16:17上がり（2026-12-05 乗務員さんより「わかりにくい」）
       const wday=!!_xtWant.d[toISO(d)];
       const wbtn = XT_VIEW ? (wday ? '<span class="rl-tag xt-wanttag">⭐ 本人の希望の日</span>' : '')
                  : '<button class="xt-wd'+(wday?' on':'')+'" onclick="xtToggleWantDay('+i+')">'+(wday?'☆ 入りたい日':'☆ 付ける')+'</button>';
@@ -7968,47 +7983,67 @@ let _xtOnlyWant=false, _xtOnlyWantInit=false;
 /* ==== 助役さんの画面（2026-12-05 案1）====
    1日1行。タップで開き、穴の番号を入れると ⭕（入れる）か ❌（入れない・わけ）がすぐ出る。
    ⭕ なら「この番号でお願いする」。選んだものは下のボタンでまとめて送る（文はアプリが作る） */
-let _xtjOpen={};
 function xtjRow(i){
   const x=_xtDays[i], d=x.d, iso=toISO(d), past=xtIsPast(d);
   const WD=['日','月','火','水','木','金','土'];
-  const w=xtDayHasWant(x), q=_xtPick[iso], open=!!_xtjOpen[i];
-  const me = x.type==='off' ? '公休（1日入れる）'
-    : (x.type==='before' ? x.me.dn+'番の前に入れる' : x.me.dn+'番のあとに入れる');
-  let h='<div class="xtj-day'+(w?' want':'')+(q?' picked':'')+(past?' xt-past':'')+'" id="xtDay'+i+'">'
-    +'<div class="xtj-h" onclick="xtjToggle('+i+')">'
-    +'<span class="dt">'+(d.getMonth()+1)+'/'+d.getDate()+'<small>（'+WD[d.getDay()]+'）</small></span>'
-    +'<span class="me">'+(w?'☆ ':'')+me+'</span>'
-    +(q ? '<span class="pk">✓ '+q.n+'番'+(q.p==='first'?'前半':q.p==='second'?'後半':'')+'</span>' : '<span class="ar">'+(open?'▲':'▼')+'</span>')
-    +'</div>';
-  if(open){
-    h+='<div class="xtj-b"><div class="xtj-say">'+xtSay(x)+'</div>'
-      +'<div class="xtj-in"><input id="xtjN'+i+'" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="番号"'
-      +' oninput="xtjCheck('+i+')" value="'+(_xtjNum[i]||'')+'"><span>番は入れる？</span></div>'
-      +'<div class="xtj-res" id="xtjR'+i+'">'+xtjResult(i)+'</div>'
-      +'<details class="xtj-all"><summary>入れる番号を全部見る（'+x.list.length+'件）</summary><div>'
-      +x.list.map(function(c){ return '<b class="xtj-n" onclick="xtjSet('+i+','+c.n+')">'+c.n+(c.p==='first'?'前':c.p==='second'?'後':'')+'</b>'; }).join('')
-      +'</div></details></div>';
+  const w=xtDayHasWant(x), q=_xtPick[iso], sel=(_xtjSel===i);
+  return '<div class="xtj-day'+(w?' want':'')+(q?' picked':'')+(sel?' sel':'')+(past?' xt-past':'')+'" id="xtDay'+i+'" onclick="xtjChoose('+i+')">'
+    +'<div class="xtj-h"><span class="dt">'+(d.getMonth()+1)+'/'+d.getDate()+'<small>（'+WD[d.getDay()]+'）</small></span>'
+    +'<span class="me">'+xtjFree(x)+(w?'<b class="xtj-w">☆入りたい</b>':'')+'</span>'
+    +(q ? '<span class="pk">✓ '+q.n+'番'+(q.p==='first'?'前半':q.p==='second'?'後半':'')+'</span>' : '')
+    +'</div></div>';
+}
+/* 空いている時間を、ふつうの言葉で */
+function xtjFree(x){
+  const r5=function(m,up){ return up ? Math.ceil(m/5)*5 : Math.floor(m/5)*5; };
+  const b=x.me.blocks;
+  if(x.type==='off'){
+    const e=(x.E!=null && x.E>4*60) ? xtHM(r5(x.E,true))+'から' : '';
+    const l=(x.L!=null && x.L<24*60+30) ? xtHM(r5(x.L,false))+'まで' : '';
+    return '<b class="k off">公休</b> 1日空いてます'+((e||l) ? '<small>（'+e+l+'）</small>' : '');
   }
-  return h+'</div>';
+  if(x.type==='before') return '<b class="k late">'+xtHM(b[0].s)+'出勤</b> それまで空いてます';
+  const lim=Math.min(b[0].s+XT_KOUSOKU, x.L==null ? 1e9 : x.L);
+  return '<b class="k early">'+xtHM(b[b.length-1].e)+'上がり</b> そのあと空いてます'+(lim<1e9 ? '<small>（'+xtHM(r5(lim,false))+'まで）</small>' : '');
+}
+/* 上の箱：「何日の何番？」 */
+let _xtjSel=-1;
+function xtjBox(){
+  const WD=['日','月','火','水','木','金','土'];
+  const opts=_xtDays.map(function(x,i){
+    if(!x.list.length) return '';
+    return '<option value="'+i+'"'+(i===_xtjSel?' selected':'')+'>'+(x.d.getMonth()+1)+'/'+x.d.getDate()+'（'+WD[x.d.getDay()]+'）'
+      +(x.type==='off'?' 公休':x.type==='before'?' '+xtHM(x.me.blocks[0].s)+'出勤':' '+xtHM(x.me.blocks[x.me.blocks.length-1].e)+'上がり')
+      +(xtDayHasWant(x)?' ☆':'')+'</option>';
+  }).join('');
+  const i=_xtjSel;
+  return '<div class="xtj-box"><div class="xtj-box-t">穴の空いた日と番号を入れてください</div>'
+    +'<div class="xtj-row"><span class="lb">日にち</span><select id="xtjSel" onchange="xtjChoose(parseInt(this.value,10), true)">'
+    +'<option value="-1">えらぶ</option>'+opts+'</select></div>'
+    +'<div class="xtj-row"><span class="lb">番号</span><input id="xtjNum" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="例 34"'
+    +' oninput="xtjInput()" value="'+(i>=0 && _xtjNum[i] ? _xtjNum[i] : '')+'"'+(i<0?' disabled':'')+'><span class="bn">番</span></div>'
+    +'<div class="xtj-res" id="xtjRes">'+(i>=0 ? xtjResult(i) : '<div class="xtj-hint">先に日にちを選んでください</div>')+'</div>'
+    +'</div>';
+}
+function xtjChoose(i, fromSel){
+  _xtjSel=i; openXt(true);
+  if(!fromSel) try{ document.getElementById('xtModal').scrollTo({top:0, behavior:'smooth'}); }catch(e){ document.getElementById('xtModal').scrollTop=0; }
+  setTimeout(function(){ const e=document.getElementById('xtjNum'); if(e && !e.disabled && !e.value) e.focus(); }, 350);
+}
+function xtjInput(){
+  const e=document.getElementById('xtjNum'); if(!e || _xtjSel<0) return;
+  _xtjNum[_xtjSel]=e.value.replace(/\D/g,'');
+  const r=document.getElementById('xtjRes'); if(r) r.innerHTML=xtjResult(_xtjSel);
 }
 let _xtjNum={};
-function xtjToggle(i){ _xtjOpen[i]=!_xtjOpen[i]; openXt(true);
-  if(_xtjOpen[i]) setTimeout(function(){ const e=document.getElementById('xtjN'+i); if(e && !_xtPick[toISO(_xtDays[i].d)]) e.focus(); }, 60); }
-function xtjSet(i,n){ _xtjNum[i]=String(n); const e=document.getElementById('xtjN'+i); if(e) e.value=n; xtjCheck(i); }
-function xtjCheck(i){
-  const e=document.getElementById('xtjN'+i); if(!e) return;
-  _xtjNum[i]=e.value.replace(/\D/g,'');
-  const r=document.getElementById('xtjR'+i); if(r) r.innerHTML=xtjResult(i);
-}
 /* 入れた番号で入れるかどうか */
 function xtjResult(i){
   const x=_xtDays[i], n=parseInt(_xtjNum[i],10);
-  if(!(n>0)) return '<div class="xtj-hint">穴の空いた番号を入れてください</div>';
+  if(!(n>0)) return '<div class="xtj-hint">番号を入れると、入れるかどうかすぐ出ます</div>';
   const iso=toISO(x.d), dt=dayType(x.d), past=xtIsPast(x.d);
   const sl=(DB[n] && DB[n][dt]) ? DB[n][dt] : null;
   const ng=xtNgSet(i);
-  const no=function(t){ return '<div class="xtj-ng">❌ '+n+'番は入れません<small>'+t+'</small></div>'; };
+  const no=function(t){ return '<div class="xtj-ng">❌ 入れません<small>'+t+'</small></div>'; };
   if(n>CUR_MAX || !DB[n]) return no('その番号はありません');
   if(n===x.me.dn) return no('本人の番号です');
   if(!sl || !sl.o || !/\d/.test(sl.o)) return no('この日の'+n+'番は公休です');
@@ -8025,8 +8060,8 @@ function xtjResult(i){
   return hit.map(function(c){
     const k=x.list.indexOf(c), on=q && q.n===c.n && q.p===c.p, bad=ng[c.n+'|'+c.p];
     if(bad && !on) return '<div class="xtj-ng">❌ '+xtCandText(c)+'<small>前後の日にお願いした勤務と続けると、休みが足りません</small></div>';
-    return '<div class="xtj-ok">⭕ '+xtCandText(c)+' なら入れます'
-      +'<button class="'+(on?'on':'')+'" onclick="xtjPick('+i+','+k+')">'+(on?'✓ お願いする（取り消す）':'この勤務をお願いする')+'</button></div>';
+    return '<div class="xtj-ok">⭕ 入れます<small>'+xtCandText(c)+'</small>'
+      +'<button class="'+(on?'on':'')+'" onclick="xtjPick('+i+','+k+')">'+(on?'✓ お願いしました（取り消す）':'この人にお願いする')+'</button></div>';
   }).join('');
 }
 function xtjPick(i,k){
@@ -8035,6 +8070,13 @@ function xtjPick(i,k){
   if(_xtPick[iso] && _xtPick[iso].n===c.n && _xtPick[iso].p===c.p) delete _xtPick[iso];
   else _xtPick[iso]={n:c.n, p:c.p, c:c, d:x.d};
   xtPaintBar(); openXt(true);
+}
+/* その日の自分の勤務を、日付の行に一目で（公休・遅出・上がり） */
+function xtKindTag(x){
+  if(x.type==='off') return '<span class="rl-tag xt-k off">公休</span>';
+  const b=x.me.blocks;
+  if(x.type==='before') return '<span class="rl-tag xt-k late">遅出 '+xtHM(b[0].s)+'出勤</span><span class="rl-tag xt-work">'+x.me.dn+'番</span>';
+  return '<span class="rl-tag xt-k early">'+xtHM(b[b.length-1].e)+'上がり</span><span class="rl-tag xt-work">'+x.me.dn+'番</span>';
 }
 /* 一覧の日へ移る（助役さんの画面） */
 function xtJump(i){ const el=document.getElementById('xtDay'+i); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
@@ -8066,7 +8108,7 @@ function xtPaintBar(){
     ? '<div class="xt-bar-t">選んだ勤務<br>'+ks.map(function(iso){ const q=_xtPick[iso];
         return (q.d.getMonth()+1)+'/'+q.d.getDate()+'（'+WD[q.d.getDay()]+'）'+xtCandText(q.c); }).join('<br>')+'</div>'
       +'<button onclick="xtSendReply()">📤 お願いを送る（文はアプリが作ります）</button>'
-    : '<div class="xt-bar-t">日をタップして、穴の番号を入れてください</div>';
+    : '<div class="xt-bar-t">上で日にちと番号を入れてください</div>';
 }
 function xtSendReply(){
   const ks=Object.keys(_xtPick).sort(); if(!ks.length) return;
