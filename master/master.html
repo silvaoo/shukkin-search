@@ -9469,6 +9469,8 @@ function navOtherGet(code){
   let j = NAV_OTHER[code];
   if(!j){
     try{ const c=localStorage.getItem(NAV_KEY+'-o-'+code); if(c) j=NAV_OTHER[code]=JSON.parse(c); }catch(e){}
+    /* 控えを使ったときも、アプリを開いてから1回は読み直して新しくする（2026-12-04。手入れなどの直しが届かなかった） */
+    if(j) navOtherLoad(code);
   }
   if(!j) return null;
   const db = OTHER_DB[code];
