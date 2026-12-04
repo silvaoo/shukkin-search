@@ -1511,6 +1511,26 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .xt-chip.ng{ background:#efebe2; border:1.5px dashed #b9ad94; color:#8a8170; animation:none; box-shadow:none; }
 .xt-chip.ng .xt-ngw{ margin-left:5px; font-size:calc(11.5px * var(--fs, 1)); color:#b3261e; font-weight:900; }
 .xt-past{ opacity:.5; }
+/* 2026-12-04 乗務員さん・助役さんへの注意と、助役さんが選びやすい形 */
+.xt-notice{ margin:8px 0 6px; padding:10px 12px; border-radius:12px; background:#fff4d1; border:2px solid #e8a317; color:#5b3a00; }
+.xt-notice b.big{ display:block; font-size:calc(16px * var(--fs, 1)); color:#b3261e; font-weight:900; line-height:1.4; }
+.xt-notice small{ display:block; margin-top:4px; font-size:calc(12.5px * var(--fs, 1)); line-height:1.6; font-weight:700; color:#5b4a2a; }
+.xt-steps{ margin:6px 0 2px; padding:0; list-style:none; font-size:calc(13px * var(--fs, 1)); font-weight:800; color:#1a2442; line-height:1.7; }
+.xt-steps li span{ display:inline-block; width:1.5em; height:1.5em; line-height:1.5em; text-align:center; border-radius:50%;
+  background:#1a2442; color:#f5d27a; font-size:calc(11.5px * var(--fs, 1)); margin-right:6px; }
+.xt-rules{ margin:6px 0 2px; font-size:calc(12px * var(--fs, 1)); color:#5a5f70; line-height:1.55; }
+.xt-rules summary{ cursor:pointer; font-weight:800; color:#6b5a35; }
+.xt-sum{ margin:8px 0 4px; border-radius:12px; overflow:hidden; border:1.5px solid #c9a75a; background:#fff; }
+.xt-sum-h{ padding:7px 10px; background:#1a2442; color:#f5d27a; font-weight:900; font-size:calc(13.5px * var(--fs, 1)); }
+.xt-sum-r{ display:flex; align-items:center; gap:8px; padding:9px 10px; border-top:1px solid #eadfc4; cursor:pointer;
+  font-size:calc(14px * var(--fs, 1)); font-weight:800; color:#1a2442; font-variant-numeric:tabular-nums; }
+.xt-sum-r .dt{ flex:none; width:5.6em; }
+.xt-sum-r .me{ flex:1; font-size:calc(12.5px * var(--fs, 1)); color:#4b4f5e; font-weight:700; }
+.xt-sum-r .st{ flex:none; }
+.xt-sum-r .pk{ flex:none; color:#e8590c; font-weight:900; }
+.xt-sum-r.want{ background:#fff7dc; }
+.xt-modal.view .xt-chip{ display:block; margin:6px 0 0; padding:11px 12px; border-radius:11px; font-size:calc(15.5px * var(--fs, 1)); }
+.xt-modal.view .xt-more{ display:block; margin:8px 0 0; padding:9px; text-align:center; border-radius:10px; border:1.5px dashed #c9a75a; }
 .xt-past .xt-chip, .xt-past .rl-tag{ animation:none; }
 .rl-tag.xt-pasttag{ color:#fff; background:#8a8170; border:none; }
 .xt-filter{ margin-top:6px; }
@@ -1547,6 +1567,7 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .xt-open{ display:block; width:100%; margin:0 0 12px; padding:13px; border-radius:12px; cursor:pointer;
   border:1.5px solid #a8823a; background:linear-gradient(180deg,#f7e4a6,#dcb85e 55%,#c39a3f); color:#2b2110;
   font-weight:900; font-size:calc(16px * var(--fs, 1)); box-shadow:0 3px 0 #7d5f22; font-family:'Noto Sans JP',sans-serif; }
+.xt-open-top{ margin:10px 0 0; }
 .xt-open:active{ transform:translateY(2px); box-shadow:0 1px 0 #7d5f22; }
 /* ふりかえりの一覧は、暗い画面の中に紙の箱を置く */
 .rl-paper{ background:linear-gradient(180deg,#fbf4e3,#f4ead2); border:1.5px solid #c9a24a; border-radius:12px;
@@ -2297,6 +2318,8 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
     <!-- 「1ヶ月」→「カレンダー」（2026-11-07 乗務員さんの依頼書より）。1回で私のカレンダーを開く -->
     <button class="qbtn" onclick="quickCal()">カレンダー</button>
   </div>
+  <!-- 時間外先取り検索くん（隠しコマンドでオンにした時だけ出る。2026-12-04 マイページからここへ） -->
+  <div id="xtTopBtn"></div>
   <!-- 検索した期間の保持用（画面には出さないが、続けて検索などがここを参照する）。
        「指定して検索」は使う人が少なく、2026-11-07 にカードごと削除した -->
   <input type="hidden" id="dateFrom">
@@ -5129,7 +5152,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v356';
+const APP_VERSION   = 'v357';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -5351,7 +5374,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.74';
+const APP_LABEL = 'バージョン 4.75';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -7317,8 +7340,8 @@ try{ localStorage.removeItem(XT_ON_KEY); }catch(e){}
 function xtEnabled(){ return _xtOn; }
 let _xtTaps=[];
 /* 2026-11-25：しばらくお休み。true の間は隠しコマンドを入れても出ない。
-   また出す時は false にする（助役さんのリンクを開く画面はそのまま） */
-const XT_PAUSED=true;
+   2026-12-04 から再開（乗務員・助役さんへの注意を入れたので false に） */
+const XT_PAUSED=false;
 function xtSecretTap(){
   if(IS_MULTI || XT_VIEW || XT_PAUSED) return;
   const now=Date.now();
@@ -7328,8 +7351,13 @@ function xtSecretTap(){
   _xtTaps=[];
   const on=!xtEnabled();
   _xtOn=on;
-  showToast(on ? '🙋 時間外先取り検索くんをオンにしました（マイページ → ふりかえり）' : '時間外先取り検索くんをオフにしました');
-  try{ renderRevPane(); }catch(e){}
+  showToast(on ? '🙋 時間外先取り検索くんをオンにしました（クイック検索の下）' : '時間外先取り検索くんをオフにしました');
+  xtPaintTopBtn();
+}
+/* クイック検索の下のボタン（オンの時だけ） */
+function xtPaintTopBtn(){
+  const el=document.getElementById('xtTopBtn'); if(!el) return;
+  el.innerHTML=(IS_MULTI || !xtEnabled()) ? '' : '<button class="xt-open xt-open-top" onclick="openXt()">🙋 時間外先取り検索くん</button>';
 }
 let _xtDays=[];
 function xtHM(m){ return Math.floor(m/60)+':'+String(m%60).padStart(2,'0'); }
@@ -7507,6 +7535,7 @@ function openXt(keep){
     const iso=toISO(x.d);
     x.list.sort(function(a,b){ return (xtIsWant(iso,b)?1:0)-(xtIsWant(iso,a)?1:0) || b.work-a.work; });
   });
+  if(XT_VIEW && !_xtOnlyWantInit){ _xtOnlyWantInit=true; _xtOnlyWant=!!(Object.keys(_xtWant.d).length || Object.keys(_xtWant.c).length); }
   if(XT_VIEW){
     xtPickRestore();               // 選びかけていた札（もし読み込み直しても消えないように）
     _xtDays.forEach(function(x,j){ xtSortList(j); });
@@ -7514,28 +7543,56 @@ function openXt(keep){
   const WD=['日','月','火','水','木','金','土'];
   const md=function(d){ return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'; };
   const last=_xtDays[_xtDays.length-1].d;
-  let h='<div class="xt-sub">'+md(from)+(nDays>1 ? ' 〜 '+md(last) : '')+' に時間外で入れそうな勤務</div>'
-    +(XT_VIEW ? '' : '<div class="xt-per"><button onclick="xtShift(-1)" aria-label="前の日から">◀</button>'
-        +'<span>'+md(from)+'から</span><button onclick="xtShift(1)" aria-label="次の日から">▶</button></div>'
-        +'<div class="xt-len">'+XT_LENS.map(function(n){
-            return '<button class="'+(n===nDays?'on':'')+'" onclick="xtSetLen('+n+')">'+(n===7?'1週間':n===14?'2週間':n===28?'4週間':n+'日')+'</button>';
-          }).join('')+'</div>')
-    +(XT_VIEW ? '<div class="xt-rule">送ってくれた人の勤務（'+escapeHtml(DIA_NAME_SHORT())+'）から出しています。'
-                +'入れてほしい勤務をタップして選び、下のボタンで送り返せます。</div>'
-                +((Object.keys(_xtWant.d).length || Object.keys(_xtWant.c).length)
-                   ? '<div class="xt-rule xt-wantstar"><b>⭐が付いて光っている日・勤務は、本人の希望です。</b></div>'
-                     +'<div class="xt-len xt-filter"><button class="'+(_xtOnlyWant?'':'on')+'" onclick="xtSetOnlyWant(false)">すべて見る</button>'
-                     +'<button class="'+(_xtOnlyWant?'on':'')+'" onclick="xtSetOnlyWant(true)">⭐ 希望だけ見る</button></div>' : '')
-                +'<div class="xt-rule">1つ選ぶと、続けて入ると休みが足りなくなる前後の日の札は薄くなり、選べなくなります（休み不足）。</div>' : '')
-    +'<div class="xt-rule">目安：休み（退勤〜次の出勤）は9時間。前の日に昼4時間以上休んでいれば、昼の休み＋夜の休みで11時間あればよい（夜は4時間以上）。'
-    +'1日の拘束は15時間まで。決めるのは助役さんです。</div>';
+  /* 休みの決まりは、ふだんは閉じておく（2026-12-04） */
+  const rules='<details class="xt-rules"><summary>休みの決まり（目安）を見る</summary>'
+    +'休み（退勤〜次の出勤）は9時間。前の日に昼4時間以上休んでいれば、昼の休み＋夜の休みで11時間あればよい（夜は4時間以上）。'
+    +'1日の拘束は15時間まで。</details>';
+  let h='';
+  if(XT_VIEW){
+    /* 助役さんの画面：まず注意。つぎに、希望の日の一覧（タップでその日へ） */
+    h+='<div class="xt-notice"><b class="big">これは乗務員の希望です</b>'
+      +'<small>時間外に「入れる日」を知らせているだけです。必ず入れる必要はありません。'
+      +'配車はこれまで通りの決まりで行ってください。</small></div>';
+    h+='<div class="xt-sub">'+md(from)+(nDays>1 ? ' 〜 '+md(last) : '')+'（'+escapeHtml(DIA_NAME_SHORT())+'）</div>';
+    const hasW = Object.keys(_xtWant.d).length || Object.keys(_xtWant.c).length;
+    const rows=_xtDays.map(function(x,i){
+      if(!x.list.length) return '';
+      const w=xtDayHasWant(x);
+      if(_xtOnlyWant && hasW && !w) return '';
+      const q=_xtPick[toISO(x.d)];
+      const me = x.type==='off' ? '公休・1日入れる'
+        : (x.type==='before' ? x.me.dn+'番の前に入れる' : x.me.dn+'番のあとに入れる');
+      return '<div class="xt-sum-r'+(w?' want':'')+'" onclick="xtJump('+i+')">'
+        +'<span class="dt">'+md(x.d)+'</span><span class="me">'+me+'</span>'
+        +(q ? '<span class="pk">✓ '+q.n+'番</span>' : (w ? '<span class="st">⭐</span>' : ''))+'</div>';
+    }).join('');
+    h+='<div class="xt-sum"><div class="xt-sum-h">'+(hasW && _xtOnlyWant ? '⭐ 希望の日' : '入れる日')+'（タップでその日へ）</div>'
+      +(rows || '<div class="xt-sum-r"><span class="me">ありません</span></div>')+'</div>';
+    if(hasW) h+='<div class="xt-len xt-filter"><button class="'+(_xtOnlyWant?'':'on')+'" onclick="xtSetOnlyWant(false)">すべての日</button>'
+      +'<button class="'+(_xtOnlyWant?'on':'')+'" onclick="xtSetOnlyWant(true)">⭐ 希望の日だけ</button></div>';
+    h+='<div class="xt-rule">入れてほしい勤務を<b>タップ</b>すると選べます（1日に1つ）。選ぶと、前後の日で休みが足りなくなる勤務は薄くなります。</div>'+rules;
+  }else{
+    /* 乗務員の画面：まず注意（毎回出す） */
+    h+='<div class="xt-notice"><b class="big">⚠ 送っても、必ず時間外が入るとは限りません</b>'
+      +'<small>これは「時間外に入れる日」を助役さんに伝えるだけのものです。配車はこれまで通り、助役さんが決めます。</small></div>';
+    h+='<div class="xt-sub">'+md(from)+(nDays>1 ? ' 〜 '+md(last) : '')+' に時間外で入れそうな勤務</div>'
+      +'<div class="xt-per"><button onclick="xtShift(-1)" aria-label="前の日から">◀</button>'
+      +'<span>'+md(from)+'から</span><button onclick="xtShift(1)" aria-label="次の日から">▶</button></div>'
+      +'<div class="xt-len">'+XT_LENS.map(function(n){
+          return '<button class="'+(n===nDays?'on':'')+'" onclick="xtSetLen('+n+')">'+(n===7?'1週間':n===14?'2週間':n===28?'4週間':n+'日')+'</button>';
+        }).join('')+'</div>'
+      +'<ol class="xt-steps"><li><span>1</span>入れたい日・勤務をタップして ⭐ を付ける</li>'
+      +'<li><span>2</span>「🔗 助役さんにリンクを送る」</li>'
+      +'<li><span>3</span>返事が来たら「📥 返事を読み取る」</li></ol>'
+      +rules;
+  }
   if(!XT_VIEW && otBaseDial(from)!==null){
     h+='<div class="xt-acts"><button class="go" onclick="xtSendLink()">🔗 助役さんに<br>リンクを送る</button>'
       +'<button onclick="xtPasteClip()">📥 助役さんの<br>返事を読み取る</button></div>'
       +'<div class="xt-paste" id="xtPaste"><div class="xt-phint">うまく読めない時は、ここに貼り付けて「読み取る」</div>'
       +'<textarea id="xtPasteBox" placeholder="助役さんから届いた返事（リンクを長押しでコピー、メッセージごとでも可）を貼り付けてください"></textarea>'
       +'<button class="xt-pbtn" onclick="xtReadReply()">読み取る</button><div class="xt-req" id="xtReq"></div></div>'
-      +'<div class="xt-rule xt-wantstar"><b>札をタップすると⭐（希望）が付きます。</b>リンクで送ると助役さんの画面で光ります。</div>';
+      ;
   }
   if(otBaseDial(from)===null){
     h+='<div class="xt-empty">今日のダイヤ番号がまだ保存されていません。<br>トップで番号を入れると探せます。</div>';
@@ -7552,7 +7609,7 @@ function openXt(keep){
       const wday=!!_xtWant.d[toISO(d)];
       const wbtn = XT_VIEW ? (wday ? '<span class="rl-tag xt-wanttag">⭐ 本人の希望の日</span>' : '')
                  : '<button class="xt-wd'+(wday?' on':'')+'" onclick="xtToggleWantDay('+i+')">'+(wday?'⭐ 希望の日':'☆ 希望')+'</button>';
-      h+='<div class="rl-day'+(past?' xt-past':'')+'">'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+WD[d.getDay()]+'曜日'+tag+wbtn+'</div>'
+      h+='<div class="rl-day'+(past?' xt-past':'')+'" id="xtDay'+i+'" style="scroll-margin-top:10px">'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+WD[d.getDay()]+'曜日'+tag+wbtn+'</div>'
         +'<div class="xt-body'+(wday?' xt-wantbody':'')+(past?' xt-past':'')+'">';
       h+='<div class="xt-say">'+xtSay(x)+'</div>';
       const why=[];
@@ -7600,7 +7657,7 @@ function openXt(keep){
   _xtDays.forEach(function(x,i){ const el=document.getElementById('xtEx'+i); if(el) el.innerHTML=xtExHtml(i, false); });
   xtPaintBar();
   const m=document.getElementById('xtModal');
-  m.classList.add('active'); m.scrollTop=keepTop;
+  m.classList.add('active'); m.classList.toggle('view', !!XT_VIEW); m.scrollTop=keepTop;
   document.documentElement.classList.add('xt-lock');
   if(!XT_VIEW && !keep) beep(760,50,0);
 }
@@ -7775,7 +7832,8 @@ function xtSendLink(){
   const hasWant=Object.keys(_xtWant.d).length || Object.keys(_xtWant.c).length;
   xtShare('時間外先取り検索くん（'+(f.getMonth()+1)+'/'+f.getDate()+(_xtDays.length>1 ? '〜'+(l.getMonth()+1)+'/'+l.getDate() : '')+'）\n'
     +'入れそうな勤務の一覧です。タップすると見られます。入れてほしい勤務を選んで送り返すこともできます。'
-    +(hasWant ? '\n⭐が付いて光っている日・勤務は、私の希望です。' : ''), url);
+    +(hasWant ? '\n⭐が付いて光っている日・勤務は、私の希望です。' : '')
+    +'\n※乗務員の希望です。必ず入れる必要はありません。配車はこれまで通りの決まりでお願いします。', url);
 }
 /* 助役さんが札をタップ。1日に1つだけ選べる（もう一度タップで外す） */
 function xtPick(i,k){
@@ -7797,6 +7855,7 @@ function xtPick(i,k){
     if(e) e.innerHTML=xtExHtml(j, !!e.getAttribute('data-full'));
   });
   xtPaintBar();
+  openXt(true);   // 上の「入れる日」の一覧にも、選んだ勤務を出す（2026-12-04）
 }
 /* 助役さんが開いた日より前の日（リンクを開くのが遅れた時）。選べないようにする（2026-11-24 乗務員さんより） */
 function xtIsPast(d){ if(!XT_VIEW) return false; const t=new Date(); t.setHours(0,0,0,0); return d<t; }
@@ -7829,7 +7888,9 @@ function xtSortList(j){
   });
 }
 /* ⭐ 希望だけ見る（助役さんの画面。2026-11-24 乗務員さんより） */
-let _xtOnlyWant=false;
+let _xtOnlyWant=false, _xtOnlyWantInit=false;
+/* 一覧の日へ移る（助役さんの画面） */
+function xtJump(i){ const el=document.getElementById('xtDay'+i); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
 function xtSetOnlyWant(v){ _xtOnlyWant=!!v; openXt(true); }
 function xtDayHasWant(x){
   const iso=toISO(x.d);
@@ -8087,8 +8148,7 @@ function renderRevPane(){
     return;
   }
 
-  let h=((IS_MULTI || !xtEnabled()) ? '' : '<button class="xt-open" onclick="openXt()">🙋 時間外先取り検索くん</button>')
-    +'<div class="rv-per">'
+  let h='<div class="rv-per">'
     +'<button onclick="revMove(-1)">◀</button>'
     +'<div class="rv-per-t" onclick="revToggleAll()">'+label
       +'<div class="rv-per-s">締め期間　▸ 全期間を見る</div></div>'
