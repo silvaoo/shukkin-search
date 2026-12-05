@@ -2444,13 +2444,13 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
 <div id="resultsArea"></div>
     <button class="clear-results-btn" onclick="clearRangeResults()">🗑 検索結果を消す</button>
 
-<div class="data-source-notice">
+<div class="data-source-notice" onclick="xtSecretTap()">
   このアプリは<span class="source-link" onclick="openSourceModal()">コチラ</span>のデータを元に作成しております。
 </div>
 
 <div class="footer">
-  <div>⚠ あくまでも目安としてお使いください。</div>
-  <div>出退勤時間に誤りがあっても当方は責任を負いかねます。</div>
+  <div onclick="xtSecretTap()">⚠ あくまでも目安としてお使いください。</div>
+  <div onclick="xtSecretTap()">出退勤時間に誤りがあっても当方は責任を負いかねます。</div>
   <div style="margin-top:12px;" class="only-single">
     <button class="mypage-btn" onclick="openMemoList()">📝 マイページ<span>時間外・メモ・保存したカレンダー</span></button>
   </div>
@@ -2461,9 +2461,9 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
     <button class="notify-btn" id="notifyBtn" onclick="toggleNotify()">🔕 更新のお知らせ：オフ</button>
   </div>
   <div id="pushNote" class="push-note only-single"></div>
-  <!-- 隠しスイッチ（時間外先取り検索）は、一番下の3行（版・ダイヤ・by AIタケタニ）のどこかを3秒以内に5回たたく。
-       2026-11-23：注意書きに移したが、下がすっきりしてたたきやすくなったので、乗務員さんの希望でここに戻した -->
-  <div class="ft-bottom" onclick="xtSecretTap()">
+  <!-- 隠しスイッチ（時間外先取り検索）は、マイページの上の3行（データ出典・注意書き）のどこかを3秒以内に5回たたく。
+       2026-12-05：一番下の3行から、乗務員さんの希望で注意書きのところへ移した -->
+  <div class="ft-bottom">
     <div class="app-info" id="appInfo"></div>
     <div class="app-info" id="diaInfo"></div>
     <div class="credit" style="margin-top:10px;">by AIタケタニ</div>
@@ -7397,7 +7397,7 @@ function xtShift(d){
   _xtFrom=f; openXt(true);
 }
 /* いまは試しに使う人だけ（2026-11-23 乗務員さんより。助役さん1人に見てもらってOKなら、みんなに出す）。
-   一番下の3行（版・ダイヤ・by AIタケタニ）を3秒以内に5回たたくと、オン・オフが切り替わる。
+   マイページの上の3行（データ出典・注意書き）を3秒以内に5回たたくと、オン・オフが切り替わる。
    ホーム画面のアプリの中でたたけるように、リンク（#…）ではなく画面の操作にしてある（iPhone はリンクがアプリに届かないため）。
    リンクを見る側（?xt.…）は、オンにしなくても見られる。
    オンはアプリを開いている間だけ。開き直したら消える（2026-11-24 乗務員さんより「出したままにする人が出るので」）。
@@ -7925,9 +7925,10 @@ function xtSendLink(){
   const f=_xtDays[0].d, l=_xtDays[_xtDays.length-1].d;
   const hasWant=Object.keys(_xtWant.d).length || Object.keys(_xtWant.c).length;
   xtShare('時間外先取り検索くん（'+(f.getMonth()+1)+'/'+f.getDate()+(_xtDays.length>1 ? '〜'+(l.getMonth()+1)+'/'+l.getDate() : '')+'）\n'
-    +'時間外に入れる日の一覧です。'
-    +'\n穴の空いた日をタップして番号を入れると、入れるかどうかすぐ分かります。'
-    +(hasWant ? '\n☆ の日は、特に入りたい日です。' : '')
+    +'入れそうな勤務の一覧です。タップすると見られます。'
+    +'\n穴の日にちと番号を入れると入れるか分かり、入れてほしい勤務を選んで送り返すこともできます。'
+    +'\n急にダイヤに穴が空いた時にも目安になります（勤務が変わっていたら送り直します）。'
+    +(hasWant ? '\n☆の日は、私の特に入りたい日です。' : '')
     +'\n※乗務員の希望です。必ず入れる必要はありません。配車はこれまで通りの決まりでお願いします。', url);
 }
 /* 助役さんが札をタップ。1日に1つだけ選べる（もう一度タップで外す） */
