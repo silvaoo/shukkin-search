@@ -7422,13 +7422,9 @@ function xtSecretTap(){
   showToast(on ? '🙋 時間外先取り検索くんをオンにしました（クイック検索の下）' : '時間外先取り検索くんをオフにしました');
   xtPaintTopBtn();
   if(on){
-    /* プシュ〜！と音と煙で出てくる。ボタンが見える所までスクロールしてから */
+    /* プシュ〜！と音と煙で出てくる（自動スクロールはしない。iPhone で画面が一瞬小さく見える副作用があったので 2026-12-05 廃止） */
     const box=document.getElementById('xtTopBtn'), b=box && box.querySelector('.xt-open-top');
-    if(b){
-      try{ box.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
-      b.style.opacity='0';   // スクロールの間は隠しておき、煙と一緒に出す
-      setTimeout(function(){ b.style.opacity=''; b.classList.add('pop'); xtPushSound(); xtPuff(box); }, 450);
-    }
+    if(b){ b.classList.add('pop'); xtPushSound(); xtPuff(box); }
   }
 }
 /* 「プシュ〜」の音：ざーっという音を高い方から低い方へ絞り、最後に小さく「ポン」（2026-12-04） */
