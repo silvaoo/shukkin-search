@@ -1624,7 +1624,7 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .xt-open{ display:block; width:100%; margin:0 0 12px; padding:13px; border-radius:12px; cursor:pointer;
   border:1.5px solid #a8823a; background:linear-gradient(180deg,#f7e4a6,#dcb85e 55%,#c39a3f); color:#2b2110;
   font-weight:900; font-size:calc(16px * var(--fs, 1)); box-shadow:0 3px 0 #7d5f22; font-family:'Noto Sans JP',sans-serif; }
-.xt-open-top{ margin:10px 0 0; }
+.xt-open-top{ margin:10px 0 0; padding:8px 13px; box-shadow:0 2px 0 #7d5f22; }
 /* ボタンが出る時の「プシュ〜」の煙（2026-12-04） */
 #xtTopBtn{ position:relative; }
 .xt-open-top.pop{ animation:xtPop .55s cubic-bezier(.2,1.6,.4,1) both; }
@@ -7422,9 +7422,13 @@ function xtSecretTap(){
   showToast(on ? '🙋 時間外先取り検索くんをオンにしました（クイック検索の下）' : '時間外先取り検索くんをオフにしました');
   xtPaintTopBtn();
   if(on){
-    /* プシュ〜！と音と煙で出てくる（自動スクロールはしない。iPhone で画面が一瞬小さく見える副作用があったので 2026-12-05 廃止） */
+    /* プシュ〜！と音と煙で出てくる。ボタンが見える所までスクロールしてから（2026-12-05：一度止めたが、やはりあった方がよいと乗務員さんの希望で戻した） */
     const box=document.getElementById('xtTopBtn'), b=box && box.querySelector('.xt-open-top');
-    if(b){ b.classList.add('pop'); xtPushSound(); xtPuff(box); }
+    if(b){
+      try{ box.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+      b.style.opacity='0';   // スクロールの間は隠しておき、煙と一緒に出す
+      setTimeout(function(){ b.style.opacity=''; b.classList.add('pop'); xtPushSound(); xtPuff(box); }, 450);
+    }
   }
 }
 /* 「プシュ〜」の音：ざーっという音を高い方から低い方へ絞り、最後に小さく「ポン」（2026-12-04） */
