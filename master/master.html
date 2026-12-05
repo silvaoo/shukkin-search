@@ -8001,7 +8001,7 @@ function xtjRow(i){
 /* 入れない日のわけ */
 function xtjNoWhy(x){
   const k=x.me.kind;
-  return k==='leave' ? '年休' : k==='und' ? '時刻が決まっていない日' : k==='kyu' ? '公休（入れる勤務がありません）'
+  return k==='leave' ? '年休' : k==='und' ? '時刻が決まっていない日' : (k==='off' || k==='kyu') ? '公休（入れる勤務がありません）'
     : '入れる勤務がありません';
 }
 /* 空いている時間を、ふつうの言葉で */
