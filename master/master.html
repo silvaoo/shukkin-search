@@ -8348,6 +8348,20 @@ function xtReqCheckHtml(o, i){
   if(r.ok) return '<div class="xt-chk ok">✓ このまま入れられます</div>';
   return r.msgs.map(function(t){ return '<div class="xt-chk ng">⚠ '+t+'</div>'; }).join('');
 }
+/* 振替で、自分の勤務がどう変わるか（2026-12-09 MUSEさんの仕様 B）。
+   同じ日のほかのお願いも重ねた形（xtReqHypo の base）で言う。助役さんの画面の確認文（xtjRes）と同じ言い方にそろえる */
+function xtSwapSay(o, i){
+  const q=o.s[i], d=xtIsoDate(q[0]), r0=rcMakeRow(d);
+  const dn=r0 ? r0.dn : '';
+  const nm=function(z){ const c=z[3]||'{{ID}}'; return (c!=='{{ID}}' ? otDiaName(c)+' ' : '')+z[1]+'番'+(z[2]==='first'?'の前半':z[2]==='second'?'の後半':''); };
+  // 同じ日の振替が2つなら、代わりに乗るのは両方
+  const what=o.s.filter(function(z){ return z[0]===q[0] && z[4] && z[4]!=='all'; }).map(nm).join('・') || nm(q);
+  const st=xtReqHypo(o, -1)[q[0]];
+  const base=(st && st.adds && st.adds.length) ? otBaseOf(st) : (q[4]||'none');
+  if(base==='first')  return 'あなたの'+dn+'番は前半だけ残り、後半の代わりに '+what+' に乗ります（振替）';
+  if(base==='second') return 'あなたの'+dn+'番は後半だけ残り、前半の代わりに '+what+' に乗ります（振替）';
+  return 'あなたの'+dn+'番は無くなり、代わりに '+what+' に乗ります（振替）';
+}
 function xtReadReply(text){
   const box=document.getElementById('xtReq');
   const t=(text!=null) ? text : (document.getElementById('xtPasteBox')||{}).value||'';
@@ -8377,7 +8391,7 @@ function xtReadReply(text){
     const done=xtReqDone(q); if(done) nDone++;
     h+='<div class="xt-req-i"><span>'+xtReqLine(q)
       +'<small>'+(off ? '公休の日なので公出'
-                : sw ? '振替（自分の'+(r0 ? r0.dn : '')+'番'+(q[4]==='first'?'の後半':q[4]==='second'?'の前半':'')+'の代わりに乗る）'
+                : sw ? xtSwapSay(o, i)
                 : '自分の勤務に足す（代走）')+'</small>'+xtReqCheckHtml(o, i)+'</span>'
       +(done ? '<button class="done" onclick="xtApplyReq('+i+')">✔ 入れました</button>'
              : '<button onclick="xtApplyReq('+i+')">⏱ 入れる</button>')+'</div>';
@@ -8451,6 +8465,7 @@ function xtApplyReq(i){
      前に入れた記録があれば、その乗り方に重ねる */
   if(!off){ try{ otSetBase(xtKeepMix(had ? otBaseSel : 'all', q[4]||'all')); }catch(e){} }
   otPreview();
+  if(!off && q[4] && q[4]!=='all') showToast(xtSwapSay(_xtReq, i));   // 振替は、自分の勤務がどう変わるかを一言（仕様 B）
 }
 /* 起動した時のリンクを見る */
 function xtBootHash(){
