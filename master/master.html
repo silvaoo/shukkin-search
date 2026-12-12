@@ -462,6 +462,13 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-row .vt.vc-red { color:#c62828; font-weight:900; }
 .nav-row .vt.vc-blue { color:#1565c0; }
 .nav-msg { padding:14px; text-align:center; color:#555; font-size:calc(14px * var(--fs, 1)); }
+.nav-next{ margin:2px 14px 14px; padding:12px; border-radius:12px; background:#f3f7ff; border:1.5px solid #b9c8ea; text-align:center; color:#1a2442; }
+.nav-next-s{ font-size:calc(13.5px * var(--fs, 1)); font-weight:800; color:#2e7d4f; margin-bottom:6px; }
+.nav-next-t{ font-size:calc(14px * var(--fs, 1)); font-weight:900; color:#5a6380; }
+.nav-next-d{ margin-top:3px; font-size:calc(17px * var(--fs, 1)); font-weight:800; font-variant-numeric:tabular-nums; }
+.nav-next-d b{ font-weight:900; }
+.nav-next button{ margin-top:10px; width:100%; padding:11px; border-radius:10px; border:none; background:#1a2442; color:#fff;
+  font-weight:900; font-size:calc(15px * var(--fs, 1)); font-family:inherit; cursor:pointer; }
 /* ダイヤ内容（検索結果から開く、その日の行程の一覧）。カレンダーや詳細の上にも出せるよう前に出す */
 #navModal { z-index:10035; }
 .nav-io { font-size:calc(14px * var(--fs, 1)); font-weight:800; color:#1a1a2e; margin-top:6px; line-height:1.6; }
@@ -671,9 +678,11 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 }
 .ml-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .ml-head h2 { font-size: calc(15px * var(--fs, 1)); color: var(--cyan); font-weight: 800; margin: 0; }
-.ml-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.ml-tabs { display: flex; gap: 4px; margin-bottom: 14px; }
 .ml-tab {
-  flex: 1; padding: 9px; font-size: calc(12px * var(--fs, 1)); font-weight: 800; cursor: pointer;
+  /* 字が途中で2行に割れないよう、短い名前を1行で（2026-12-13） */
+  flex: 1 1 auto; padding: 9px 2px; font-size: calc(12px * min(var(--fs, 1), 1.2)); font-weight: 800; cursor: pointer; white-space: nowrap;
+  /* 字の大きさ130%でも横に収まるよう、タブだけ120%で止める */
   background: var(--bg-card2); color: var(--dim);
   border: 1px solid var(--border); border-radius: 8px;
 }
@@ -1647,6 +1656,11 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
   border-radius:12px; background:#1a2442; color:#f5d27a; box-shadow:0 4px 14px rgba(0,0,0,.35); }
 .xt-bar.on{ display:block; }
 .xt-bar-t{ font-weight:900; font-size:calc(14px * var(--fs, 1)); line-height:1.5; }
+.xt-lim{ margin:8px 0 6px; padding:9px 11px; border-radius:10px; background:#f3f5fb; border:1.5px solid #c7cfe4; }
+.xt-lim-t{ font-weight:900; font-size:calc(13.5px * var(--fs, 1)); color:#1a2442; }
+.xt-lim-l{ margin-top:3px; font-size:calc(13.5px * var(--fs, 1)); font-weight:800; color:#1a2442; line-height:1.5; }
+.xt-lim-l small{ margin-left:4px; font-weight:700; color:#6b7080; }
+.xt-lim-l.cau{ color:#a8650a; } .xt-lim-l.ng{ color:#b3261e; }
 .xt-chk{ margin-top:4px; font-size:calc(13px * var(--fs, 1)); font-weight:800; line-height:1.45; color:#6b7080; }
 .xt-chk.ok{ color:#1d6b3f; }
 .xt-chk.ng{ color:#b3261e; }
@@ -2184,6 +2198,9 @@ a.source-link:visited {
 }
 .source-pdf-link a { color: #7ec8ff; font-weight: 700; }
 .footer .credit { color: var(--green); font-weight: 700; margin-top: 4px; }
+.ft-note{ font-size:calc(11px * var(--fs, 1)); line-height:1.75; max-width:360px; margin:0 auto; }
+.ft-dia .credit{ margin-top:0; }
+.ft-dia #diaInfo.sep::after{ content:'　・　'; }
 
 /* ==== 花火・トースト ==== */
 #fw { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9999; }
@@ -2486,13 +2503,10 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
 <div id="resultsArea"></div>
     <button class="clear-results-btn" onclick="clearRangeResults()">🗑 検索結果を消す</button>
 
-<div class="data-source-notice" onclick="xtSecretTap()">
-  このアプリは<span class="source-link" onclick="openSourceModal()">コチラ</span>のデータを元に作成しております。
-</div>
-
+<!-- 注意書きは1つにまとめた（2026-12-13）。隠しスイッチ（時間外先取り）はこのかたまりのどこかを5回 -->
 <div class="footer">
-  <div onclick="xtSecretTap()">⚠ あくまでも目安としてお使いください。</div>
-  <div onclick="xtSecretTap()">出退勤時間に誤りがあっても当方は責任を負いかねます。</div>
+  <div class="ft-note" onclick="xtSecretTap()">⚠ あくまでも目安としてお使いください。出退勤時間に誤りがあっても当方は責任を負いかねます。<br>
+    このアプリは<span class="source-link" onclick="openSourceModal()">コチラ</span>のデータを元に作成しております。</div>
   <div style="margin-top:12px;" class="only-single">
     <button class="mypage-btn" onclick="openMemoList()">📝 マイページ<span>時間外・メモ・保存したカレンダー</span></button>
   </div>
@@ -2505,10 +2519,10 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
   <div id="pushNote" class="push-note only-single"></div>
   <!-- 隠しスイッチ（時間外先取り検索）は、マイページの上の3行（データ出典・注意書き）のどこかを3秒以内に5回たたく。
        2026-12-05：一番下の3行から、乗務員さんの希望で注意書きのところへ移した -->
+  <!-- 版・ダイヤ・作った人を2行に（2026-12-13） -->
   <div class="ft-bottom">
     <div class="app-info" id="appInfo"></div>
-    <div class="app-info" id="diaInfo"></div>
-    <div class="credit" style="margin-top:10px;">by AIタケタニ</div>
+    <div class="app-info ft-dia"><span id="diaInfo"></span><span class="credit">by AIタケタニ</span></div>
   </div>
 </div>
 
@@ -2521,9 +2535,9 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
     </div>
     <div class="ml-tabs">
       <button class="ml-tab on" id="mlTabRev" onclick="switchMemoList('rev')">ふりかえり</button>
-      <button class="ml-tab" id="mlTabDate" onclick="switchMemoList('date')">日付のメモ</button>
-      <button class="ml-tab" id="mlTabDial" onclick="switchMemoList('dial')">ダイヤ番号のメモ</button>
-      <button class="ml-tab" id="mlTabCal" onclick="switchMemoList('cal')">保存したカレンダー</button>
+      <button class="ml-tab" id="mlTabDate" onclick="switchMemoList('date')">日付メモ</button>
+      <button class="ml-tab" id="mlTabDial" onclick="switchMemoList('dial')">番号メモ</button>
+      <button class="ml-tab" id="mlTabCal" onclick="switchMemoList('cal')">カレンダー</button>
     </div>
     <div class="ml-pane on" id="mlPaneRev"></div>
     <div class="ml-pane" id="mlPaneDate"></div>
@@ -2734,7 +2748,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
         <div class="guide-note">上の<b>「📋 リスト」</b>に切り替えると、<b>1日ずつ「🚌 76番 06:25〜16:52」のように並びます</b>。本社こうのう・カギ開けなどの備考も出ます。アプリを開き直すと月カレンダーに戻ります。</div>
         <img src="images/guide-reslist.jpg" alt="私のカレンダーのリスト" onerror="this.style.display='none'">
         <div class="guide-note only-single">
-          <b>「⭐ マイページに保存」</b>で<b>いま表示している月</b>を保存でき、あとで<b>「📝 マイページ」→「保存したカレンダー」</b>からいつでも開けます（「2026年11月」のように月の名前で並びます）。<br>
+          <b>「⭐ マイページに保存」</b>で<b>いま表示している月</b>を保存でき、あとで<b>「📝 マイページ」→「カレンダー」</b>からいつでも開けます（「2026年11月」のように月の名前で並びます）。<br>
           保存したカレンダーの<b>「📅 カレンダーアプリに一括保存」</b>を押すと、勤務を<b>スマホのカレンダーにまとめて登録</b>できます（出勤1時間前のお知らせ付き。公休の日も番号入りで入ります）。<br>
           ※ 押すとファイル（勤務カレンダー.ics）がダウンロードされるので、それを開いてカレンダーに追加してください。<b>追加した後のファイルは削除して大丈夫です</b>（ダウンロードフォルダに溜まっていくので、ときどき消してください）。
         </div>
@@ -2754,7 +2768,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
 
       <div class="guide-step only-single">
         <h3>マイページ</h3>
-        <p>下の「📝 マイページ」を押すと開きます。<b>ふりかえり・日付のメモ・ダイヤ番号のメモ・保存したカレンダー</b>がタブで分かれています。</p>
+        <p>下の「📝 マイページ」を押すと開きます。<b>ふりかえり・日付メモ・番号メモ・カレンダー（保存したカレンダー）</b>がタブで分かれています。</p>
         <img src="images/guide-mypage.jpg" alt="マイページ" onerror="this.style.display='none'">
         <div class="guide-note">
           メモのタブでは、<b>上にある「📝 メモを追加」から、検索しなくてもその場で書けます。</b>書いたメモは編集・削除もできます。過ぎた日には印が付き、<b>🧹 過ぎた日のメモをまとめて削除</b>で一度に片付けられます。
@@ -6425,8 +6439,8 @@ function otDaySpan(date, rec){
 
 /* その締め期間の、時間外と拘束の合計を出す。
    addIso/addMin を渡すと「その日を足したら」の値になる。 */
-function limitTotals(periodStartIso, addIso, addMin){
-  const all=otLoad();
+function limitTotals(periodStartIso, addIso, addMin, allOverride){
+  const all=allOverride || otLoad();   // allOverride：返事のお願いを足した形で数える時（2026-12-13）
   const p=periodStartIso.split('-').map(Number);
   const from=new Date(p[0],p[1]-1,16);
   const to=new Date(p[0],p[1],15);
@@ -6647,6 +6661,7 @@ function renderDiaInfo(){
   /* スペシャル検索くんは全ダイヤを扱うので、1つのダイヤの改正日は出さない。
      出すと学園前Ａの内容が出て、全ダイヤの情報のように見えてしまう。 */
   if('{{ID}}'==='all'){ el.style.display='none'; return; }
+  el.classList.add('sep');   // 「by AIタケタニ」と同じ行なので、間に「・」
   const n=Object.keys(DB).length;
   el.textContent = n ? ('ダイヤ ' + (REVISION_ISO||'—') + '改正 ／ ' + n + '系統') : 'ダイヤ 未取得';   // 番号の数は「系統」と呼ぶ（学園前Ａは92系統）
 }
@@ -7907,7 +7922,7 @@ function xtjBox(){
   const WD=['日','月','火','水','木','金','土'];
   const opts=_xtDays.map(function(x,i){
     return '<option value="'+i+'"'+(i===_xtjSel?' selected':'')+'>'+(x.d.getMonth()+1)+'/'+x.d.getDate()+'（'+WD[x.d.getDay()]+'） '
-      +xtjMe(x).opt+(xtDayHasWant(x)?' ☆':'')+'</option>';
+      +xtjMe(x).num+(xtDayHasWant(x)?' ☆':'')+'</option>';   // 時刻まで入れると字が切れるので番号まで（2026-12-13）
   }).join('');
   const i=_xtjSel;
   const md0=xtIsoDate(XT_VIEW.from); md0.setDate(md0.getDate()-1);   // リンクを作った日（明日からの1ヶ月を送る）
@@ -8088,16 +8103,16 @@ function xtjKeepFor(x, kind, p){
 function xtjMe(x){
   const tm=function(b){ return b.map(function(z){ return xtHM(z.s)+'〜'+xtHM(z.e); }).join('／'); };
   const k=x.me.kind;
-  if(k==='leave') return {t:'leave', html:'<b class="k no">年休</b>', opt:'年休'};
-  if(k==='off')   return {t:'off', html:'<b class="k off">公休</b>', opt:'公休'};
-  if(k==='und')   return {t:'und', html:'<b class="k num">'+x.me.dn+'番</b> 時刻は当日決まる', opt:x.me.dn+'番'};
+  if(k==='leave') return {t:'leave', html:'<b class="k no">年休</b>', opt:'年休', num:'年休'};
+  if(k==='off')   return {t:'off', html:'<b class="k off">公休</b>', opt:'公休', num:'公休'};
+  if(k==='und')   return {t:'und', html:'<b class="k num">'+x.me.dn+'番</b> 時刻は当日決まる', opt:x.me.dn+'番', num:x.me.dn+'番'};
   if(k==='work'){
     const one=(x.me.parts.length===1 && !x.me.parts[0].add);
     const nm=one ? x.me.dn+'番' : x.me.parts.map(function(q){ return q.name; }).join('＋');
     const b=x.me.blocks;
-    return {t:'work', html:'<b class="k num">'+nm+'</b> '+tm(b), opt:nm+' '+xtHM(b[0].s)+'〜'+xtHM(b[b.length-1].e)};
+    return {t:'work', html:'<b class="k num">'+nm+'</b> '+tm(b), opt:nm+' '+xtHM(b[0].s)+'〜'+xtHM(b[b.length-1].e), num:nm};
   }
-  return {t:'none', html:'<b class="k no">？</b> 分かりません', opt:'分かりません'};
+  return {t:'none', html:'<b class="k no">？</b> 分かりません', opt:'分かりません', num:'？'};
 }
 /* 前の日の退勤・次の日の出勤（休みは助役さんが見て決める） */
 function xtjAround(x){
@@ -8362,6 +8377,33 @@ function xtSwapSay(o, i){
   if(base==='second') return 'あなたの'+dn+'番は後半だけ残り、前半の代わりに '+what+' に乗ります（振替）';
   return 'あなたの'+dn+'番は無くなり、代わりに '+what+' に乗ります（振替）';
 }
+/* 月の上限の目安（2026-12-13 乗務員さんより）。
+   返事のお願いを全部入れた形で、締め期間ごとに「時間外 90時間」「拘束 275時間」に届くかを出す。
+   数え方は時間外の入力の見張り（limitTotals・otCalc）と同じ。目安だけで止めない */
+function xtReqLimitHtml(o){
+  const hy=xtReqHypo(o, -1), now=otLoad(), days={};
+  o.s.forEach(function(q){ (days[q[0]]=days[q[0]]||[]).push(q); });
+  Object.keys(days).forEach(function(iso){
+    const rec=hy[iso]; if(!rec || otIsLeave(rec)) return;
+    if(days[iso].every(xtReqDone)){ hy[iso]=now[iso]; return; }   // もう全部入れた日は、記録の時間外のまま
+    const r=otCalc(xtIsoDate(iso), rec.base, rec.adds, rec.dayKind==='kyu');
+    hy[iso]=Object.assign({}, rec, {min:(r && r.ok) ? (r.ot||0) : ((now[iso] && now[iso].min) || 0)});
+  });
+  const ps={}; Object.keys(days).forEach(function(iso){ ps[otPeriodStart(iso)]=1; });
+  return Object.keys(ps).sort().map(function(k){
+    const a=limitTotals(k, null, 0, now), b=limitTotals(k, null, 0, hy);
+    const line=function(nm, v0, v1, lim, warn, limTx){
+      const cls = v1>lim ? 'ng' : v1>warn ? 'cau' : '';
+      return '<div class="xt-lim-l '+cls+'">'+nm+' <b>'+otFmt(v1)+'</b> ／ '+limTx
+        +'<small>（今 '+otFmt(v0)+'）</small>'
+        +(v1>lim ? '<br>⚠ 全部入れると、'+limTx+'を超えます'
+          : v1>warn ? '<br>⚠ '+limTx+'まで あと '+otFmt(lim-v1)+' です' : '')+'</div>';
+    };
+    return '<div class="xt-lim"><div class="xt-lim-t">📊 '+otPeriodLabel(k)+' の期間（全部入れた場合の目安）</div>'
+      +line('時間外', a.ot, b.ot, LIMIT_OT_MONTH, LIMIT_OT_WARN, '90時間')
+      +line('拘束', a.held, b.held, LIMIT_HELD_MONTH, LIMIT_HELD_WARN, '275時間')+'</div>';
+  }).join('');
+}
 function xtReadReply(text){
   const box=document.getElementById('xtReq');
   const t=(text!=null) ? text : (document.getElementById('xtPasteBox')||{}).value||'';
@@ -8383,6 +8425,7 @@ function xtReadReply(text){
     mine = !!sv && diff({dial:sv.dial, iso:sv.iso})===diff({dial:o.b[0], iso:o.b[1]});
   }catch(e){}
   let h=mine ? '' : '<div class="xt-warn">⚠ あなたの今日の番号と合いません。ほかの人あての返事かもしれません。</div>';
+  h+=xtReqLimitHtml(o);   // 月の上限の目安（2026-12-13）
   let nDone=0;
   o.s.forEach(function(q,i){
     const d=xtIsoDate(q[0]);
@@ -10392,6 +10435,32 @@ function openNav(){
 }
 /* 検索結果・カレンダーから、その日のダイヤの行程を見る（2026-10-15）。
    時刻で動かないので、出し直しの時計は止めておく */
+/* 公休の日に「ダイヤ内容」を開いた時、明日の勤務も出す（2026-12-13 乗務員さんより
+   「今日は公休です の代わりではなく、更に明日の確認も」）。明日も休みなら、次の勤務の日まで先を見る（14日まで） */
+function navNextHtml(today){
+  const all=otLoad(), WD=['日','月','火','水','木','金','土'];
+  const md=function(d){ return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'; };
+  let skip='';
+  for(let k=1;k<=14;k++){
+    const d=new Date(today); d.setHours(0,0,0,0); d.setDate(d.getDate()+k);
+    const x=xtDayInfo(d, all);
+    if(x.kind==='none') return '';
+    if(x.kind==='off' || x.kind==='leave'){
+      if(k===1) skip='<div class="nav-next-s">明日 '+md(d)+'も'+(x.kind==='leave' ? '年休' : '公休')+'です</div>';
+      continue;
+    }
+    const one=(x.parts.length===1 && !x.parts[0].add);
+    const nm=one ? x.dn+'番' : x.parts.map(function(z){ return z.name; }).join('＋');
+    const tm=(x.kind==='work' && x.blocks.length)
+      ? '出勤 <b>'+xtHM(x.blocks[0].s)+'</b> ／ 退勤 <b>'+xtHM(x.blocks[x.blocks.length-1].e)+'</b>'
+      : '時刻は当日決まります';
+    return '<div class="nav-next">'+skip
+      +'<div class="nav-next-t">'+(k===1 ? '明日' : '次の勤務')+'　'+md(d)+'</div>'
+      +'<div class="nav-next-d"><b>'+nm+'</b>　'+tm+'</div>'
+      +'<button onclick="openNavPreview(\''+toISO(d)+'\','+x.dn+')">🧭 '+(k===1 ? '明日' : 'この日')+'のダイヤ内容を見る</button></div>';
+  }
+  return skip ? '<div class="nav-next">'+skip+'</div>' : '';
+}
 function openNavPreview(iso, dial){
   if(!navRevOk()){ showToast('このダイヤの行程のデータがありません'); return; }
   _navPv = {iso:iso, dial:parseInt(dial,10)};
@@ -10491,7 +10560,8 @@ function renderNav(){
     lb.innerHTML=''; return;
   }
   if(pl.off || !trips.length){
-    st.innerHTML='<div class="nav-msg">'+(pl.off?dayWord+'は公休です':'この日は乗務がありません')+'</div>';
+    st.innerHTML='<div class="nav-msg">'+(pl.off?dayWord+'は公休です':'この日は乗務がありません')+'</div>'
+      + ((pl.off && !pv && !IS_MULTI) ? navNextHtml(now) : '');   // 公休の日は明日の確認も（2026-12-13）
     lb.innerHTML=''; return;
   }
   /* 予備の日など、系統表に営業の便が無く点線だけのとき。回送と言わずに時間だけ出す */
