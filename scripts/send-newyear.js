@@ -7,13 +7,12 @@
    → 通知を1回だけ送る。タップするとアプリが '?ny=2027' 付きで開き、年賀状（images/newyear-2027.jpg）を出す。
 
    【0時ちょうどにする工夫】
-   GitHub の自動実行は時間どおりに始まらないことがあるので、23:20 に起こしておき、
-   0:00:00 まで待ってから送る。
+   年明け前に押すと、0:00:00 まで待ってから送る（Actions が動き出すまでの数十秒を気にしなくてよい）。
 
    【動き方（MODE）】
-   scheduled … 自動実行。年明けの1時間前〜3時間後の間だけ動く（ほかの年に動いても送らない）
    draft     … 手動。宛先の人数と文を見るだけ。送らない
-   now       … 手動。今すぐ送る（年が明けても届いていない時の予備）。CONFIRM=true の時だけ
+   now       … 手動。CONFIRM=true の時だけ送る。12/31 23:00〜0:00 に押すと 0:00:00 まで待って送る。年明け後はすぐ送る
+   scheduled … 自動実行用（2026-12-13 手動で送ることにしたので、ワークフローからは外した）
    ========================================================= */
 
 const crypto = require('crypto');
@@ -134,6 +133,15 @@ async function sendAll(sa) {
   console.log(`\n${jst(Date.now())} 送信 ${sent} 件 / 失敗 ${failed} 件`);
 }
 
+/* 0:00:00 まで待つ。長く寝ると少しずれるので、最後の1分は細かく待つ */
+async function waitUntilTarget() {
+  const wait = TARGET - Date.now();
+  if (wait <= 0) return;
+  console.log(`0:00 まで ${Math.round(wait / 1000)} 秒待ちます…`);
+  if (wait > 60000) await sleep(wait - 60000);
+  while (Date.now() < TARGET) await sleep(Math.min(500, TARGET - Date.now()));
+}
+
 /* ---------- 本体 ---------- */
 (async function main() {
   const mode = (process.env.MODE || 'draft').trim();
@@ -157,20 +165,19 @@ async function sendAll(sa) {
     if (now > TARGET + LATE)  { console.log('■ 送る時刻を3時間以上過ぎたので送りません（ほかの年の自動実行など）'); return; }
     // 先に認証と宛先を確かめておく（0時になってから失敗に気づかないように）
     showCount(await loadTargets(await getAccessToken(sa)));
-    const wait = TARGET - Date.now();
-    if (wait > 0) {
-      console.log(`0:00 まで ${Math.round(wait / 1000)} 秒待ちます…`);
-      // 長く寝ると少しずれるので、最後の1分は細かく待つ
-      if (wait > 60000) await sleep(wait - 60000);
-      while (Date.now() < TARGET) await sleep(Math.min(500, TARGET - Date.now()));
-    }
+    await waitUntilTarget();
     await sendAll(sa);
     return;
   }
 
   if (mode === 'now') {
     if (!confirm) { console.log('■ 「本当に送る」にチェックが無いので、送りません（下書き確認だけ）'); showCount(await loadTargets(await getAccessToken(sa))); return; }
-    if (now < TARGET - 5 * 60 * 1000) { console.log('■ まだ年が明けていないので送りません（自動実行に任せてください）'); return; }
+    if (now < TARGET - EARLY) { console.log('■ 早すぎるので送りません（12/31 23:00 から押せます。押すのは 23:50 ごろがおすすめ）'); return; }
+    // 年明け前に押した時は、0:00:00 まで待ってから送る（2026-12-13 手動で送ることにした）
+    if (now < TARGET) {
+      showCount(await loadTargets(await getAccessToken(sa)));   // 先に認証と宛先を確かめておく
+      await waitUntilTarget();
+    }
     await sendAll(sa);
     return;
   }
@@ -178,7 +185,7 @@ async function sendAll(sa) {
   // draft：見るだけ
   showCount(await loadTargets(await getAccessToken(sa)));
   console.log('■ これは下書きの確認です。送っていません。');
-  console.log(`  0:00 まであと ${Math.max(0, Math.round((TARGET - now) / 60000))} 分。12/31 23:20 ごろに自動で動き出し、0:00 ちょうどに送ります。`);
+  console.log(`  0:00 まであと ${Math.max(0, Math.round((TARGET - now) / 60000))} 分。12/31 23:50 ごろに now ＋「本当に送る」で押すと、0:00 ちょうどに送ります。`);
 })().catch((e) => {
   console.error('エラー:', e.message);
   process.exit(1);
