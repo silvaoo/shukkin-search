@@ -5910,12 +5910,15 @@ async function loadNews(){
     const today=nd.getFullYear()+'-'+String(nd.getMonth()+1).padStart(2,'0')+'-'+String(nd.getDate()).padStart(2,'0');
     NEWS_ITEMS=Array.isArray(data.items)
       ? data.items.filter(x=>x&&x.fileId&&(!x.until||String(x.until)>=today)) : [];
-    if(NEWS_ITEMS.length>0){
+    /* 三が日はお知らせが無くてもバナーを出す（タップで年賀状。2026-12-13 つとむーんTさんより
+       「三が日くらいはトップページにお知らせがありますバナーも出して、あの年賀状を見せたい」） */
+    if(NEWS_ITEMS.length>0 || nyDaysNow()){
       const b=document.getElementById('news-banner');
       if(b)b.style.display='';
     }
   }catch(e){
-    /* 圏外や通信失敗の時は黙って何もしない(バナーを出さないだけ) */
+    /* 圏外や通信失敗の時は黙って何もしない(バナーを出さないだけ)。三が日は年賀状のためにバナーを出す */
+    try{ if(nyDaysNow()){ const b=document.getElementById('news-banner'); if(b)b.style.display=''; } }catch(e2){}
   }
 }
 
@@ -5928,7 +5931,10 @@ function handleNewsClick(){
   setTimeout(()=>{
     b.style.display='none';                 // 帯は消して、中身を出す
     b._bursting=false;
-    try{ openNewsModal(); }catch(e){ showToast('⚠ 画面を開けません: '+e.message); }
+    try{
+      if(nyDaysNow()) showNewYear(true);    // 三が日は年賀状（ほかのお知らせは閉じた後に）
+      else openNewsModal();
+    }catch(e){ showToast('⚠ 画面を開けません: '+e.message); }
   },900);
 }
 /* 右上の×: 中身は見ずにバナーだけ閉じる(次に開いた時はまた出る) */
@@ -11597,11 +11603,18 @@ window.onload=async function(){
 
 <script>
 /* 起動スプラッシュ：短時間表示してフェードアウト（タップでも消える） */
-/* 年賀状（年明けの通知をタップした時と、1/1〜1/3 にアプリを開いた時。2026-12-13） */
-function showNewYear(){
+/* 三が日（2027/1/1 0:00〜1/3 の終わり、日本時間）か */
+function nyDaysNow(){
+  const t=Date.now();
+  return t>=Date.parse('2027-01-01T00:00:00+09:00') && t<Date.parse('2027-01-04T00:00:00+09:00');
+}
+/* 年賀状（年明けの通知をタップした時・1/1〜1/3 にアプリを開いた時・三が日のお知らせバナーをタップした時。2026-12-13）
+   fromBanner：お知らせバナーから来た時。ほかのお知らせもあれば、閉じた後にそれも出す */
+function showNewYear(fromBanner){
   if(document.getElementById('nyCard')) return;
   const d=document.createElement('div');
   d.id='nyCard'; d.className='ny-card';
+  d._then=!!(fromBanner===true && NEWS_ITEMS.length);
   d.innerHTML='<div class="ny-in"><img src="images/newyear-2027.jpg" alt="あけましておめでとうございます 2027 本年もよろしくお願いいたします">'
     +'<button onclick="closeNewYear()">🎍 今年もよろしく！（閉じる）</button></div>';
   d.addEventListener('click', function(e){ if(e.target===d) closeNewYear(); });   // 外側をタップしても閉じる
@@ -11611,6 +11624,7 @@ function showNewYear(){
 function closeNewYear(){
   const d=document.getElementById('nyCard'); if(!d) return;
   d.classList.remove('on'); setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 320);
+  if(d._then) setTimeout(function(){ try{ openNewsModal(); }catch(e){} }, 340);   // ほかのお知らせも続けて
 }
 function hideLaunchSplash(){var s=document.getElementById('launch-splash');if(!s||s.classList.contains('hide'))return;s.classList.add('hide');setTimeout(function(){s.style.display='none';},450);}
 (function(){window.addEventListener('load',function(){setTimeout(hideLaunchSplash,1000);loadNews();});setTimeout(hideLaunchSplash,3000);})();
