@@ -5866,14 +5866,21 @@ function newsImgTags(){
        日付などを足すと画像が出なくなる。
      ・referrerpolicy="no-referrer" が要る。無いとGoogleに
        呼び出し元が伝わり、画像を返してもらえないことがある。 */
-  return NEWS_ITEMS.map((it,i)=>{
-    const id=it.fileId;
-    const primary=`https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
-    const backup=`https://lh3.googleusercontent.com/d/${id}=w1600`;
-    const open=`https://drive.google.com/file/d/${id}/view`;
-    return `<img src="${primary}" alt="お知らせ${i+1}" referrerpolicy="no-referrer"
+  return NEWS_ITEMS.map((it,i)=>newsImgTag(it.fileId, i)).join('');
+}
+/* ドライブの画像1枚分（お知らせと、通知に付けた画像で使う） */
+function newsImgTag(id, i){
+  const primary=`https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
+  const backup=`https://lh3.googleusercontent.com/d/${id}=w1600`;
+  const open=`https://drive.google.com/file/d/${id}/view`;
+  return `<img src="${primary}" alt="お知らせ${i+1}" referrerpolicy="no-referrer"
       onerror="newsImgFail(this,'${backup}','${open}')">`;
-  }).join('');
+}
+/* 一斉通知に付けたドライブの画像（通知をタップして ?img=ファイルID で来た時。2026-12-13） */
+function showPushImage(id){
+  const wrap=document.getElementById('newsImgWrap'); if(!wrap) return;
+  wrap.innerHTML=newsImgTag(id, 0);
+  document.getElementById('newsModal').classList.add('active');
 }
 
 function newsImgFail(el, backup, open){
@@ -11572,6 +11579,14 @@ window.onload=async function(){
     const nyPlain=!bootSearch && !/xt/.test(bootHash);
     if(nyTap || (nyDays && nyPlain)) setTimeout(showNewYear, 1100);   // 起動の絵が消えてから
     if(nyTap) history.replaceState(null,'',location.pathname);        // 印はURLから消しておく
+  }catch(e){}
+  // 一斉通知に付けたドライブの画像をタップして来た時は、その画像を出す（2026-12-13 お知らせ送信アプリから選べる）
+  try{
+    const im=bootSearch.match(/[?&]img=([A-Za-z0-9_-]{15,})/);
+    if(im){
+      setTimeout(function(){ showPushImage(im[1]); }, 1100);   // 起動の絵が消えてから
+      history.replaceState(null,'',location.pathname);
+    }
   }catch(e){}
   const t=new Date();t.setHours(0,0,0,0);
   // 期間の初期値は「今日」

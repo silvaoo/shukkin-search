@@ -79,14 +79,15 @@ async function deleteTarget(at, id) {
 }
 
 /* 通知を1件送る。表示は端末側の firebase-messaging-sw.js に任せる */
-async function sendOne(at, token, title, body) {
+async function sendOne(at, token, title, body, link) {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       message: {
         token,
-        data: { title, body, tag: 'shukkin-news' },
+        // link：タップした時にアプリに付ける印（2026-12-13〜。無ければ今までどおりアプリが開くだけ）
+        data: link ? { title, body, tag: 'shukkin-news', link } : { title, body, tag: 'shukkin-news' },
         webpush: { headers: { Urgency: 'high', TTL: '86400' } }
       }
     })
@@ -100,8 +101,14 @@ async function sendOne(at, token, title, body) {
   const body    = (process.env.MSG_BODY  || '').trim();
   const appsRaw = (process.env.MSG_APPS  || '').trim();
   const confirm = (process.env.MSG_CONFIRM || '').trim() === 'true';
+  /* タップした時にアプリで出すもの（2026-12-13〜 お知らせ送信アプリから選べる）
+     ?ny=2027 … 年賀状　／　?img=<ドライブのファイルID> … その画像
+     通知の受け取り口（firebase-messaging-sw.js）と同じ形だけ通す */
+  const linkRaw = (process.env.MSG_LINK || '').trim();
+  const link = /^\?[A-Za-z0-9=&_.-]{1,60}$/.test(linkRaw) ? linkRaw : '';
 
   console.log('=== お知らせの一斉送信 ===\n');
+  if (linkRaw && !link) throw new Error('タップした時の印の形が違います: ' + linkRaw);
 
   if (!title) throw new Error('タイトルが空です');
   if (!body)  throw new Error('本文が空です');
@@ -124,6 +131,9 @@ async function sendOne(at, token, title, body) {
   console.log('タイトル  :', title);
   console.log('本文      :');
   body.split('\n').forEach((l) => console.log('    ' + l));
+  console.log('タップ    :', link === '?ny=2027' ? '年賀状を出す'
+                         : /^\?img=/.test(link) ? 'ドライブの画像を出す（' + link.slice(5) + '）'
+                         : link ? link : 'アプリが開くだけ');
   console.log('');
 
   const saRaw = process.env.FIREBASE_SA;
@@ -152,7 +162,7 @@ async function sendOne(at, token, title, body) {
 
   let sent = 0, failed = 0;
   for (const t of targets) {
-    const r = await sendOne(at, t.token, title, body);
+    const r = await sendOne(at, t.token, title, body, link);
     if (r.ok) { sent++; }
     else {
       failed++;

@@ -38,6 +38,10 @@ on:
         description: '上の選択にない組み合わせのとき。空白区切り（例: a ikoma yobi）。入力すると上の選択より優先'
         required: false
         default: ''
+      link:
+        description: 'タップした時にアプリで出すもの（省略可）。?ny=2027＝年賀状／?img=ドライブのファイルID＝その画像'
+        required: false
+        default: ''
       confirm:
         description: '本当に送る（チェックしないと下書き確認だけ）'
         type: boolean
@@ -62,4 +66,5 @@ jobs:
           MSG_BODY: ${{ inputs.body }}
           MSG_APPS: ${{ inputs.apps_custom != '' && inputs.apps_custom || inputs.apps }}
           MSG_CONFIRM: ${{ inputs.confirm }}
+          MSG_LINK: ${{ inputs.link }}
         run: node scripts/send-news.js
