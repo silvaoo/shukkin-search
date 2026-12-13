@@ -1,0 +1,57 @@
+# =========================================================
+# 新年のごあいさつ（2027年1月1日 0:00 ちょうど）
+#
+# 通知を受け取る設定の全員に、1回だけ送る（2026-12-13 つとむーんTさんより）。
+# タップするとアプリが開いて年賀状が出る。
+#
+# 12/31 23:20（日本時間）に自動で動き出し、0:00:00 まで待ってから送る。
+# GitHub の自動実行は遅れることがあるので、早めに起こして待たせている。
+# ほかの年の 12/31 に動いても、時刻の見張りで送らない。年明けが済んだらこのファイルは消してよい。
+#
+# 手動で動かす時（Actions 画面）：
+#   draft … 宛先の人数と文を見るだけ（送らない）
+#   now   … 今すぐ送る。0:10 を過ぎても届いていない時だけ使う（二重に送らないように）
+# =========================================================
+name: 新年のごあいさつ（2027年1月1日 0:00）
+
+on:
+  schedule:
+    - cron: '20 14 31 12 *'   # 12/31 14:20（世界時）＝ 23:20（日本時間）
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'draft＝宛先の人数と文を見るだけ／now＝今すぐ送る（年が明けても届いていない時だけ）'
+        required: true
+        type: choice
+        default: 'draft'
+        options:
+          - 'draft'
+          - 'now'
+      confirm:
+        description: '本当に送る（now の時だけ。チェックしないと下書き確認だけ）'
+        type: boolean
+        default: false
+
+concurrency:
+  group: newyear-2027
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+
+      - name: Node を用意
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 送信
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: node scripts/send-newyear.js

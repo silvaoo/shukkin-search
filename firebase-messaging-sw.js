@@ -27,7 +27,9 @@ function pickContent(raw) {
   return {
     title: d.title || '🚌 出退勤検索くん',
     body:  d.body  || 'お知らせがあります',
-    tag:   d.tag   || 'shukkin-push'
+    tag:   d.tag   || 'shukkin-push',
+    // タップした時にアプリに付ける印（例 '?ny=2027'）。'?' で始まる短い英数字だけ受け付ける（2026-12-13 年賀状）
+    link:  (typeof d.link === 'string' && /^\?[A-Za-z0-9=&_.-]{1,60}$/.test(d.link)) ? d.link : ''
   };
 }
 
@@ -42,7 +44,8 @@ self.addEventListener('push', function (event) {
       tag: c.tag,              // 同じ内容が重なったら1件にまとめる
       renotify: true,
       requireInteraction: false,
-      vibrate: [200, 100, 200]
+      vibrate: [200, 100, 200],
+      data: { link: c.link }   // タップした時に使う
     })
   );
 });
@@ -75,7 +78,9 @@ self.addEventListener('notificationclick', function (event) {
   if (event.stopImmediatePropagation) event.stopImmediatePropagation();
 
   if (clients.openWindow) {
-    event.waitUntil(clients.openWindow(APP_HOME));
+    // 印があれば付けて開く（年明けの通知 → アプリで年賀状を出す。2026-12-13）
+    const link = (event.notification.data && event.notification.data.link) || '';
+    event.waitUntil(clients.openWindow(APP_HOME + link));
   }
 });
 
