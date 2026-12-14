@@ -946,7 +946,7 @@ input[type="date"] {
 .rc-stamp.leave{ color:#ff5c72; border:2px solid #ff5c72;
   border-radius:50%; width:38px; height:38px; letter-spacing:0; }
 .rescal-grid .cal-day.has-kyu  { border-color: rgba(74,163,255,.6); }
-.rescal-grid .cal-day.has-leave{ border-color: rgba(255,92,114,.6); }
+.rescal-grid .cal-day.has-leave{ border-color: rgba(47,174,95,.6); }
 /* 指定公休で休んだ日（2026-12-15）。緑 */
 .rc-stamp.rest { color:#2fae5f; border:2px solid #2fae5f; border-radius:4px; padding:1px 3px; letter-spacing:0; }
 .rescal-grid .cal-day.has-rest { border-color: rgba(47,174,95,.6); }
@@ -1063,7 +1063,8 @@ input[type="date"] {
 #resCalModal .rescal-grid .cal-day.nodata{ opacity:.4; }
 #resCalModal .rescal-grid .cal-day.has-sub  { background:radial-gradient(ellipse at 50% 55%, #efe4fb 0%, #f4eefa 45%, #f7f0e6 100%); }
 #resCalModal .rescal-grid .cal-day.has-kyu  { background:radial-gradient(ellipse at 50% 55%, #e2edfa 0%, #edf3fa 45%, #f5f1e6 100%); }
-#resCalModal .rescal-grid .cal-day.has-leave{ background:radial-gradient(ellipse at 50% 55%, #fbe3e6 0%, #f9eeee 45%, #f7f0e6 100%); }
+/* 年休のマスと札は緑（2026-12-15 乗務員さんより試しに。前は赤：マス #fbe3e6、札 #c4405a／#b3304a） */
+#resCalModal .rescal-grid .cal-day.has-leave{ background:radial-gradient(ellipse at 50% 55%, #def3e4 0%, #ecf5ee 45%, #f5f1e6 100%); }
 #resCalModal .rescal-grid .cal-day.has-rest { background:radial-gradient(ellipse at 50% 55%, #def3e4 0%, #ecf5ee 45%, #f5f1e6 100%); }
 /* 日付（明朝の太字）を上の段、番号（青みの札）を下の段に。
    縦に余裕があるので、どちらも大きくした（2026-11-07 乗務員さんより）。1段に並べるとこの幅に入らないため2段にする */
@@ -1092,7 +1093,7 @@ input[type="date"] {
   -webkit-text-stroke:calc(.55px * var(--u)) currentColor; }
 #resCalModal .rescal-grid .rc-line.rc-sm{ font-size:calc(14px * var(--u)); }
 #resCalModal .rc-sep{ border-top:1px dashed rgba(160,128,64,.7); margin:2px 6px; }
-/* 札：中間＝朱の文字 / 代走・振替＝紫 / 公出＝青 / 年休＝紅。時刻の上の段に置く（重ねない） */
+/* 札：中間＝朱の文字 / 代走・振替＝紫 / 公出＝青 / 年休＝緑（2026-12-15 まで紅）／指定公休＝緑。時刻の上の段に置く（重ねない） */
 #resCalModal .rescal-grid .rc-naka{ align-self:center; border:none; background:none; padding:0; margin:0 0 1px; line-height:1.3;
   font-family:var(--mincho); font-size:calc(13px * var(--u)); font-weight:900; color:#c7362b; letter-spacing:.08em; }
 #resCalModal .rescal-grid .rc-subl{ align-self:center; font-family:var(--mincho); font-size:calc(12px * var(--u)); font-weight:900;
@@ -1103,7 +1104,7 @@ input[type="date"] {
 #resCalModal .rescal-grid .rc-subl.shitei{ font-size:calc(11px * var(--u)); letter-spacing:0; padding:0 4px; white-space:nowrap; }
 #resCalModal .rc-stamp{ display:none; }        /* 印鑑は時刻に重なるので出さない（札で分かる） */
 #resCalModal .rescal-grid .rc-stamp.leave{ display:block; position:static; transform:none !important; width:auto; height:auto;
-  align-self:center; margin:3px 0 0; padding:0 5px; border:1.5px solid #c4405a; border-radius:6px; background:#fff; color:#b3304a;
+  align-self:center; margin:3px 0 0; padding:0 5px; border:1.5px solid #2e8b4e; border-radius:6px; background:#fff; color:#1f7a3f;
   opacity:1; font-family:var(--mincho); font-size:calc(12px * var(--u)); font-weight:900; letter-spacing:.06em; line-height:1.35;
   box-shadow:0 1px 2px rgba(0,0,0,.15); }
 /* 指定公休の札は、年休の札と同じ形で緑（時刻の下に置く） */
@@ -1448,10 +1449,13 @@ body.multi .only-multi{ display:block !important; }
 }
 .rl-row{ display:flex; align-items:flex-start; gap:11px; padding:4px 4px 16px 0; cursor:pointer; border-radius:8px; }
 .rl-row:active{ background:rgba(201,162,74,.2); }
-.rl-bar{ width:5px; align-self:stretch; min-height:34px; border-radius:3px; background:#3b82f6; flex:none; }
+/* 左の線と字の色は、私のカレンダーに合わせる（2026-12-15 乗務員さんより）。
+   ふつうの勤務＝紺、公休・指定公休＝緑、年休＝赤、公出・指定公出＝青、代走・振替＝紫 */
+.rl-bar{ width:5px; align-self:stretch; min-height:34px; border-radius:3px; background:#1c2a4f; flex:none; }
 .rl-bar.off{ background:#2e7d4f; }
 .rl-bar.leave{ background:#e0455c; }
-.rl-bar.kyu{ background:#d9822b; }
+.rl-bar.kyu{ background:#4a7cc6; }
+.rl-bar.sub{ background:#8a63c0; }
 .rl-main{ flex:1; min-width:0; }
 .rl-ttl{ font-weight:900; font-size:calc(21px * var(--fs, 1)); line-height:1.4; color:#111;
   font-variant-numeric:tabular-nums; font-family:'Noto Sans JP',sans-serif; }
@@ -1460,6 +1464,11 @@ body.multi .only-multi{ display:block !important; }
 .rl-note div{ padding-left:1.45em; text-indent:-1.45em; }
 .rl-note div.c{ text-indent:0; }
 .rl-sub{ margin-top:3px; font-size:calc(15px * var(--fs, 1)); line-height:1.5; color:#b4560a; font-weight:800; }
+.rl-sub + .rl-sub{ margin-top:0; }
+.rl-sub.kyu, .rl-sub.ot{ color:#2459a6; }     /* 公出・指定公出・時間外＝青 */
+.rl-sub.sub{ color:#6b3fa0; }                 /* 代走・振替＝紫 */
+.rl-ttl .rl-off{ color:#1f6b35; }             /* 公休・指定公休の字＝緑（カレンダーの「公休」と同じ） */
+.rl-ttl .rl-leave{ color:#b3304a; }           /* 年休の字＝赤 */
 .rl-empty{ padding:26px 4px; text-align:center; color:#4b4f5e; font-weight:700; font-size:calc(15px * var(--fs, 1)); }
 .rl-hint{ padding:14px 2px 4px; text-align:center; color:#5a5f70; font-size:calc(13px * var(--fs, 1)); line-height:1.6; }
 /* ==== 時間外先取り検索（2026-11-23） ====
@@ -9864,9 +9873,9 @@ function rlDayHtml(dt, r, tap, todayIso, all){
   const baseOff = (!r.rec || !r.slot) && !und;   // 本来は公休
   let ttl='', bar='', subs=[], useNote=false;
   if(otIsLeave(st)){
-    ttl='🚌 '+r.dn+'番 年休'; bar='leave';
+    ttl='🚌 '+r.dn+'番 <span class="rl-leave">年休</span>'; bar='leave';   // 年休は字も線も赤（2026-12-15）
   }else if(otIsRest(st)){
-    ttl='🚌 '+r.dn+'番 指定公休（休み）'; bar='off';   // 指定公休で休んだ日（2026-12-15）
+    ttl='🚌 '+r.dn+'番 <span class="rl-off">指定公休（休み）</span>'; bar='off';   // 指定公休で休んだ日（2026-12-15）
   }else{
     const real=rcRealList(st, dt);            // 代走・公出で実際に乗るもの
     if(real){
@@ -9879,25 +9888,25 @@ function rlDayHtml(dt, r, tap, todayIso, all){
       const who=[];
       real.forEach(function(x){ const w=nm(x); if(who.indexOf(w)<0) who.push(w); });
       ttl='🚌 '+who.join('＋')+(segs.length ? ' '+times(segs) : '');
-      if(otIsShiteiKyu(iso, st)){ subs.push('指定公出（本来 '+r.dn+'番）'); bar='kyu'; }   // 指定公休に出た日（2026-12-15）
-      else if(otIsKyu(st) || baseOff){ subs.push('公出（本来 公休）'); bar='kyu'; }
-      else if(!rlOwnForm(r, real)) subs.push(otSubWord(st)+'（本来 '+r.dn+'番）');   // 自分の14番を形で走った日は何も足さない
-      if(unknown || !segs.length) subs.push('時刻を確認してください');
+      if(otIsShiteiKyu(iso, st)){ subs.push({t:'指定公出（本来 '+r.dn+'番）', c:'kyu'}); bar='kyu'; }   // 指定公休に出た日（2026-12-15）
+      else if(otIsKyu(st) || baseOff){ subs.push({t:'公出（本来 公休）', c:'kyu'}); bar='kyu'; }
+      else if(!rlOwnForm(r, real)){ subs.push({t:otSubWord(st)+'（本来 '+r.dn+'番）', c:'sub'}); bar='sub'; }   // 自分の14番を形で走った日は何も足さない
+      if(unknown || !segs.length) subs.push({t:'時刻を確認してください', c:'warn'});
       useNote = !baseOff && otBaseOf(st)!=='none';   // 本来のダイヤに乗る日だけ備考を出す
     }else if(und){
       ttl='🚌 '+r.dn+'番 時刻未定';
       useNote=true;
     }else if(baseOff){
-      ttl='🚌 '+r.dn+'番 公休'; bar='off';
+      ttl='🚌 '+r.dn+'番 <span class="rl-off">公休</span>'; bar='off';
     }else{
       const segs=rcSegs(r.slot, 'all');
       const o=String(r.slot.o||'').trim();
       ttl='🚌 '+r.dn+'番'+(segs.length ? ' '+times(segs) : (o && o!=='—' ? ' '+escapeHtml(o) : ''));
-      if(!segs.length) subs.push('時刻を確認してください');
+      if(!segs.length) subs.push({t:'時刻を確認してください', c:'warn'});
       useNote=true;
     }
   }
-  if(st && st.min>0) subs.push('⏱ 時間外 '+otFmt(st.min));
+  if(st && st.min>0) subs.push({t:'⏱ 時間外 '+otFmt(st.min), c:'ot'});
 
   /* 備考（本社こうのう・カギ開けなど）。「／」で区切ってあるものは1つずつ行を分ける */
   let note='';
@@ -9915,7 +9924,7 @@ function rlDayHtml(dt, r, tap, todayIso, all){
     +'<div class="rl-bar '+bar+'"></div><div class="rl-main">'
     +'<div class="rl-ttl">'+ttl+'</div>'
     +(note ? '<div class="rl-note">'+note+'</div>' : '')
-    +(subs.length ? '<div class="rl-sub">'+subs.join('<br>')+'</div>' : '')
+    +subs.map(function(x){ return '<div class="rl-sub '+x.c+'">'+x.t+'</div>'; }).join('')
     +'</div></div>';
   return h;
 }
