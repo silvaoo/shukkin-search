@@ -946,7 +946,7 @@ input[type="date"] {
 .rc-stamp.leave{ color:#ff5c72; border:2px solid #ff5c72;
   border-radius:50%; width:38px; height:38px; letter-spacing:0; }
 .rescal-grid .cal-day.has-kyu  { border-color: rgba(74,163,255,.6); }
-.rescal-grid .cal-day.has-leave{ border-color: rgba(47,174,95,.6); }
+.rescal-grid .cal-day.has-leave{ border-color: rgba(255,92,114,.6); }
 /* 指定公休で休んだ日（2026-12-15）。緑 */
 .rc-stamp.rest { color:#2fae5f; border:2px solid #2fae5f; border-radius:4px; padding:1px 3px; letter-spacing:0; }
 .rescal-grid .cal-day.has-rest { border-color: rgba(47,174,95,.6); }
@@ -1063,8 +1063,8 @@ input[type="date"] {
 #resCalModal .rescal-grid .cal-day.nodata{ opacity:.4; }
 #resCalModal .rescal-grid .cal-day.has-sub  { background:radial-gradient(ellipse at 50% 55%, #efe4fb 0%, #f4eefa 45%, #f7f0e6 100%); }
 #resCalModal .rescal-grid .cal-day.has-kyu  { background:radial-gradient(ellipse at 50% 55%, #e2edfa 0%, #edf3fa 45%, #f5f1e6 100%); }
-/* 年休のマスと札は緑（2026-12-15 乗務員さんより試しに。前は赤：マス #fbe3e6、札 #c4405a／#b3304a） */
-#resCalModal .rescal-grid .cal-day.has-leave{ background:radial-gradient(ellipse at 50% 55%, #def3e4 0%, #ecf5ee 45%, #f5f1e6 100%); }
+/* 年休のマスと札は赤。2026-12-15 に試しに緑にしたが、同じ日に赤へ戻した（乗務員さんより「年休はあまり使わないので目立つほうが良い」。リストの年休の赤とそろえる） */
+#resCalModal .rescal-grid .cal-day.has-leave{ background:radial-gradient(ellipse at 50% 55%, #fbe3e6 0%, #f9eeee 45%, #f7f0e6 100%); }
 #resCalModal .rescal-grid .cal-day.has-rest { background:radial-gradient(ellipse at 50% 55%, #def3e4 0%, #ecf5ee 45%, #f5f1e6 100%); }
 /* 日付（明朝の太字）を上の段、番号（青みの札）を下の段に。
    縦に余裕があるので、どちらも大きくした（2026-11-07 乗務員さんより）。1段に並べるとこの幅に入らないため2段にする */
@@ -1093,7 +1093,7 @@ input[type="date"] {
   -webkit-text-stroke:calc(.55px * var(--u)) currentColor; }
 #resCalModal .rescal-grid .rc-line.rc-sm{ font-size:calc(14px * var(--u)); }
 #resCalModal .rc-sep{ border-top:1px dashed rgba(160,128,64,.7); margin:2px 6px; }
-/* 札：中間＝朱の文字 / 代走・振替＝紫 / 公出＝青 / 年休＝緑（2026-12-15 まで紅）／指定公休＝緑。時刻の上の段に置く（重ねない） */
+/* 札：中間＝朱の文字 / 代走・振替＝紫 / 公出＝青 / 年休＝紅／指定公休＝緑。時刻の上の段に置く（重ねない） */
 #resCalModal .rescal-grid .rc-naka{ align-self:center; border:none; background:none; padding:0; margin:0 0 1px; line-height:1.3;
   font-family:var(--mincho); font-size:calc(13px * var(--u)); font-weight:900; color:#c7362b; letter-spacing:.08em; }
 #resCalModal .rescal-grid .rc-subl{ align-self:center; font-family:var(--mincho); font-size:calc(12px * var(--u)); font-weight:900;
@@ -1104,7 +1104,7 @@ input[type="date"] {
 #resCalModal .rescal-grid .rc-subl.shitei{ font-size:calc(11px * var(--u)); letter-spacing:0; padding:0 4px; white-space:nowrap; }
 #resCalModal .rc-stamp{ display:none; }        /* 印鑑は時刻に重なるので出さない（札で分かる） */
 #resCalModal .rescal-grid .rc-stamp.leave{ display:block; position:static; transform:none !important; width:auto; height:auto;
-  align-self:center; margin:3px 0 0; padding:0 5px; border:1.5px solid #2e8b4e; border-radius:6px; background:#fff; color:#1f7a3f;
+  align-self:center; margin:3px 0 0; padding:0 5px; border:1.5px solid #c4405a; border-radius:6px; background:#fff; color:#b3304a;
   opacity:1; font-family:var(--mincho); font-size:calc(12px * var(--u)); font-weight:900; letter-spacing:.06em; line-height:1.35;
   box-shadow:0 1px 2px rgba(0,0,0,.15); }
 /* 指定公休の札は、年休の札と同じ形で緑（時刻の下に置く） */
