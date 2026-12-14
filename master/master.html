@@ -947,6 +947,9 @@ input[type="date"] {
   border-radius:50%; width:38px; height:38px; letter-spacing:0; }
 .rescal-grid .cal-day.has-kyu  { border-color: rgba(74,163,255,.6); }
 .rescal-grid .cal-day.has-leave{ border-color: rgba(255,92,114,.6); }
+/* 指定公休で休んだ日（2026-12-15）。緑 */
+.rc-stamp.rest { color:#2fae5f; border:2px solid #2fae5f; border-radius:4px; padding:1px 3px; letter-spacing:0; }
+.rescal-grid .cal-day.has-rest { border-color: rgba(47,174,95,.6); }
 /* ==== 私のカレンダーを画面の大きさに合わせる（2026-10-03） ====
    機種によって画面の幅と高さが違うため、マスと文字の大きさを固定にすると
    狭いスマホでは縦にはみ出し、中間ダイヤの時刻が横で切れていた。
@@ -1061,6 +1064,7 @@ input[type="date"] {
 #resCalModal .rescal-grid .cal-day.has-sub  { background:radial-gradient(ellipse at 50% 55%, #efe4fb 0%, #f4eefa 45%, #f7f0e6 100%); }
 #resCalModal .rescal-grid .cal-day.has-kyu  { background:radial-gradient(ellipse at 50% 55%, #e2edfa 0%, #edf3fa 45%, #f5f1e6 100%); }
 #resCalModal .rescal-grid .cal-day.has-leave{ background:radial-gradient(ellipse at 50% 55%, #fbe3e6 0%, #f9eeee 45%, #f7f0e6 100%); }
+#resCalModal .rescal-grid .cal-day.has-rest { background:radial-gradient(ellipse at 50% 55%, #def3e4 0%, #ecf5ee 45%, #f5f1e6 100%); }
 /* 日付（明朝の太字）を上の段、番号（青みの札）を下の段に。
    縦に余裕があるので、どちらも大きくした（2026-11-07 乗務員さんより）。1段に並べるとこの幅に入らないため2段にする */
 #resCalModal .rc-head{ background:transparent; border-bottom:none; flex-wrap:wrap; justify-content:space-between; align-items:center;
@@ -1096,11 +1100,17 @@ input[type="date"] {
   box-shadow:0 1px 2px rgba(0,0,0,.15); }
 #resCalModal .rescal-grid .rc-subl.sub{ color:#6b3fa0; border-color:#8a63c0; }
 #resCalModal .rescal-grid .rc-subl.kyu{ color:#2459a6; border-color:#4a7cc6; }
+#resCalModal .rescal-grid .rc-subl.shitei{ font-size:calc(11px * var(--u)); letter-spacing:0; padding:0 4px; white-space:nowrap; }
 #resCalModal .rc-stamp{ display:none; }        /* 印鑑は時刻に重なるので出さない（札で分かる） */
 #resCalModal .rescal-grid .rc-stamp.leave{ display:block; position:static; transform:none !important; width:auto; height:auto;
   align-self:center; margin:3px 0 0; padding:0 5px; border:1.5px solid #c4405a; border-radius:6px; background:#fff; color:#b3304a;
   opacity:1; font-family:var(--mincho); font-size:calc(12px * var(--u)); font-weight:900; letter-spacing:.06em; line-height:1.35;
   box-shadow:0 1px 2px rgba(0,0,0,.15); }
+/* 指定公休の札は、年休の札と同じ形で緑（時刻の下に置く） */
+#resCalModal .rescal-grid .rc-stamp.rest{ display:block; position:static; transform:none !important; width:auto; height:auto;
+  align-self:center; margin:3px 0 0; padding:0 4px; border:1.5px solid #2e8b4e; border-radius:6px; background:#fff; color:#1f7a3f;
+  opacity:1; font-family:var(--mincho); font-size:calc(11px * var(--u)); font-weight:900; letter-spacing:0; line-height:1.35;
+  white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,.15); }
 #resCalModal .rescal-grid .rc-off{ font-family:var(--mincho); font-size:calc(21px * var(--u)); font-weight:900; color:#1f6b35;
   margin-top:6px; text-shadow:0 1px 0 #fff, 1px 2px 2px rgba(20,60,30,.22); }
 /* 備考は2行まで折り返す（真ん中寄せで1行に詰めると、両端が切れて読めないため） */
@@ -1184,9 +1194,9 @@ input[type="date"] {
 body.light .tb-first { border-top-color: rgba(0,0,0,.12); }
 .tb-first b { font-size: calc(19px * var(--fs, 1)); color: var(--orange); margin-left: 4px; }
 /* 公出・代走の印鑑は、勤務時間に重ならないよう日付と番号のあたりへ（検索結果のカード） */
-.day-card > .stamp.stamp-kyu, .day-card > .stamp.stamp-sub { top: calc(66px * var(--fs, 1)); }
+.day-card > .stamp.stamp-kyu, .day-card > .stamp.stamp-sub, .day-card > .stamp.stamp-rest { top: calc(66px * var(--fs, 1)); }
 /* トップの今日の枠では、日付の行の右の空いた所に小さく押す（勤務時間に重ならないように） */
-.off-wrap > .stamp.stamp-kyu, .off-wrap > .stamp.stamp-sub { top: calc(30px * var(--fs, 1)); left: 76%;
+.off-wrap > .stamp.stamp-kyu, .off-wrap > .stamp.stamp-sub, .off-wrap > .stamp.stamp-rest { top: calc(30px * var(--fs, 1)); left: 76%;
   font-size: calc(24px * var(--fs, 1)); border-width: 4px; padding: 2px 12px; letter-spacing: 6px; text-indent: 6px; }
 .off-wrap > .stamp.stamp-shitei { top: calc(36px * var(--fs, 1)); font-size: calc(18px * var(--fs, 1)); padding: 3px 8px; letter-spacing: 4px; text-indent: 4px; }
 
@@ -1232,6 +1242,11 @@ body.light .tb-first { border-top-color: rgba(0,0,0,.12); }
   color:#ff5c72; border: 5px solid #ff5c72; border-radius: 50%;
   width: 132px; height: 132px; padding: 0;
   letter-spacing: 2px; text-indent: 2px;
+}
+/* 指定公休に休んだ日は「指定公休」。緑の角印（2026-12-15） */
+.stamp-rest {
+  color:#2fae5f; border: 5px solid #2fae5f; border-radius: 8px;
+  padding: 4px 20px; letter-spacing: 8px; text-indent: 8px;
 }
 /* 指定公休に出た日は「指定公出」。公出と同じ青の角印で、2文字ずつ2段に組む（はんこらしく） */
 .stamp-shitei { flex-direction: column; font-size: calc(30px * var(--fs, 1)); line-height: 1.08;
@@ -1771,6 +1786,7 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .dp-cell.has-ot{ box-shadow:inset 0 -4px 0 var(--note); }
 .dp-cell.has-kyu{ box-shadow:inset 0 -4px 0 #4aa3ff; }
 .dp-cell.has-leave{ box-shadow:inset 0 -4px 0 #ff5c72; }
+.dp-cell.has-rest{ box-shadow:inset 0 -4px 0 #2fae5f; }
 .dp-hint{ display:block; font-size:calc(10.5px * var(--fs, 1)); font-weight:400; color:var(--dim); }
 
 /* ==== 上限の見張り ==== */
@@ -1845,6 +1861,7 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .ot-row-t{ font-size:calc(16px * var(--fs, 1)); font-weight:bold; color:var(--note); white-space:nowrap; }
 .ot-row-n{ font-size:calc(12px * var(--fs, 1)); color:var(--dim); margin-top:2px; }
 .ot-part.ot-leave.on{ background:#e5484d; color:#fff; border-color:transparent; }
+.ot-part.ot-rest.on{ background:#2e9e57; color:#fff; border-color:transparent; }
 .leave-tag{ display:inline-block; padding:2px 10px; border-radius:6px;
   background:#e5484d; color:#fff; font-size:calc(13px * var(--fs, 1)); font-weight:bold; }
 .today-next{ margin-top:10px; font-size:calc(14px * var(--fs, 1)); line-height:1.8; color:var(--text); }
@@ -2611,8 +2628,16 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
       <label class="ot-lb">この日は？</label>
       <div class="ot-parts">
         <button class="ot-part" id="otKindWork"  onclick="otSetKind('work')">勤務の日</button>
-        <button class="ot-part" id="otKindKyu"   onclick="otSetKind('kyu')">公休（指定公休も）</button>
+        <button class="ot-part" id="otKindKyu"   onclick="otSetKind('kyu')">公休</button>
         <button class="ot-part ot-leave" id="otKindLeave" onclick="otSetKind('leave')">年休</button>
+      </div>
+      <!-- 指定公休の日（本来のダイヤに勤務がある日に「公休」を選んだ時）だけ出す（2026-12-15） -->
+      <div id="otShiteiWrap" style="display:none;">
+        <label class="ot-lb">指定公休の日は？</label>
+        <div class="ot-parts">
+          <button class="ot-part" id="otShiteiWork" onclick="otSetRest(false)">出勤した（指定公出）</button>
+          <button class="ot-part ot-rest" id="otShiteiRest" onclick="otSetRest(true)">乗らない（休み）</button>
+        </div>
       </div>
       <p class="ot-hint" id="otKyuHint"></p>
 
@@ -2730,7 +2755,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
         <img src="images/guide-3.jpg" alt="検索結果の見方" onerror="this.style.display='none'">
         <div class="guide-note only-single">
           代走・公出を登録した日（下の「時間外を記録する」）は、<b>その日に実際に乗る時間</b>が出勤の早い順に並びます。付いたダイヤは代走＝橙、公出＝青の字です。<br>
-          日付の横には<b>「代走」「振替」「公出」「指定公出」「年休」の印鑑</b>が押されます。本来のダイヤをまるごと乗った上で付いたら「代走」、本来のダイヤを乗らずに（前半だけ・後半だけも）別のダイヤを走ったら「振替」です。
+          日付の横には<b>「代走」「振替」「公出」「指定公出」「指定公休」「年休」の印鑑</b>が押されます。本来のダイヤをまるごと乗った上で付いたら「代走」、本来のダイヤを乗らずに（前半だけ・後半だけも）別のダイヤを走ったら「振替」です。
         </div>
       </div>
 
@@ -2789,7 +2814,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
         <p><b>検索結果や私のカレンダーの各日にある「⏱ 時間外」</b>から入れられます。マイページの「ふりかえり」の「締め日まで一覧表示」で日付をタップしても入れられます。</p>
         <p>入れるのは3つだけです。</p>
         <ul>
-          <li><b>この日は？</b>　勤務の日／公休（指定公休も）／年休</li>
+          <li><b>この日は？</b>　勤務の日／公休／年休（本来のダイヤに勤務がある日は「公休」が<b>「指定公休」</b>になり、<b>出勤した（指定公出）／乗らない（休み）</b>を選べます）</li>
           <li><b>本来のダイヤをどう乗ったか</b>　まるごと乗る／前半だけ／後半だけ／乗らない</li>
           <li><b>付いたダイヤ番号</b>　何本でも足せます</li>
         </ul>
@@ -3566,6 +3591,7 @@ function _updateTodayPreview(){
   if(!rec||!rec[dt]){
     const otRec2=otLoad()[toISO(today)];
     if(otIsLeave(otRec2)){ box.innerHTML=otLeaveHtml(m,d,dtLabel,otRec2); return; }
+    if(otIsRest(otRec2)){ box.innerHTML=offDayHtml(v,m,d,dtLabel,otRec2); return; }
     const otOff=otForDate(today);
     if(otOff){ box.innerHTML=otTodayHtml(v,m,d,dtLabel,otOff); return; }
     box.innerHTML=offDayHtml(v,m,d,dtLabel);
@@ -3574,6 +3600,7 @@ function _updateTodayPreview(){
   const slot=rec[dt];
   const otRec=otLoad()[toISO(today)];
   if(otIsLeave(otRec)){ box.innerHTML=otLeaveHtml(m,d,dtLabel,otRec); return; }
+  if(otIsRest(otRec)){ box.innerHTML=offDayHtml(v,m,d,dtLabel,otRec); return; }   // 指定公休で休む日
   const otToday=otForDate(today);
   if(otToday){ box.innerHTML=otTodayHtml(v,m,d,dtLabel,otToday); return; }
   if(slot.o==='—'){
@@ -4187,7 +4214,7 @@ function nextWorkDay(from){
     d.setDate(d.getDate()+1);
     const iso=toISO(d);
     const rec=all[iso];
-    if(otIsLeave(rec)) continue;                 // 年休は飛ばす
+    if(otIsOff(rec)) continue;                   // 年休・指定公休で休んだ日は飛ばす
     const dial=otBaseDial(d);
     if(dial===null) return null;                 // 番号が分からなければ出せない
     const dt=dayType(d);
@@ -4209,12 +4236,14 @@ function dutyCarryHtml(){
 }
 
 /* 公休の日の表示。次の出勤までの残り時間も出す（公休の印鑑は 2026-11-07 にやめた） */
-function offDayHtml(v,m,d,dtLabel){
+/* rest：指定公休で休む日の記録（2026-12-15）。あれば「指定公休」と出し、ひとことも添える */
+function offDayHtml(v,m,d,dtLabel,rest){
   const nx=nextWorkDay(dutyDate());
   let h='<div class="off-wrap">'
     + stampHtml(toISO(dutyDate()), true)
     + `<div class="off-line"><b>${v}番ダイヤ</b> → ${m}/${d}（${dtLabel}）は `
-    + '<span class="ok-text">🎉 公休</span> です</div>';
+    + '<span class="ok-text">🎉 '+(rest ? '指定公休' : '公休')+'</span> です</div>'
+    + (rest && rest.note ? '<div class="today-note">'+escapeHtml(rest.note)+'</div>' : '');
   if(nx){
     const nm=nx.date.getMonth()+1, nd=nx.date.getDate(), nw=DW[nx.date.getDay()];
     h+='<div class="today-next">次の出勤　<b>'+nm+'/'+nd+'（'+nw+'）'+(nx.dial==='臨時'?'臨時':nx.dial+'番')+'</b>　'
@@ -4348,7 +4377,7 @@ function buildCard(){
   /* 代走・公休出勤・年休を登録した日は、そちらの絵にする。
      本来のダイヤの絵を送ると、受け取った人も間違える。 */
   const otRec=otLoad()[toISO(today)];
-  const otLeave=otIsLeave(otRec);
+  const otLeave=otIsOff(otRec);      // 年休・指定公休で休む日
   const otSub=!!(otRec && otRec.adds && otRec.adds.length);
   let otList=[], otKyuDay=false;
   if(otSub){
@@ -4394,7 +4423,7 @@ function buildCard(){
 
   if(otLeave){
     g.font='700 150px sans-serif'; g.fillStyle='#fff';
-    g.fillText('年 休',80,520);
+    g.fillText(otIsRest(otRec) ? '指定公休' : '年 休',80,520);
     const nx=nextWorkDay(new Date());
     if(nx){
       g.fillStyle='rgba(255,255,255,.85)'; g.font='500 44px sans-serif';
@@ -4504,9 +4533,9 @@ function handleSpeakToday(){
   /* 代走・公休出勤・年休を登録した日は、そちらを読み上げる。
      本来のダイヤだけ読むと、間違えて本来の時間に出てしまう。 */
   const otRec=otLoad()[toISO(today)];
-  if(otIsLeave(otRec)){
+  if(otIsOff(otRec)){
     const nx=nextWorkDay(new Date());
-    text+='年休です。';
+    text+=otIsRest(otRec) ? '指定公休でお休みです。' : '年休です。';
     if(nx){
       text+=`次の出勤は${nx.date.getMonth()+1}月${nx.date.getDate()}日、${nx.dial==='臨時'?'臨時の仕事':nx.dial+'番ダイヤ'}。`
           + timeToSpeech(nx.slot.o, nx.slot.w)+'。';
@@ -4928,13 +4957,15 @@ function otIsShiteiKyu(iso, r){
   const sl=rec?rec[dayType(d)]:null;
   return !!(sl && String(sl.o)!=='—');
 }
-/* 印鑑は 年休・公出・指定公出・代走・振替 だけ。
+/* 印鑑は 年休・公出・指定公出・指定公休・代走・振替 だけ。
+   「指定公休」は指定公休の日に休んだ（乗らない）日。緑の角印で2段に組む（2026-12-15 乗務員さんより）。
    ふつうの公休の印鑑（緑の「公 休」）は 2026-11-07 にやめた（乗務員さんより。要らない）。
    offDay は前の名残で、いまは使っていない */
 function stampHtml(iso, offDay){
   const r=otLoad()[iso];
   let cls='', txt='';
   if(otIsLeave(r)){ cls='stamp-leave'; txt='年休'; }
+  else if(otIsRest(r)){ cls='stamp-rest stamp-shitei'; txt='<span>指定</span><span>公休</span>'; }   // 2026-12-15 追加
   else if(otIsShiteiKyu(iso, r)){ cls='stamp-kyu stamp-shitei'; txt='<span>指定</span><span>公出</span>'; }   // 2026-11-07 追加
   else if(otIsKyu(r)){ cls='stamp-kyu'; txt='公出'; }
   else if(r && r.adds && r.adds.length){ cls='stamp-sub'; txt=otSubWord(r); }   // 代走 か 振替
@@ -4975,6 +5006,7 @@ function memoViewHtml(iso,dn){
 function otBtnLabel(iso){
   const r=otLoad()[iso];
   if(otIsLeave(r)) return '🌴 年休';
+  if(otIsRest(r)) return '🏠 指定公休';
   return r ? ('⏱ '+otFmt(r.min)) : '⏱ 時間外';
 }
 function memoBtnLabel(iso,dn){
@@ -5070,7 +5102,7 @@ function shiftPairsForDate(v, today){
   const dt=dayType(today);
   const rec0=otLoad()[toISO(today)];
 
-  if(otIsLeave(rec0)) return null;               // 年休の日は数えない
+  if(otIsOff(rec0)) return null;                 // 年休・指定公休で休んだ日は数えない
 
   if(rec0 && rec0.adds && rec0.adds.length){
     // 実際に出る本数を集めて、時刻の早い順に並べる
@@ -6046,13 +6078,21 @@ function otIsKyu(r){
 }
 /* 年休の日かどうか */
 function otIsLeave(r){ return !!(r && r.dayKind==='leave'); }
+/* 指定公休の日に休んだ（乗らない）か（2026-12-15 乗務員さんより）。
+   指定公休の日は本来のダイヤに勤務があるので、ふだんは出て「指定公出」になる。
+   14連勤を超えてはいけない決まりなどで休んだ日は dayKind 'rest' で記録し、
+   年休と同じく「何も乗らない日」として扱う（勤務に数えない・次の出勤を探す時は飛ばす）。
+   印鑑は「指定公休」（緑） */
+function otIsRest(r){ return !!(r && r.dayKind==='rest'); }
+/* 年休か、指定公休で休んだ日。どちらもその日は何も乗らない */
+function otIsOff(r){ return otIsLeave(r) || otIsRest(r); }
 /* その日、本来のダイヤにどう乗るか（all / first / second / none）。
    公休出勤（指定公休を含む）と年休の日は、本来のダイヤには乗らないので必ず none。
    2026-10-09 まで、指定公休の日にも保存した base（初期値 all）を読んでしまい、
    今日の表示とカレンダーに本来のダイヤ（例 86番）が「出るもの」として並んでいた。
    保存された base を直接読まず、必ずここを通すこと。 */
 function otBaseOf(r){
-  if(!r || otIsKyu(r) || otIsLeave(r)) return 'none';
+  if(!r || otIsKyu(r) || otIsOff(r)) return 'none';
   return r.base || 'all';
 }
 /* 勤務の日に付いたダイヤの呼び方（2026-11-13 乗務員さんより）。
@@ -6477,7 +6517,7 @@ function limitTotals(periodStartIso, addIso, addMin, allOverride){
   // 拘束は、その期間に実際に出る勤務から数える
   for(let d=new Date(from); d<=to; d.setDate(d.getDate()+1)){
     const iso=toISO(d), rec=all[iso];
-    if(otIsLeave(rec)) continue;            // 年休の日は拘束なし
+    if(otIsOff(rec)) continue;              // 年休・指定公休で休んだ日は拘束なし
     const dt=dayType(d);
     if(rec && rec.adds && rec.adds.length){
       if(otBaseOf(rec)!=='none'){
@@ -6585,6 +6625,7 @@ function dpRender(){
     if(iso===todayIso) cls+=' today';
     if(iso===_dpSel) cls+=' on';
     if(otIsLeave(rec)) cls+=' has-leave';
+    else if(otIsRest(rec)) cls+=' has-rest';
     else if(otIsKyu(rec)) cls+=' has-kyu';
     else if(rec) cls+=' has-ot';
     // その日のダイヤ番号も添える。何番の日か分かるほうが選びやすい。
@@ -6763,6 +6804,7 @@ function otDiaName(code){
 let otFromMyPage=false;   // マイページから開いたか（閉じたらそこへ戻す）
 let otFromXt=false;       // 時間外先取り検索くんの返事から開いたか（閉じたらそこへ戻す）
 let otKind=null;          // 'work' 勤務の日 / 'kyu' 公休・指定公休 / 'leave' 年休
+let otRestSel=false;      // 指定公休の日に「乗らない（休み）」を選んだ（保存すると dayKind 'rest'）
 let otBaseSel='all';      // 本来のダイヤをどう乗ったか
 let otAdds=[{dial:'',part:'all',code:'{{ID}}'}];   // 付いたものの一覧
 let otEdited=false;
@@ -6771,7 +6813,7 @@ let otLast=null;
 function openOt(iso){
   // 他のダイヤがまだ読めていなければ、ここで読みに行く
   if(Object.keys(OTHER_DB).length<=1) loadOtherDias();
-  otBaseSel='all'; otEdited=false; otLast=null; otKind=null;  // null = まだ選んでいない
+  otBaseSel='all'; otEdited=false; otLast=null; otKind=null; otRestSel=false;  // null = まだ選んでいない
   otAdds=[{dial:'',part:'all',code:'{{ID}}'}];
   otSetDateVal(iso || toISO(new Date()));
   document.getElementById('otNote').value = '';
@@ -6832,6 +6874,7 @@ function otPickDate(){
   dpOpen(otDateVal(), '⏱ どの日の時間外ですか？', function(iso){
     otSetDateVal(iso);
     otKind=null;            // 日が変われば、公休かどうかも選び直す
+    otRestSel=false;
     otPrefillUndecided();
     otPreview();
   });
@@ -6871,6 +6914,7 @@ function otSetDateVal(iso){
 
 function otSetKind(v){
   otKind=v;
+  otRestSel=false;         // 公休を選び直したら「出勤した（指定公出）」から
   /* otEdited はここでは戻さない。
      手で入れた時間（他営業所のダイヤなど）を、公出に切り替えただけで
      消してしまわないようにするため。 */
@@ -6887,6 +6931,8 @@ function otSetKind(v){
   }
   otPreview();
 }
+/* 指定公休の日：出勤した（指定公出）／乗らない（休み） */
+function otSetRest(v){ otRestSel=!!v; otPreview(); }
 function otSetBase(v){
   otBaseSel=v; otEdited=false;
   const map={all:'otBaseAll',first:'otBaseFirst',second:'otBaseSecond',none:'otBaseNone'};
@@ -7041,18 +7087,27 @@ function otPreview(){
   if(otKind===null) otKind = (dataSlot || undecided) ? 'work' : 'kyu';
   const isLeave = otKind==='leave';
   const bs = (otKind==='work') ? dataSlot : null;
+  /* 本来のダイヤに勤務がある日に「公休」＝指定公休。出たか（指定公出）、休んだか（乗らない）を選ぶ */
+  const isShitei = otKind==='kyu' && !!dataSlot;
+  const isRest = isShitei && otRestSel;
 
   document.getElementById('otKindWork').classList.toggle('on', otKind==='work');
   document.getElementById('otKindKyu').classList.toggle('on', otKind==='kyu');
   document.getElementById('otKindLeave').classList.toggle('on', isLeave);
-  // 年休の日は、付いたダイヤも時間外も要らない
-  document.getElementById('otAddWrap').style.display = isLeave ? 'none' : 'block';
-  document.getElementById('otHmWrap').style.display  = isLeave ? 'none' : 'flex';
-  document.getElementById('otHmLabel').style.display = isLeave ? 'none' : 'block';
+  // 本来のダイヤに勤務がある日は「指定公休」、無い日は「公休」と書く（2026-12-15）
+  document.getElementById('otKindKyu').textContent = dataSlot ? '指定公休' : '公休';
+  document.getElementById('otShiteiWrap').style.display = isShitei ? 'block' : 'none';
+  document.getElementById('otShiteiWork').classList.toggle('on', isShitei && !isRest);
+  document.getElementById('otShiteiRest').classList.toggle('on', isRest);
+  // 年休の日・指定公休で休む日は、付いたダイヤも時間外も要らない
+  document.getElementById('otAddWrap').style.display = (isLeave || isRest) ? 'none' : 'block';
+  document.getElementById('otHmWrap').style.display  = (isLeave || isRest) ? 'none' : 'flex';
+  document.getElementById('otHmLabel').style.display = (isLeave || isRest) ? 'none' : 'block';
   const hint=document.getElementById('otKyuHint');
   if(hint){
     hint.textContent =
-        (otKind==='kyu' && dataSlot) ? '指定公休として扱います。出たダイヤの拘束時間×0.8で計算します。'
+        isRest ? '指定公休で休んだ日として記録します。「指定公休」の印が付き、勤務の日には数えません。'
+      : isShitei ? '指定公休に出た日（指定公出）として扱います。出たダイヤの拘束時間×0.8で計算します。'
       : isLeave ? '年休として記録します。この日は勤務時間を出さず、次の出勤を表示します。'
       : (otKind==='work' && undecided && isHol(date)) ? holName(date)+'で奈良学園が休みの日です。代わりに走ったダイヤを入れてください。公出ではなく、時間外も付きません。'
       : (otKind==='work' && undecided) ? '奈良学園のように当日決まる勤務の日です。走った形（A〜F）を選んでください。別のダイヤを走った日は、番号を入れ替えてください。公出ではなく、時間外も付きません。'
@@ -7062,6 +7117,11 @@ function otPreview(){
   renderOtDayCard(date, dataSlot, bd);
   const wrap=document.getElementById('otBaseWrap');
   if(wrap) wrap.style.display = bs ? 'block' : 'none';
+  if(isRest){
+    box.innerHTML='<div class="ot-big">🏠 指定公休（休み）</div>'
+      +'<div class="ot-sub">本来の '+bd+'番 には乗りません。時間外は付きません。</div>';
+    otLast=null; return;
+  }
 
   const adds=otCleanAdds();
   if(adds.length===0){ box.innerHTML='付いたダイヤ番号を入れてください'; otLast=null; return; }
@@ -7161,7 +7221,19 @@ function otStore(){
   const mi=parseInt(document.getElementById('otM').value)||0;
   const adds=otCleanAdds();
   if(adds.length===0 && otKind==='work'){ showToast('付いたダイヤ番号を入れてください'); return; }
+  const pd=iso.split('-').map(Number), dd=new Date(pd[0],pd[1]-1,pd[2]); dd.setHours(0,0,0,0);
+  const shitei = otKind==='kyu' && !!otBaseSlot(dd);
   const all=otLoad();
+  if(shitei && otRestSel){
+    /* 指定公休で休んだ日（2026-12-15）。何も乗らない・時間外なし */
+    all[iso]={ base:'none', adds:[], min:0, dayKind:'rest', kind:'指定公休',
+               note: document.getElementById('otNote').value.trim() };
+    if(!otSave(all)){ showToast('保存できませんでした'); return; }
+    showToast('🏠 指定公休（休み）を保存しました');
+    renderOtPane(); refreshOtButtons(); updateTodayPreview(); closeOt();
+    return;
+  }
+  if(shitei && adds.length===0){ showToast('出たダイヤ番号を入れるか、「乗らない（休み）」を選んでください'); return; }
   all[iso]={
     base: (otKind==='work' ? (otLast && otLast.kind==='差し替え' ? 'none' : otBaseSel) : 'none'), adds: adds, min:(otKind==='leave'?0:h*60+mi), dayKind: otKind,
     kind: otLast?otLast.kind:'手入力',
@@ -7362,7 +7434,7 @@ function revCollect(from, to){
     r.rows.push({iso:iso, m:d.getMonth()+1, d:d.getDate(), dw:DW[d.getDay()],
                  n:n, slot:slot, ot:ot});
     if(ot){ r.ot+=(ot.min||0); if(otIsKyu(ot)) r.kyu++; if(otIsLeave(ot)) r.leave++; }
-    if(otIsLeave(ot)){ r.off++; continue; }
+    if(otIsOff(ot)){ r.off++; continue; }      // 指定公休で休んだ日も休み
     const undecided = !!(rec&&rec[dt]&&String(rec[dt].o)==='—');   // 奈良学園など。出勤の日
     if(!slot && !otIsKyu(ot) && !undecided){ r.off++; continue; }
     r.work++;
@@ -7552,7 +7624,8 @@ function xtDayInfo(dt, all){
   const pn=function(p){ return p==='first'?'の前半':p==='second'?'の後半':''; };
   const iso=toISO(dt), r=rcMakeRow(dt), st=all[iso];
   if(!r) return {kind:'none', blocks:[], parts:[], d:dt};
-  if(otIsLeave(st)) return {kind:'leave', blocks:[], parts:[], dn:r.dn, d:dt};
+  /* 指定公休で休んだ日も、年休と同じく入れられない日（rest で見分ける。14連勤などの決まりで休んだ日） */
+  if(otIsOff(st)) return {kind:'leave', rest:otIsRest(st), blocks:[], parts:[], dn:r.dn, d:dt};
   const real=rcRealList(st, dt);
   if(real){
     let segs=[], parts=[];
@@ -7801,7 +7874,7 @@ function xtDecodeView(code){
    LINE は「=」のところ（# の後ろでも ? の後ろでも）でリンクを切ってしまった。
    そこで「=」を使わず、短く書く：?xt.2.<最初の日の番号>.<最初の日 YYMMDD>.<日数>.<記録>.<希望の日>.<希望の札>
    ・日は「最初の日の前の日」を0として36進の1文字（0〜z）
-   ・記録＝ 日＋種類(w勤務/k公休/l年休)＋本来(a/n/f/s)＋付いたもの（_ で区切る）。記録どうしは - で区切る
+   ・記録＝ 日＋種類(w勤務/k公休/l年休/r指定公休で休み)＋本来(a/n/f/s)＋付いたもの（_ で区切る）。記録どうしは - で区切る
    ・付いたもの＝ [ほかのダイヤの印 G学園前Ａ/Cダイヤ/Y予備/B北大和Ｂ/I生駒]番号＋part(a/f/s)＋[形 A〜F]。臨時は入れない
    ・希望の日＝ 日の1文字を並べる。希望の札＝ 日の1文字＋番号＋part を - で区切る
    返事は ?xtok.2.<最初の日の番号>.<最初の日 YYMMDD>.<日の1文字＋番号＋part を - で区切る>
@@ -7816,7 +7889,7 @@ function xtDecodeV2(code){
   var f=String(code).split('.');
   if(f[0]!=='2' || !/^\d+$/.test(f[1]||'') || !/^\d{6}$/.test(f[2]||'')) return null;
   var fromIso=xtYmdIso(f[2]), n=parseInt(f[3],10)||14;
-  var K={w:'work',k:'kyu',l:'leave'}, B={a:'all',n:'none',f:'first',s:'second'}, P={a:'all',f:'first',s:'second'};
+  var K={w:'work',k:'kyu',l:'leave',r:'rest'}, B={a:'all',n:'none',f:'first',s:'second'}, P={a:'all',f:'first',s:'second'};
   var CL={G:'a',C:'c',Y:'yobi',B:'ba',I:'ikoma'};
   var recs={}, want={d:{}, c:{}};
   (f[4]||'').split('-').forEach(function(r){
@@ -7849,7 +7922,7 @@ function xtLinkUrl(){
   const all=otLoad();
   const recs=Object.keys(all).sort().filter(inR).map(function(iso){
     const q=all[iso];
-    const k={work:'w', kyu:'k', leave:'l'}[q.dayKind||'work']||'w';
+    const k={work:'w', kyu:'k', leave:'l', rest:'r'}[q.dayKind||'work']||'w';
     const b={all:'a', none:'n', first:'f', second:'s'}[q.base||'all']||'a';
     const adds=(q.adds||[]).map(function(x){
       if(x.code===OT_RINJI) return '';                       // 臨時は入れない
@@ -7956,7 +8029,7 @@ function xtjBox(){
   const x=_xtDays[i], me=xtjMe(x), ar=xtjAround(x), iso=toISO(x.d);
   h+='<div class="xtj-me"><div class="xtj-me-t">この日の本人の勤務</div><div class="xtj-me-v">'+me.html+'</div>'
     +(ar ? '<div class="xtj-me-a">'+ar+'</div>' : '')+'</div>';
-  if(me.t==='leave' || me.t==='none') return h+'<div class="xtj-hint">この日は'+(me.t==='leave' ? '年休です' : '勤務が分かりません')+'</div></div>';
+  if(me.t==='leave' || me.t==='none') return h+'<div class="xtj-hint">この日は'+(me.t==='leave' ? me.opt+'（休み）です' : '勤務が分かりません')+'</div></div>';
   if(xtIsPast(x.d)) return h+'<div class="xtj-hint">過ぎた日です</div></div>';
   const qs=xtPicksOn(iso);
   if(qs.length) h+='<div class="xtj-picked">'+qs.map(function(q,k){
@@ -8125,6 +8198,7 @@ function xtjKeepFor(x, kind, p){
 function xtjMe(x){
   const tm=function(b){ return b.map(function(z){ return xtHM(z.s)+'〜'+xtHM(z.e); }).join('／'); };
   const k=x.me.kind;
+  if(k==='leave' && x.me.rest) return {t:'leave', html:'<b class="k no">指定公休</b>', opt:'指定公休', num:'指定公休'};   // 休む日
   if(k==='leave') return {t:'leave', html:'<b class="k no">年休</b>', opt:'年休', num:'年休'};
   if(k==='off')   return {t:'off', html:'<b class="k off">公休</b>', opt:'公休', num:'公休'};
   if(k==='und')   return {t:'und', html:'<b class="k num">'+x.me.dn+'番</b> 時刻は当日決まる', opt:x.me.dn+'番', num:x.me.dn+'番'};
@@ -8139,9 +8213,9 @@ function xtjMe(x){
 /* 前の日の退勤・次の日の出勤（休みは助役さんが見て決める） */
 function xtjAround(x){
   const a=(x.pv.kind==='work' && x.pv.blocks.length) ? '前の日 '+xtHM(x.pv.blocks[x.pv.blocks.length-1].e)+' 退勤'
-        : x.pv.kind==='off' ? '前の日 公休' : x.pv.kind==='leave' ? '前の日 年休' : '';
+        : x.pv.kind==='off' ? '前の日 公休' : x.pv.kind==='leave' ? '前の日 '+(x.pv.rest ? '指定公休' : '年休') : '';
   const b=(x.nx.kind==='work' && x.nx.blocks.length) ? '次の日 '+xtHM(x.nx.blocks[0].s)+' 出勤'
-        : x.nx.kind==='off' ? '次の日 公休' : x.nx.kind==='leave' ? '次の日 年休' : '';
+        : x.nx.kind==='off' ? '次の日 公休' : x.nx.kind==='leave' ? '次の日 '+(x.nx.rest ? '指定公休' : '年休') : '';
   return [a,b].filter(Boolean).join('　');
 }
 /* その日にお願いした勤務（2つまで。2つ目は「日付#2」に入れる。2026-12-05 中間の前半・後半が別のダイヤはよくある） */
@@ -8307,7 +8381,7 @@ function xtReqHypo(o, skip){
   }
   Object.keys(byDay).forEach(function(iso){
     const d=xtIsoDate(iso), st=all[iso];
-    if(otIsLeave(st)) return;
+    if(otIsOff(st)) return;
     const r0=rcMakeRow(d), off=(!!r0 && !r0.slot && !rlUndecided(r0)) || (!!st && otIsKyu(st));
     let base=off ? 'none' : ((st && st.adds && st.adds.length) ? otBaseOf(st) : 'all');
     const adds=((st && st.adds) || []).slice();
@@ -8346,6 +8420,7 @@ function xtReqCheck(o, i){
   const q=o.s[i], d=xtIsoDate(q[0]), code=q[3]||'{{ID}}';
   const hm=function(m){ return Math.floor(m/60)+'時間'+(m%60 ? (m%60)+'分' : ''); };
   if(otIsLeave(otLoad()[q[0]])) return {ok:false, msgs:['この日はあなたの年休です']};
+  if(otIsRest(otLoad()[q[0]])) return {ok:false, msgs:['この日はあなたの指定公休（休み）です']};
   const sl=otSlotOf(code, q[1], d);
   if(!sl){
     if(code!=='{{ID}}' && !OTHER_DB[code]) return {wait:true};
@@ -8406,7 +8481,7 @@ function xtReqLimitHtml(o){
   const hy=xtReqHypo(o, -1), now=otLoad(), days={};
   o.s.forEach(function(q){ (days[q[0]]=days[q[0]]||[]).push(q); });
   Object.keys(days).forEach(function(iso){
-    const rec=hy[iso]; if(!rec || otIsLeave(rec)) return;
+    const rec=hy[iso]; if(!rec || otIsOff(rec)) return;
     if(days[iso].every(xtReqDone)){ hy[iso]=now[iso]; return; }   // もう全部入れた日は、記録の時間外のまま
     const r=otCalc(xtIsoDate(iso), rec.base, rec.adds, rec.dayKind==='kyu');
     hy[iso]=Object.assign({}, rec, {min:(r && r.ok) ? (r.ot||0) : ((now[iso] && now[iso].min) || 0)});
@@ -8862,6 +8937,7 @@ function icsListEvent(r, stamp, all){
   const otT = (st && st.min>0) ? ' ⏱'+Math.floor(st.min/60)+':'+p(Math.round(st.min)%60) : '';
   const otD = (st && st.min>0) ? '時間外 '+otFmt(st.min) : '';
   if(otIsLeave(st)) return allDay('🚌 '+r.dn+'番 年休', '年休');
+  if(otIsRest(st)) return allDay('🚌 '+r.dn+'番 指定公休', '指定公休（休み）');
 
   const baseOff = (!r.rec || !r.slot) && !rlUndecided(r);   // 奈良学園の日は公休ではない
   const real=rcRealList(st, dt);
@@ -8872,7 +8948,8 @@ function icsListEvent(r, stamp, all){
       if(who.indexOf(w)<0) who.push(w);
       if(x.slot) rcSegs(x.slot, x.part).forEach(function(z){ segs.push({s:z.s, e:z.e, who:w}); });
     });
-    if(otIsKyu(st) || baseOff){ word='公出'; desc.push('公出（本来 公休）'); }
+    if(otIsShiteiKyu(r.iso, st)){ word='指定公出'; desc.push('指定公出（本来 '+r.dn+'番）'); }   // 2026-12-15
+    else if(otIsKyu(st) || baseOff){ word='公出'; desc.push('公出（本来 公休）'); }
     else if(rlOwnForm(r, real)){ desc.push('奈良学園 形'+rlOwnForm(r, real)); }
     else{ word=otSubWord(st); desc.push(word+'（本来 '+r.dn+'番）'); }
   }else if(rlUndecided(r)){
@@ -9510,7 +9587,7 @@ function rcMakeRow(date){
 /* 代走・公出を登録した日に、実際に出るものを並べる。
    本来のダイヤに乗る分と、付いた分の両方。年休や登録なしの日は null。 */
 function rcRealList(rec, date){
-  if(!rec || otIsLeave(rec) || !rec.adds || !rec.adds.length) return null;
+  if(!rec || otIsOff(rec) || !rec.adds || !rec.adds.length) return null;
   const dt=dayType(date);
   const list=[];
   const bd=otBaseDial(date);
@@ -9613,7 +9690,7 @@ function renderResultCal(){
         rcSegs(x.slot, x.part).forEach(function(s){ segs.push(s); });
       });
       segs.sort(function(a,b){ return rcMin(a.s)-rcMin(b.s); });
-      body = isKyu ? `<div class="rc-subl kyu">公出</div>`
+      body = isKyu ? (otIsShiteiKyu(iso, stRec) ? `<div class="rc-subl kyu shitei">指定公出</div>` : `<div class="rc-subl kyu">公出</div>`)   // 2026-12-15 指定公出も
            : ownV ? `<div class="rc-subl">形${escapeHtml(ownV)}</div>`
            : `<div class="rc-subl sub">${otSubWord(stRec)}</div>`;
       if(segs.length===1){
@@ -9661,12 +9738,14 @@ function renderResultCal(){
       }
     }
     const isSub = !!(real && !otIsKyu(stRec) && r && r.rec && (r.slot || undB) && !ownV);
-    const stCls = otIsLeave(stRec) ? ' has-leave'
+    const stCls = otIsLeave(stRec) ? ' has-leave' : otIsRest(stRec) ? ' has-rest'
                 : (otIsKyu(stRec) ? ' has-kyu' : (isSub ? ' has-sub' : ''));
     const sh=stampHash(parseInt(iso.replace(/-/g,''),10));
     const sdeg=((sh%2===0)?1:-1)*(7+(sh%13));
     const stMark = otIsLeave(stRec)
       ? `<span class="rc-stamp leave" style="transform:translate(-50%,-50%) rotate(${sdeg}deg)">年休</span>`
+      : otIsRest(stRec)
+      ? `<span class="rc-stamp rest" style="transform:translate(-50%,-50%) rotate(${sdeg}deg)">指定公休</span>`
       : (otIsKyu(stRec)
       ? `<span class="rc-stamp kyu" style="transform:translate(-50%,-50%) rotate(${sdeg}deg)">公出</span>`
       : (isSub
@@ -9786,6 +9865,8 @@ function rlDayHtml(dt, r, tap, todayIso, all){
   let ttl='', bar='', subs=[], useNote=false;
   if(otIsLeave(st)){
     ttl='🚌 '+r.dn+'番 年休'; bar='leave';
+  }else if(otIsRest(st)){
+    ttl='🚌 '+r.dn+'番 指定公休（休み）'; bar='off';   // 指定公休で休んだ日（2026-12-15）
   }else{
     const real=rcRealList(st, dt);            // 代走・公出で実際に乗るもの
     if(real){
@@ -9798,7 +9879,8 @@ function rlDayHtml(dt, r, tap, todayIso, all){
       const who=[];
       real.forEach(function(x){ const w=nm(x); if(who.indexOf(w)<0) who.push(w); });
       ttl='🚌 '+who.join('＋')+(segs.length ? ' '+times(segs) : '');
-      if(otIsKyu(st) || baseOff){ subs.push('公出（本来 公休）'); bar='kyu'; }
+      if(otIsShiteiKyu(iso, st)){ subs.push('指定公出（本来 '+r.dn+'番）'); bar='kyu'; }   // 指定公休に出た日（2026-12-15）
+      else if(otIsKyu(st) || baseOff){ subs.push('公出（本来 公休）'); bar='kyu'; }
       else if(!rlOwnForm(r, real)) subs.push(otSubWord(st)+'（本来 '+r.dn+'番）');   // 自分の14番を形で走った日は何も足さない
       if(unknown || !segs.length) subs.push('時刻を確認してください');
       useNote = !baseOff && otBaseOf(st)!=='none';   // 本来のダイヤに乗る日だけ備考を出す
@@ -10229,7 +10311,9 @@ function navPlan(date, dialOverride){
   const rec = otLoad()[iso];
   if(otIsLeave(rec)) return {err:(dialOverride ? 'この日' : '今日')+'は年休です。ゆっくり休んでください'};
   const pieces=[], rinji=[]; let other=false;
-  if(rec && ((rec.adds && rec.adds.length) || otIsKyu(rec))){
+  if(otIsRest(rec)){
+    /* 指定公休で休んだ日。何も乗らないので、公休の日と同じ出し方になる */
+  }else if(rec && ((rec.adds && rec.adds.length) || otIsKyu(rec))){
     if(otBaseOf(rec)!=='none') pieces.push({dial:v, part:otBaseOf(rec), code:'{{ID}}'});
     (rec.adds||[]).forEach(function(x, ai){
       if(x.code===OT_RINJI){ rinji.push(x); return; }   // 臨時は行程のデータが無い
@@ -10392,7 +10476,7 @@ function navPlan(date, dialOverride){
 /* 記録のある日の出勤・退勤を、乗る分ごとに並べる（例: 51番前半 出勤6:10 退勤10:30 ／ 28番 出勤13:00 退勤21:00）。
    ほかのダイヤ（code が違う）で走る分も、出退勤表があれば出す */
 function navIoByRec(rec, date){
-  if(!rec || otIsLeave(rec)) return '';
+  if(!rec || otIsOff(rec)) return '';
   const list=[];
   if(otBaseOf(rec)!=='none'){
     const bd=otBaseDial(date);
@@ -10420,6 +10504,7 @@ function navIoByRec(rec, date){
 function navPvAvail(iso, dial, dt, off){
   if(!NAV_ON || !navRevOk()) return false;
   const rec = iso ? otLoad()[iso] : null;
+  if(otIsRest(rec)) return false;            // 指定公休で休んだ日は乗らない
   if(rec && !otIsLeave(rec) && ((rec.adds && rec.adds.length) || otIsKyu(rec))){
     if(otBaseOf(rec)!=='none' && !off && navHasDial(dial, dt)) return true;
     return (rec.adds||[]).some(function(x){
@@ -10468,7 +10553,7 @@ function navNextHtml(today){
     const x=xtDayInfo(d, all);
     if(x.kind==='none') return '';
     if(x.kind==='off' || x.kind==='leave'){
-      if(k===1) skip='<div class="nav-next-s">明日 '+md(d)+'も'+(x.kind==='leave' ? '年休' : '公休')+'です</div>';
+      if(k===1) skip='<div class="nav-next-s">明日 '+md(d)+'も'+(x.kind==='leave' ? (x.rest ? '指定公休' : '年休') : '公休')+'です</div>';
       continue;
     }
     const one=(x.parts.length===1 && !x.parts[0].add);
@@ -10937,8 +11022,10 @@ function otFromDetail(iso){
 function otFillSaved(iso){
   const rec=otLoad()[iso];
   if(rec){   // すでに登録があれば、その中身を出しておく
-    otBaseSel=(otIsKyu(rec)||otIsLeave(rec)) ? 'all' : (rec.base||'all');
+    otBaseSel=(otIsKyu(rec)||otIsOff(rec)) ? 'all' : (rec.base||'all');
     otKind = rec.dayKind || (otIsKyu(rec) ? 'kyu' : 'work');
+    otRestSel = otIsRest(rec);
+    if(otRestSel) otKind='kyu';     // 画面では「公休（指定公休）」＋「乗らない」
     otAdds=(rec.adds&&rec.adds.length)?rec.adds.map(x=>Object.assign({dial:String(x.dial),part:x.part,code:x.code||'{{ID}}'}, x.v?{v:x.v}:{})):[{dial:'',part:'all',code:'{{ID}}'}];
     document.getElementById('otNote').value=rec.note||'';
     otSetBase(otBaseSel);
