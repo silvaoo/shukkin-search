@@ -809,10 +809,21 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .gh-s.sub { color: #b48ae8; }
 .gh-s.rest { color: #2fae5f; }
 .gh-s.leave { color: #ff5c72; }
-/* ==== 使い方の本（2026-12-16 乗務員さんより「本のようにページをめくって読めたら」） ====
+/* ==== 使い方の本（取扱説明書）（2026-12-16 乗務員さんより「本のようにページをめくって読めたら」） ====
+   --bkz：本だけの文字の倍率（ふつう 1／大きく 1.25／特大 1.5。2026-12-17）。アプリ全体の文字の大きさ（--fs）にさらに掛ける
    紙はクリーム色で、昼・夜どちらでも同じ。ページは1枚ずつ出し、めくる時だけ少し回して入れる */
 /* 横の動きはアプリでめくりに使う（ブラウザの「戻る」や横スクロールにしない）。縦のスクロールはそのまま */
-.bk { perspective: 1400px; touch-action: pan-y; overscroll-behavior-x: none; }
+/* 指2本で広げる拡大は使えるように pinch-zoom も残す（2026-12-17） */
+.bk { perspective: 1400px; touch-action: pan-y pinch-zoom; overscroll-behavior-x: none; }
+.bk-img { cursor: zoom-in; }
+.bk-zoom { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
+.bk-zoom > span { flex: none; font-weight: 900; color: var(--note); font-size: calc(13px * var(--fs, 1)); }
+.bk-zoom button { flex: 1; padding: 9px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card2);
+  color: var(--text); font-weight: 900; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+.bk-zoom button[data-z="1"] { font-size: calc(13px * var(--fs, 1)); }
+.bk-zoom button[data-z="1.25"] { font-size: calc(15px * var(--fs, 1)); }
+.bk-zoom button[data-z="1.5"] { font-size: calc(17px * var(--fs, 1)); }
+.bk-zoom button.on { background: #d9822b; border-color: #d9822b; color: #fff; }
 #guideModal { overscroll-behavior-x: none; }
 .bk-page { display: none; position: relative; background: #fbf6ea; color: #2b2620;
   border-radius: 4px 12px 12px 4px; padding: 16px 14px 12px 20px; border-left: 3px solid #c9b48a;
@@ -823,32 +834,32 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 @keyframes bkInR { from { opacity: 0; transform: rotateY(-28deg) translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes bkInL { from { opacity: 0; transform: rotateY(18deg) translateX(-24px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bk-page.on { animation: none !important; } }
-.bk-ch { font-size: calc(11px * var(--fs, 1)); color: #9a7b45; font-weight: 800; letter-spacing: .1em; }
+.bk-ch { font-size: calc(11px * var(--fs, 1) * var(--bkz, 1)); color: #9a7b45; font-weight: 800; letter-spacing: .1em; }
 .bk-h { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; padding-bottom: 8px; border-bottom: 2px solid #e3d4b2;
-  font-family: var(--mincho); font-weight: 900; font-size: calc(19px * var(--fs, 1)); color: #1e2a4a; line-height: 1.35; }
+  font-family: var(--mincho); font-weight: 900; font-size: calc(19px * var(--fs, 1) * var(--bkz, 1)); color: #1e2a4a; line-height: 1.35; }
 .bk-h span { font-size: 1.15em; }
-.bk-lead { font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: #2b2620; line-height: 1.6; margin: 0 0 10px; }
+.bk-lead { font-size: calc(14px * var(--fs, 1) * var(--bkz, 1)); font-weight: 800; color: #2b2620; line-height: 1.6; margin: 0 0 10px; }
 .bk-steps { list-style: none; counter-reset: bks; margin: 0 0 10px; padding: 0; }
-.bk-steps > li { counter-increment: bks; position: relative; padding: 7px 0 7px 34px; font-size: calc(13.5px * var(--fs, 1));
+.bk-steps > li { counter-increment: bks; position: relative; padding: 7px 0 7px calc(34px * var(--bkz, 1)); font-size: calc(13.5px * var(--fs, 1) * var(--bkz, 1));
   line-height: 1.6; border-bottom: 1px dashed #e6dbc4; }
-.bk-steps > li::before { content: counter(bks); position: absolute; left: 0; top: 7px; width: 24px; height: 24px; border-radius: 50%;
-  background: #d9822b; color: #fff; font-weight: 900; font-size: calc(13px * var(--fs, 1)); display: flex; align-items: center; justify-content: center; }
+.bk-steps > li::before { content: counter(bks); position: absolute; left: 0; top: 7px; width: calc(24px * var(--bkz, 1)); height: calc(24px * var(--bkz, 1)); border-radius: 50%;
+  background: #d9822b; color: #fff; font-weight: 900; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); display: flex; align-items: center; justify-content: center; }
 .bk-steps b, .bk-list b, .bk-lead b { color: #a8461a; }
 .bk-list { margin: 0 0 10px; padding-left: 20px; }
-.bk-list li { font-size: calc(13.5px * var(--fs, 1)); line-height: 1.65; margin-bottom: 4px; }
+.bk-list li { font-size: calc(13.5px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.65; margin-bottom: 4px; }
 .bk-img { display: block; width: 100%; max-height: 52vh; object-fit: contain; margin: 8px auto 10px;
   border-radius: 8px; border: 1px solid #d8cba9; background: #fff; }
 .bk-2img { display: flex; gap: 8px; }
 .bk-2img .bk-img { width: 50%; max-height: 46vh; }
 .bk-pt { background: #fff3c4; border-left: 4px solid #e0b21a; border-radius: 4px 8px 8px 4px; padding: 8px 10px; margin: 8px 0;
-  font-size: calc(12.5px * var(--fs, 1)); line-height: 1.65; color: #4a3b10; }
+  font-size: calc(12.5px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.65; color: #4a3b10; }
 .bk-warn { background: #fde5e5; border-left: 4px solid #d0485a; border-radius: 4px 8px 8px 4px; padding: 8px 10px; margin: 8px 0;
-  font-size: calc(12.5px * var(--fs, 1)); line-height: 1.65; color: #6a1f28; }
-.bk-pg { text-align: center; font-family: var(--mincho); color: #a89268; font-size: calc(12px * var(--fs, 1)); margin-top: 12px; }
-.bk-mini { font-size: calc(12px * var(--fs, 1)); font-weight: 900; color: #6b5a3a; margin: 8px 0 6px; }
+  font-size: calc(12.5px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.65; color: #6a1f28; }
+.bk-pg { text-align: center; font-family: var(--mincho); color: #a89268; font-size: calc(12px * var(--fs, 1) * var(--bkz, 1)); margin-top: 12px; }
+.bk-mini { font-size: calc(12px * var(--fs, 1) * var(--bkz, 1)); font-weight: 900; color: #6b5a3a; margin: 8px 0 6px; }
 .bk-stamps { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center;
-  font-size: calc(12.5px * var(--fs, 1)); line-height: 1.5; }
-.bk-sp { display: inline-block; padding: 1px 7px; border: 2px solid; border-radius: 5px; font-weight: 900; font-size: calc(12px * var(--fs, 1));
+  font-size: calc(12.5px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.5; }
+.bk-sp { display: inline-block; padding: 1px 7px; border: 2px solid; border-radius: 5px; font-weight: 900; font-size: calc(12px * var(--fs, 1) * var(--bkz, 1));
   text-align: center; white-space: nowrap; font-family: var(--mincho); background: #fff; }
 .bk-sp.kyu { color: #2459a6; }
 .bk-sp.sub { color: #6b3fa0; }
@@ -857,27 +868,27 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .bk-cases { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
 .bk-case { background: #fff; border: 1px solid #e3d4b2; border-radius: 8px; padding: 8px 10px; }
 .bk-case .bk-sp { margin-left: 6px; vertical-align: 1px; }
-.bk-ct { font-weight: 900; font-size: calc(13.5px * var(--fs, 1)); color: #1e2a4a; line-height: 1.5; }
-.bk-cd { font-size: calc(12.5px * var(--fs, 1)); color: #3a3328; line-height: 1.6; margin-top: 2px; }
+.bk-ct { font-weight: 900; font-size: calc(13.5px * var(--fs, 1) * var(--bkz, 1)); color: #1e2a4a; line-height: 1.5; }
+.bk-cd { font-size: calc(12.5px * var(--fs, 1) * var(--bkz, 1)); color: #3a3328; line-height: 1.6; margin-top: 2px; }
 .bk-cd b { color: #a8461a; }
-.bk-cd small { color: #7a6a4f; font-size: calc(11.5px * var(--fs, 1)); }
+.bk-cd small { color: #7a6a4f; font-size: calc(11.5px * var(--fs, 1) * var(--bkz, 1)); }
 /* 表紙・目次 */
 .bk-cover .guide-banner { margin-bottom: 14px; }
-.bk-title { text-align: center; font-family: var(--mincho); color: #1e2a4a; font-size: calc(15px * var(--fs, 1)); line-height: 1.5; margin: 6px 0 4px; }
-.bk-title b { display: block; font-size: calc(28px * var(--fs, 1)); font-weight: 900; letter-spacing: .12em; color: #a8461a; }
-.bk-sub { text-align: center; font-size: calc(12px * var(--fs, 1)); color: #7a6a4f; line-height: 1.6; margin-bottom: 12px; }
+.bk-title { text-align: center; font-family: var(--mincho); color: #1e2a4a; font-size: calc(15px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.5; margin: 6px 0 4px; }
+.bk-title b { display: block; font-size: calc(28px * var(--fs, 1) * var(--bkz, 1)); font-weight: 900; letter-spacing: .12em; color: #a8461a; }
+.bk-sub { text-align: center; font-size: calc(12px * var(--fs, 1) * var(--bkz, 1)); color: #7a6a4f; line-height: 1.6; margin-bottom: 12px; }
 .bk-quick { background: #fff; border: 1.5px solid #e0b21a; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
-.bk-quick > b { color: #a8461a; font-size: calc(13.5px * var(--fs, 1)); }
+.bk-quick > b { color: #a8461a; font-size: calc(13.5px * var(--fs, 1) * var(--bkz, 1)); }
 .bk-quick ol { margin: 6px 0 0; padding-left: 20px; }
-.bk-quick li { font-size: calc(13px * var(--fs, 1)); font-weight: 700; line-height: 1.8; }
+.bk-quick li { font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); font-weight: 700; line-height: 1.8; }
 .bk-quick li b { color: #a8461a; }
-.bk-toc-ch { font-family: var(--mincho); font-weight: 900; color: #9a7b45; font-size: calc(13px * var(--fs, 1)); margin: 14px 0 2px;
+.bk-toc-ch { font-family: var(--mincho); font-weight: 900; color: #9a7b45; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); margin: 14px 0 2px;
   letter-spacing: .1em; border-bottom: 1px solid #e3d4b2; padding-bottom: 3px; }
 .bk-toc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; background: transparent; border: none;
   border-bottom: 1px dotted #d8cba9; cursor: pointer; text-align: left; font-family: inherit; color: #2b2620; }
-.bk-toc-ic { width: 1.6em; text-align: center; font-size: calc(16px * var(--fs, 1)); }
-.bk-toc-t { flex: 1; font-weight: 800; font-size: calc(14px * var(--fs, 1)); }
-.bk-toc-p { font-family: var(--mincho); color: #a89268; font-size: calc(13px * var(--fs, 1)); }
+.bk-toc-ic { width: 1.6em; text-align: center; font-size: calc(16px * var(--fs, 1) * var(--bkz, 1)); }
+.bk-toc-t { flex: 1; font-weight: 800; font-size: calc(14px * var(--fs, 1) * var(--bkz, 1)); }
+.bk-toc-p { font-family: var(--mincho); color: #a89268; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); }
 .bk-toc-p::before { content: 'p.'; font-size: .8em; }
 /* めくるボタン。画面の下に付いてくる */
 .bk-nav { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: 12px -18px -18px;
@@ -2216,7 +2227,10 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
         .mimg-view img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(150,150,180,0.5); cursor: pointer; }
         #imgViewer { display: none; position: fixed; inset: 0; z-index: 10060; background: rgba(0,0,0,0.94); overflow: auto; text-align: center; }
         #imgViewer.on { display: block; }
-        #imgViewer img { max-width: 100%; margin-top: 54px; }
+        #imgViewer img { max-width: 100%; margin-top: 54px; cursor: zoom-in; }
+        /* 押すと2倍（老眼の人向け。2026-12-17）。上下左右に動かして見る */
+        #imgViewer img.zoom { max-width: none; width: 200%; cursor: zoom-out; }
+        .iv-hint { position: fixed; top: 18px; left: 12px; z-index: 2; color: #ddd; font-size: calc(12px * var(--fs, 1)); font-weight: 700; }
         .iv-close { position: fixed; top: 12px; right: 12px; z-index: 2; background: rgba(255,255,255,0.92); color: #222; border: none; border-radius: 20px; padding: 8px 14px; font-size: calc(13px * var(--fs, 1)); font-weight: 800; cursor: pointer; }
         .rcd-imgs { justify-content: center; margin: 8px 0 2px; }
         .rcd-imgs img { width: 60px; height: 60px; border: 1px solid #d8d8e0; }
@@ -2832,6 +2846,13 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
            ページの中の一部は今まで通り only-single／only-multi のクラス。出さないページは番号も飛ばない
          ・絵はアプリごとの images/guide-◯.jpg（無ければ隠れる） -->
     <div class="guide-pane on" id="paneUse">
+      <!-- 文字の大きさ（2026-12-17 乗務員さんより「老眼の人が多いので拡大できるように」）。選んだ大きさは覚えておく -->
+      <div class="bk-zoom">
+        <span>🔍 文字</span>
+        <button data-z="1" onclick="bkZoom(1)">ふつう</button>
+        <button data-z="1.25" onclick="bkZoom(1.25)">大きく</button>
+        <button data-z="1.5" onclick="bkZoom(1.5)">特大</button>
+      </div>
       <div class="bk" id="bk">
 
         <!-- 表紙・目次 -->
@@ -2840,8 +2861,9 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             📱 まだホーム画面に入れてない人は → 「入れ方」を見る
             <span>アイコンを押すだけで一発で開けるようになります</span>
           </button>
-          <div class="bk-title">出退勤検索くん<br><b>使い方の本</b></div>
-          <div class="bk-sub">読みたいところを押してください。<br>左右にスワイプしても、ページをめくれます。</div>
+          <div class="bk-title">出退勤検索くん<br><b>取扱説明書</b></div>
+          <div class="bk-sub">読みたいところを押してください。<br>左右にスワイプしても、ページをめくれます。<br>
+            字が小さい時は、上の<b>「大きく」「特大」</b>。絵は押すと大きくなります。</div>
           <div class="bk-quick">
             <b>⚡ まずはこの3つだけ</b>
             <ol>
@@ -2872,7 +2894,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>すぐ下に<b>出勤・退勤</b>が出る（右の小さな札は労働時間）</li>
             <li class="only-single"><b>次の日からは開くだけ。</b>番号は自動で1つ進みます</li>
           </ol>
-          <img class="bk-img" src="images/guide-1.jpg" alt="ダイヤ番号を入れる画面" loading="lazy" onerror="this.style.display='none'">
+          <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-1.jpg" alt="ダイヤ番号を入れる画面" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-pt">💡 「出勤まで あと◯時間◯分」は、1時間前で<b>青</b>、30分前で<b>黄</b>、10分前で<b>赤</b>になります。</div>
           <div class="bk-pt only-single">💡 番号がズレた時は「保存を消す」で入れ直し。退勤が24時を過ぎる日は、退勤するまで次の番号に切り替わりません。</div>
         </section>
@@ -2884,7 +2906,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li><b>「10日後」</b>…今日から10日分</li>
             <li><b>「カレンダー」</b>…1ヶ月分のカレンダー</li>
           </ul>
-          <img class="bk-img" src="images/guide-2.jpg" alt="クイック検索" loading="lazy" onerror="this.style.display='none'">
+          <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-2.jpg" alt="クイック検索" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-pt">💡 次の日からは、番号が1日ずつ進んだ状態で出ます。</div>
         </section>
 
@@ -2895,7 +2917,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>中間ダイヤは<b>前半・後半の2行</b></li>
             <li>休みの日は<b>「公休」</b></li>
           </ul>
-          <img class="bk-img" src="images/guide-3.jpg" alt="検索結果" loading="lazy" onerror="this.style.display='none'">
+          <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-3.jpg" alt="検索結果" loading="lazy" onerror="this.style.display='none'">
           <div class="only-single">
             <div class="bk-mini">日付の横の印鑑</div>
             <div class="bk-stamps">
@@ -2916,7 +2938,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>出勤・退勤、最初の便、<b>便の一覧</b>（発車・到着・行き先・系統）が出る</li>
             <li>今日なら<b>「出勤まであと何分」</b>も出る</li>
           </ol>
-          <img class="bk-img" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
+          <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-pt">💡 色の付いた便は、経由に注意する便です（急行など）。明日以降の日も、各日のボタンから前もって見られます。</div>
           <div class="bk-pt only-single">💡 代走や公出を入れた日は、実際に乗る便に替わります。別のダイヤに替わる所には<b>「🔄 ここから ◯番」</b>と出ます。</div>
           <div class="bk-warn">⚠ 勤務系統表をもとにした目安です。乗務の前に確かめる用にお使いください。</div>
@@ -2931,8 +2953,8 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>上の<b>「📋 リスト」</b>で1日ずつの一覧、<b>「📅 月カレンダー」</b>で元に戻る</li>
           </ol>
           <div class="bk-2img">
-            <img class="bk-img" src="images/guide-rescal.jpg" alt="月カレンダー" loading="lazy" onerror="this.style.display='none'">
-            <img class="bk-img" src="images/guide-reslist.jpg" alt="リスト" loading="lazy" onerror="this.style.display='none'">
+            <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-rescal.jpg" alt="月カレンダー" loading="lazy" onerror="this.style.display='none'">
+            <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-reslist.jpg" alt="リスト" loading="lazy" onerror="this.style.display='none'">
           </div>
           <div class="bk-pt">💡 色：土曜は青、日曜・祝日は赤、公休は緑。<span class="only-single">年休は赤の札です。</span></div>
           <div class="bk-pt only-single">💡 過ぎた日のマスを押せば、付け忘れた時間外もその場で入れられます。</div>
@@ -2979,7 +3001,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <div class="bk-case"><div class="bk-ct">別のダイヤの最初から途中まで乗った</div>
               <div class="bk-cd">付いた番号 → <b>「便を選ぶ」</b> → 最後に乗った便の<b>「ここまで↑」</b></div></div>
           </div>
-          <img class="bk-img" src="images/guide-pick.jpg" alt="便を選ぶ画面" loading="lazy" onerror="this.style.display='none'">
+          <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-pick.jpg" alt="便を選ぶ画面" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-cases">
             <div class="bk-case"><div class="bk-ct">自分のダイヤの便が急に無くなった</div>
               <div class="bk-cd">本来のダイヤの下の<b>「🚌 乗らなかった便がある」</b> → その便の✓を外す<br><small>ダイヤ内容から消えます。時間外は変わりません</small></div></div>
@@ -3022,7 +3044,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li><b>ダイヤ番号のメモ</b>…その番号の日すべてに出る（例：最終便に注意）</li>
             <li><b>📷 写真も貼れる</b>（ダイヤ表・連絡票など）。押すと大きく出ます</li>
           </ul>
-          <img class="bk-img" src="images/guide-4.jpg" alt="メモ" loading="lazy" onerror="this.style.display='none'">
+          <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-4.jpg" alt="メモ" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-warn">⚠ メモと写真はこの端末の中だけに保存されます。同僚には見えません。機種変更やデータ削除で消えます。</div>
         </section>
 
@@ -3033,7 +3055,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li><b>日付メモ・番号メモ</b>…書いたメモの一覧</li>
             <li><b>カレンダー</b>…保存したカレンダー</li>
           </ul>
-          <img class="bk-img" src="images/guide-mypage.jpg" alt="マイページ" loading="lazy" onerror="this.style.display='none'">
+          <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-mypage.jpg" alt="マイページ" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-pt">💡 メモのタブの上の「📝 メモを追加」で、検索しなくても書けます。過ぎた日のメモは🧹でまとめて消せます。</div>
         </section>
 
@@ -5081,11 +5103,14 @@ function showImgViewer(src){
   let v=document.getElementById('imgViewer');
   if(!v){
     v=document.createElement('div'); v.id='imgViewer';
-    v.innerHTML='<button class="iv-close" onclick="closeImgViewer()">✕ 閉じる</button><img id="ivImg">';
+    v.innerHTML='<button class="iv-close" onclick="closeImgViewer()">✕ 閉じる</button><div class="iv-hint">絵を押すと さらに大きく／もう1回で戻る</div><img id="ivImg" onclick="this.classList.toggle(\'zoom\')">';
     v.addEventListener('click',(e)=>{ if(e.target===v) closeImgViewer(); });
     document.body.appendChild(v);
   }
-  document.getElementById('ivImg').src=src;
+  const im=document.getElementById('ivImg');
+  im.classList.remove('zoom');
+  im.src=src;
+  v.scrollTop=0; v.scrollLeft=0;
   v.classList.add('on');
 }
 function closeImgViewer(){
@@ -9850,6 +9875,7 @@ function cleanPastMemos(){
 function openGuide(){
   document.getElementById('guideModal').classList.add('active');
   document.body.style.overflow='hidden';   // 背面のスクロールを止める
+  bkZoom(0);                               // 文字の大きさ（覚えている大きさ）
   bkShow(0, 0);                            // 使い方の本は表紙（目次）から
 }
 /* ==== 使い方の本（2026-12-16） ====
@@ -9875,6 +9901,17 @@ function bkPages(){
   const el=document.getElementById('bkToc');
   if(el) el.innerHTML=toc;
   return _bkPages;
+}
+/* 本の文字の大きさ（2026-12-17）。この端末に覚えておく（消えても「ふつう」に戻るだけ） */
+const BKZ_KEY='{{ID}}-bkzoom';
+function bkZoom(z){
+  if(z){ try{ localStorage.setItem(BKZ_KEY, String(z)); }catch(e){} }
+  let v=1;
+  try{ v=parseFloat(localStorage.getItem(BKZ_KEY))||1; }catch(e){}
+  if([1,1.25,1.5].indexOf(v)<0) v=1;
+  const pane=document.getElementById('paneUse');
+  if(pane) pane.style.setProperty('--bkz', String(v));
+  [].forEach.call(document.querySelectorAll('.bk-zoom button'), function(b){ b.classList.toggle('on', parseFloat(b.getAttribute('data-z'))===v); });
 }
 /* dir: 1＝次へ（右から入る）、-1＝前へ（左から入る）、0＝動かさない */
 function bkShow(i, dir){
