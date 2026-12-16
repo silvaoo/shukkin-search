@@ -796,6 +796,18 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
   background: var(--bg-card2); border-left: 3px solid var(--orange);
   border-radius: 4px; padding: 8px 10px; margin-top: 8px;
 }
+/* 入れ方の例（2026-12-16） */
+.gh-list { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.gh { background: var(--bg-card2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+.gh-t { font-size: calc(12.5px * var(--fs, 1)); font-weight: 800; color: var(--text); line-height: 1.5; }
+.gh-d { font-size: calc(11.5px * var(--fs, 1)); color: var(--dim); line-height: 1.65; margin-top: 2px; }
+.gh-d b { color: var(--text); }
+.gh-s { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; border: 1.5px solid;
+  font-size: calc(11px * var(--fs, 1)); font-weight: 900; line-height: 1.5; vertical-align: 1px; }
+.gh-s.kyu { color: #4a9cff; }
+.gh-s.sub { color: #b48ae8; }
+.gh-s.rest { color: #2fae5f; }
+.gh-s.leave { color: #ff5c72; }
 .other-app-sec { font-size: calc(11px * var(--fs, 1)); color: var(--dim); text-align: center; margin: 26px 0 10px; }
 .other-app {
   display: flex; align-items: center; gap: 12px; text-decoration: none;
@@ -2871,6 +2883,36 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           <b>時間外が90時間、拘束が275時間に近づくと警告が出ます。</b>1日の拘束が15時間を超えるときも出ます。入れる前に分かるので、超えそうなら受ける前に判断できます。<br>
           ⚠ おおよその計算です。多少のズレがあることはご了承ください。
         </div>
+      </div>
+
+      <!-- 入れ方の例（2026-12-16 乗務員さんより「公出や代走の付け方、途中から乗る日の入れ方も説明しておく」）。
+           どのダイヤのアプリでも読めるよう、番号や停留所の名前は書かない -->
+      <div class="guide-step only-single">
+        <h3>こんな日は、こう入れる</h3>
+        <p>「⏱ 時間外」の画面で、上から順に選んで<b>「保存する」</b>を押すだけです。印鑑は自動で押されます。</p>
+        <div class="gh-list">
+          <div class="gh"><div class="gh-t">公休の日に出た<span class="gh-s kyu">公出</span></div>
+            <div class="gh-d">この日は？<b>「公休」</b> → 付いたダイヤに<b>乗った番号</b></div></div>
+          <div class="gh"><div class="gh-t">指定公休に出た<span class="gh-s kyu">指定公出</span></div>
+            <div class="gh-d"><b>「指定公休」</b> → <b>「出勤した（指定公出）」</b> → 乗った番号（自分の番号が先に入っています）</div></div>
+          <div class="gh"><div class="gh-t">指定公休に休んだ<span class="gh-s rest">指定公休</span></div>
+            <div class="gh-d"><b>「指定公休」</b> → <b>「乗らない（休み）」</b></div></div>
+          <div class="gh"><div class="gh-t">自分のダイヤのあとに付いた<span class="gh-s sub">代走</span></div>
+            <div class="gh-d"><b>「勤務の日」</b> → 本来のダイヤは<b>「まるごと乗る」</b> → 付いたダイヤの番号<br>中間ダイヤの片方だけ付いた時は「前半だけ」「後半だけ」</div></div>
+          <div class="gh"><div class="gh-t">自分のダイヤの代わりに走った<span class="gh-s sub">振替</span></div>
+            <div class="gh-d"><b>「勤務の日」</b> → 本来のダイヤは<b>「乗らない」</b>（片方だけ乗った時は「前半だけ」「後半だけ」） → 走った番号</div></div>
+          <div class="gh"><div class="gh-t">別のダイヤの途中から乗った</div>
+            <div class="gh-d">例：自分のダイヤのあと、別のダイヤの 21:29発の便から最後まで<br>付いたダイヤの番号 → <b>「便を選ぶ」</b> → 21:29の便の<b>「ここから↓」</b><br>時間外は、前の退勤から続けて数えます</div></div>
+          <div class="gh"><div class="gh-t">別のダイヤの最初から途中まで乗った</div>
+            <div class="gh-d">付いたダイヤの番号 → <b>「便を選ぶ」</b> → 最後に乗った便の<b>「ここまで↑」</b></div></div>
+          <div class="gh"><div class="gh-t">自分のダイヤの便が急に無くなった</div>
+            <div class="gh-d">本来のダイヤの下の<b>「🚌 乗らなかった便がある」</b> → その便の✓を外す<br>ダイヤ内容から消えます。時間外は変わりません</div></div>
+          <div class="gh"><div class="gh-t">番号の無い仕事（臨時・シャトル・1便だけ など）</div>
+            <div class="gh-d">付いたダイヤで<b>「臨時＆シャトル等」</b> → 始まりと終わりの時刻</div></div>
+          <div class="gh"><div class="gh-t">年休を取った<span class="gh-s leave">年休</span></div>
+            <div class="gh-d"><b>「年休」</b>を選ぶだけ</div></div>
+        </div>
+        <div class="guide-note">時間外が会社の数字と違う時は、下の欄を手で直してください。直した数字は、あとから上書きされません。</div>
       </div>
 
       <div class="guide-step only-single">
