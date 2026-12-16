@@ -3543,8 +3543,99 @@ function kindaiPick(labels, d){
   return (hit!=null) ? hit : c[0];
 }
 
-/* 日付の種別（平日／土曜／日祝）を判定する（お盆期間は土曜日ダイヤ扱い） */
-function dayType(d){const w=d.getDay();if(isObon(d))return '土';if(w===0||isHol(d))return '日祝';if(w===6)return '土';return '平';}
+/* ==== 帝塚山大学（帝大）の休み（2026-12-16 乗務員さんより） ====
+   帝塚山大学の学年暦（2026年度）より。休みの平日・土曜は、帝大の便が走らないので
+   形違いのうち帝大の付かない形（「それ以外の日」など）の時刻と行程になる（例：生駒 2番 5:47〜17:09 → 5:47〜8:17）。
+   日曜・祝日・年末年始はもともと日祝ダイヤ。[始まり, 終わり, 呼び名, 1＝日程が未定]
+   来年度の学年暦が出たら書き足す */
+const TEIDAI_OFF = [
+  ['2026-08-06','2026-09-25','夏休み'],   // 夏季休暇
+  ['2026-12-27','2027-01-06','冬休み']    // 冬季休暇（1/7 年初講義開始）
+];
+function teidaiOff(d){
+  const iso=toISO(d);
+  return TEIDAI_OFF.find(function(x){ return iso>=x[0] && iso<=x[1]; }) || null;
+}
+/* 「ダイヤ内容」の形のボタンの上に出す小さな表示（例：🎓 帝大は冬休み中（12/27〜1/6）） */
+function teidaiNoteHtml(d, labels){
+  const r=teidaiOff(d);
+  if(!r || !labels || !labels.some(function(l){ return /帝大/.test(l); })) return '';
+  const md=function(iso){ return (+iso.slice(5,7))+'/'+(+iso.slice(8,10)); };
+  const span = (r[0]===r[1]) ? md(r[0]) : md(r[0])+'〜'+md(r[1]);
+  return '<div class="nav-kindai">🎓 帝大は'+r[2]+'中（'+span+'）・休暇中ダイヤ'+(r[3] ? '・日程は予定' : '')+'</div>';
+}
+/* 帝大が休みの日（休暇中ダイヤ）に使う形の番号。いちばん上の形に「帝大」が入っているダイヤだけ。
+   帝大の付かない形から選ぶ（生駒の「それ以外の日」が休暇中ダイヤ）。
+   予備 7番の「帝大学欠」は休暇中ダイヤではない（2026-12-16 乗務員さんより）ので選ばない。もう1つの分かれ目（あすか野スクール・手入れ など）は
+   いちばん上の形の「・」の後ろの言葉に合わせる（近大と同じ考え方）。無ければ「それ以外」の形 */
+function teidaiPickIdx(labels){
+  if(!labels || labels.length<2 || !/帝大/.test(String(labels[0]))) return 0;
+  const cand=[];
+  for(let i=1;i<labels.length;i++){
+    const l=String(labels[i]);
+    if(!/帝大/.test(l)) cand.push(i);
+  }
+  if(!cand.length) return 0;
+  const tail=String(labels[0]).split('・')[1];
+  const key=tail ? tail.replace(/[\uFF08(].*$/,'') : '';
+  let hit = key ? cand.find(function(i){ return String(labels[i]).indexOf(key)>=0; }) : undefined;
+  if(hit==null) hit = cand.find(function(i){ return /それ以外/.test(String(labels[i])); });
+  return (hit!=null) ? hit : cand[0];
+}
+function teidaiPick(labels, d){ return teidaiOff(d) ? teidaiPickIdx(labels) : 0; }
+/* 近大と帝大の休みに合わせて、形違いを選ぶ */
+function univPick(labels, d){ return kindaiPick(labels, d) || teidaiPick(labels, d); }
+/* 帝大が休みの日の勤務。出退勤表の備考（例「帝大 ／ それ以外の日:5:47〜8:17(2:17)」）から作る。作れなければ元のまま */
+const _teidaiAlt = new WeakMap();
+function teidaiAltSlot(sl){
+  if(_teidaiAlt.has(sl)) return _teidaiAlt.get(sl);
+  let r=sl;
+  const seg=String(sl.n).split(/\s*／\s*/);
+  const main=(seg[0]||'').trim();
+  if(/帝大/.test(main) && !/[:：]\s*\d/.test(main)){
+    const alts=[];
+    seg.slice(1).forEach(function(x){
+      const m=/^(.+?)[:：]\s*(.+?)\s*\(([^)]*)\)\s*$/.exec(x.trim());
+      if(m) alts.push({k:m[1].trim(), o:m[2].trim(), w:m[3].trim()});
+    });
+    const i=teidaiPickIdx([main].concat(alts.map(function(a){ return a.k; })));
+    const a=(i>0) ? alts[i-1] : null;
+    if(a && /\d{1,2}:\d{2}.*〜.*\d{1,2}:\d{2}/.test(a.o)){
+      const rest=[main+':'+sl.o+'('+sl.w+')'].concat(alts.filter(function(z){ return z!==a; })
+                   .map(function(z){ return z.k+':'+z.o+'('+z.w+')'; }));
+      r=Object.assign({}, sl, {o:a.o, w:a.w, n:'帝大の休暇中ダイヤ（'+a.k+'） ／ '+rest.join(' ／ ')});
+    }
+  }
+  _teidaiAlt.set(sl, r);
+  return r;
+}
+/* 帝大が休みの平日・土曜は、dayType が「平u」「土u」を返す。
+   どのダイヤのデータにもこの名前は無いので、どのデータでも「平」「土」をそのまま返し、
+   帝大の備考がある勤務だけ、休みの日の時刻に替えて返す（データを読み込む所が多いので、ここでまとめて受ける）。
+   行程（trips）も「平」「土」がそのまま返り、形は univPick が日付で選ぶ */
+['平','土'].forEach(function(t){
+  Object.defineProperty(Object.prototype, t+'u', {
+    configurable:true, enumerable:false,
+    get:function(){
+      const v=this[t];
+      return (v && typeof v==='object' && typeof v.n==='string' && v.n.indexOf('帝大')>=0) ? teidaiAltSlot(v) : v;
+    },
+    set:function(v){ Object.defineProperty(this, t+'u', {value:v, writable:true, configurable:true, enumerable:true}); }
+  });
+});
+/* 平日・土曜・日祝（「平u」「土u」は帝大が休みの日）を、平・土・日祝 に戻す。表示や比べる時に使う */
+function dtBase(t){ return String(t||'').replace(/u$/,''); }
+
+/* 日付の種別（平日／土曜／日祝）を判定する（お盆期間は土曜日ダイヤ扱い）。
+   帝大が休みの平日・土曜は「平u」「土u」（上の説明） */
+function dayType(d){
+  const w=d.getDay();
+  let t;
+  if(isObon(d)) t='土';
+  else if(w===0||isHol(d)) return '日祝';
+  else t=(w===6) ? '土' : '平';
+  return teidaiOff(d) ? t+'u' : t;
+}
 
 /* ==== 勤務日（2026-11-12 乗務員さんより） ====
    遅番で退勤が24時を過ぎる日（24:24 など）は、日付が変わっても退勤するまでは「前の日の勤務」のまま。
@@ -5531,7 +5622,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v360';
+const APP_VERSION   = 'v361';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -5753,7 +5844,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.78';
+const APP_LABEL = 'バージョン 4.79';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -7041,7 +7132,7 @@ function otTripsFor(code, dial, date, v){
   if(vi<0){
     const sv = navStoreGet(navAltKey(toISO(date)), null);
     let sel = (sv===true) ? 1 : (typeof sv==='number' ? sv : 0);
-    if(sv===null && vs.length>1) sel = kindaiPick(vs.map(function(z,i){ return z.label || ('形'+(i+1)); }), date);
+    if(sv===null && vs.length>1) sel = univPick(vs.map(function(z,i){ return z.label || ('形'+(i+1)); }), date);
     vi = (sel<vs.length) ? sel : 0;
   }
   const use = vs[vi];
@@ -7183,7 +7274,7 @@ function renderOtDayCard(date, slot, dial){
   if(!box) return;
   const dt=dayType(date);
   const badge = isObon(date) ? 'お盆（土曜ダイヤ）' : isHol(date) ? holName(date)+'（日祝ダイヤ）'
-              : dt==='土' ? '土曜' : dt==='日祝' ? '日祝' : '平日';
+              : dtBase(dt)==='土' ? '土曜' : dt==='日祝' ? '日祝' : '平日';
   if(dial===null){
     box.innerHTML='<div class="ot-day-sub">今日のダイヤ番号を保存すると、この日の勤務が出ます</div>';
     return;
@@ -9876,7 +9967,7 @@ function dayCardHtml(r){
     const isOff=allKyu||dayKyu;
 
     let dateClass='day-date',badgeClass='day-badge badge-week',badgeText='平日';
-    if(r.dt==='土'){dateClass+=' saturday';badgeClass='day-badge badge-sat';badgeText=r.obon?'お盆休みで土曜ダイヤ':'土曜';}
+    if(dtBase(r.dt)==='土'){dateClass+=' saturday';badgeClass='day-badge badge-sat';badgeText=r.obon?'お盆休みで土曜ダイヤ':'土曜';}
     if(r.dt==='日祝'){dateClass+=' holiday';badgeClass='day-badge badge-hday';badgeText=r.hol?r.holn:'日曜';}
 
     let bodyHtml;
@@ -10962,7 +11053,7 @@ function navPlan(date, dialOverride){
     if(vi<0){
       if(vs.length>1 && !varLabels){
         varLabels = vs.map(function(v,i){ return v.label || ('形'+(i+1)); });
-        if(autoSel) sel = kindaiPick(varLabels, date);
+        if(autoSel) sel = univPick(varLabels, date);   // 近大・帝大の休み
       }
       if(sel>=vs.length) sel=0;
       vi = sel;
@@ -11266,9 +11357,9 @@ function renderNav(){
   if(pl.err){ head.innerHTML=''; st.innerHTML='<div class="nav-msg">'+pl.err+'</div>'; lb.innerHTML=''; return; }
 
   const dnm = IS_MULTI ? ((ALL_DIAS.find(function(x){ return x.code===CUR_DIA; })||{}).name || '') : '';
-  head.innerHTML = '<div class="nav-dial">'+(dnm ? dnm+'　' : '')+(now.getMonth()+1)+'/'+now.getDate()+'（'+dayType(now)+'）　'
+  head.innerHTML = '<div class="nav-dial">'+(dnm ? dnm+'　' : '')+(now.getMonth()+1)+'/'+now.getDate()+'（'+dtBase(dayType(now))+'）　'
       + pl.label+navChugataHtml(pl.items)+'</div>'
-    + (pl.varLabels ? kindaiNoteHtml(now, pl.varLabels) : '')
+    + (pl.varLabels ? kindaiNoteHtml(now, pl.varLabels)+teidaiNoteHtml(now, pl.varLabels) : '')
     + (pl.varLabels ? '<div class="nav-alt">'
         + pl.varLabels.map(function(lb,i){
             return '<button class="'+(i===pl.sel?'on':'')+'" onclick="navSetAlt('+i+')">'+lb+'</button>'; }).join('')
@@ -11568,7 +11659,7 @@ function openRcDetail(iso){
   let badge='', bcls='hei';
   if(r.obon){ badge='お盆(土曜ダイヤ)'; bcls='bon'; }
   else if(r.hol){ badge=r.holn+'(日祝ダイヤ)'; bcls='dosun'; }
-  else if(r.dt==='土'){ badge='土曜'; bcls='dosun'; }
+  else if(dtBase(r.dt)==='土'){ badge='土曜'; bcls='dosun'; }
   else if(r.dt==='日祝'){ badge='日祝'; bcls='dosun'; }
   else { badge='平日'; bcls='hei'; }
 
