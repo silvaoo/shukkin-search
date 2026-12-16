@@ -406,6 +406,9 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
   font-size:calc(13px * var(--fs, 1)); font-weight:800; font-family:inherit; cursor:pointer; }
 .nav-btn2.sub { background:#eef0f6; color:#1a1a2e; border:1px solid #d8d8e0; }
 .nav-list { border-top:1px solid #e4e4ea; padding-top:6px; }
+/* 別のダイヤに替わる所（2026-12-16） */
+.nav-sw { margin:8px 0; padding:7px 10px; border-radius:8px; background:#fff4e0; border:1.5px dashed #e8890c;
+  color:#a0520a; font-weight:900; font-size:calc(15px * var(--fs, 1)); text-align:center; }
 .nav-row { display:flex; gap:8px; align-items:baseline; padding:5px 2px; border-bottom:1px dashed #ececf2;
   font-size:calc(13px * var(--fs, 1)); color:#1a1a2e; }
 .nav-row .tm { flex:none; white-space:nowrap; min-width:5.6em; font-weight:800; font-variant-numeric:tabular-nums; }
@@ -1911,6 +1914,33 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .ot-addrow{ width:100%; padding:11px; margin-top:8px; border-radius:9px;
   border:1px dashed var(--border); background:transparent; color:var(--note);
   font-size:calc(13px * var(--fs, 1)); font-weight:bold; cursor:pointer; font-family:'Noto Sans JP',sans-serif; }
+/* 便を選ぶ（2026-12-16） */
+.ot-parts .ot-part{ min-width:0; }
+.ot-pickbase{ display:block; width:100%; margin-top:8px; padding:9px 8px; border-radius:9px; border:1px dashed var(--border);
+  background:transparent; color:var(--note); font-weight:bold; font-size:calc(13px * var(--fs, 1)); cursor:pointer; font-family:'Noto Sans JP',sans-serif; }
+.ot-pickbase.on{ border-style:solid; border-color:#4a9cff; color:#4a9cff; }
+.tp-box{ margin-top:10px; padding:10px; border-radius:10px; border:1px solid var(--border); background:rgba(0,0,0,.15); }
+.tp-head{ font-size:calc(13px * var(--fs, 1)); font-weight:bold; color:var(--note); margin-bottom:8px; }
+.tp-quick{ display:flex; gap:6px; margin-bottom:8px; }
+.tp-quick button{ flex:1; padding:8px 4px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card2);
+  color:var(--text); font-weight:bold; font-size:calc(12px * var(--fs, 1)); cursor:pointer; font-family:'Noto Sans JP',sans-serif; }
+.tp-row{ display:flex; align-items:center; gap:8px; padding:7px 6px; border-radius:8px; margin-bottom:4px;
+  border:1px solid var(--border); background:var(--bg-card2); cursor:pointer; }
+.tp-row.off{ opacity:.45; }
+.tp-row.on{ border-color:#4a9cff; background:rgba(74,156,255,.16); }
+.tp-ck{ width:24px; height:24px; flex:none; border-radius:6px; border:2px solid var(--border);
+  display:flex; align-items:center; justify-content:center; font-weight:900; font-size:calc(15px * var(--fs, 1)); }
+.tp-row.on .tp-ck{ background:#4a9cff; border-color:#4a9cff; color:#fff; }
+.tp-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.tp-tm{ font-weight:900; font-size:calc(16px * var(--fs, 1)); line-height:1.25; }
+.tp-tm small{ font-weight:700; font-size:calc(12px * var(--fs, 1)); color:var(--dim); margin-left:2px; }
+.tp-rt{ font-size:calc(12px * var(--fs, 1)); line-height:1.35; color:var(--text); }
+.tp-btns{ display:flex; flex-direction:column; gap:3px; flex:none; }
+.tp-cut{ padding:3px 6px; border-radius:7px; border:1px solid #4a9cff; background:transparent; color:#4a9cff;
+  font-weight:bold; font-size:calc(11px * var(--fs, 1)); cursor:pointer; font-family:'Noto Sans JP',sans-serif; white-space:nowrap; }
+.tp-sep{ text-align:center; font-size:calc(11px * var(--fs, 1)); color:var(--dim); margin:6px 0; }
+.tp-note{ margin-top:6px; font-size:calc(12px * var(--fs, 1)); line-height:1.6; color:var(--dim); }
+.tp-note b{ color:var(--note); }
 .ot-addrow-box{ padding:10px; margin-bottom:8px; border-radius:10px;
   background:var(--bg-card2); border:1px solid var(--border); }
 .ot-addrow-top{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
@@ -2658,6 +2688,9 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           <button class="ot-part"    id="otBaseSecond" onclick="otSetBase('second')">後半だけ</button>
           <button class="ot-part"    id="otBaseNone"   onclick="otSetBase('none')">乗らない</button>
         </div>
+        <!-- 急に無くなった便がある日（2026-12-16）。✓を外した便はダイヤ内容に出さない -->
+        <button class="ot-pickbase" id="otBasePickBtn" style="display:none;" onclick="otBasePickToggle()">🚌 乗らなかった便がある（✓を外す）</button>
+        <div id="otBasePick"></div>
       </div>
 
       <div id="otAddWrap">
@@ -2824,8 +2857,8 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
         <p>入れるのは3つだけです。</p>
         <ul>
           <li><b>この日は？</b>　勤務の日／公休／年休（本来のダイヤに勤務がある日は「公休」が<b>「指定公休」</b>になり、<b>出勤した（指定公出）／乗らない（休み）</b>を選べます）</li>
-          <li><b>本来のダイヤをどう乗ったか</b>　まるごと乗る／前半だけ／後半だけ／乗らない</li>
-          <li><b>付いたダイヤ番号</b>　何本でも足せます</li>
+          <li><b>本来のダイヤをどう乗ったか</b>　まるごと乗る／前半だけ／後半だけ／乗らない（急に無くなった便は「🚌 乗らなかった便がある」で✓を外せます）</li>
+          <li><b>付いたダイヤ番号</b>　何本でも足せます。途中から・途中まで乗った時は<b>「便を選ぶ」</b>で、乗り始めの便の「ここから↓」、最後の便の「ここまで↑」を押してください</li>
         </ul>
         <p>入れた瞬間に時間外が出ます。<b>数字は手で直せます。</b>渋滞や居残りで増えたときは書き換えてください。一度直すと、あとから上書きされません。間違えたときは「🗑 この日の記録を消す」で消せます。</p>
         <div class="guide-note">
@@ -3484,7 +3517,7 @@ function otActualBoxHtml(r, d, ownDial, ownSlot, extraCls){
   const b=otBaseOf(r);
   if(ownSlot && b!=='none') push(ownSlot, b, ownDial+'番', 'own');
   (r.adds||[]).forEach(function(x){
-    push(otSlotOf(x.code||'{{ID}}', x.dial, d, x.v), x.part, otDN(x), kind);
+    push(otAddSlot(x, d), x.part, otDN(x), kind);
   });
   function toMin(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); return m ? parseInt(m[1],10)*60+parseInt(m[2],10) : 99999; }
   rows.sort(function(a,c){ return toMin(a.start)-toMin(c.start); });
@@ -4229,7 +4262,7 @@ function nextWorkDay(from){
     const dt=dayType(d);
     // その日に別のダイヤで出ると登録してあれば、それを優先する
     if(rec && rec.adds && rec.adds.length){
-      const s0=otSlotOf(rec.adds[0].code||'{{ID}}', rec.adds[0].dial, d, rec.adds[0].v);
+      const s0=otAddSlot(rec.adds[0], d);
       if(s0) return {date:new Date(d), dial:(rec.adds[0].code===OT_RINJI?'臨時':rec.adds[0].dial+(rec.adds[0].v||'')), slot:s0};
     }
     const r=DB[dial];
@@ -4395,7 +4428,7 @@ function buildCard(){
       otList.push({dial:v, part:otBaseOf(otRec), slot:slot});
     }
     otRec.adds.forEach(function(x){
-      const s2=otSlotOf(x.code||'{{ID}}', x.dial, (typeof date!=='undefined'?date:(typeof today!=='undefined'?today:new Date())), x.v);
+      const s2=otAddSlot(x, (typeof date!=='undefined'?date:(typeof today!=='undefined'?today:new Date())));
       if(s2) otList.push({dial:x.dial, part:x.part, slot:s2, code:x.code, v:x.v||''});
     });
     otList.sort(function(a,b){
@@ -4561,7 +4594,7 @@ function handleSpeakToday(){
       list.push({dial:v, part:otBaseOf(otRec), slot:base0});
     }
     otRec.adds.forEach(function(x){
-      const s2=otSlotOf(x.code||'{{ID}}', x.dial, (typeof date!=='undefined'?date:(typeof today!=='undefined'?today:new Date())), x.v);
+      const s2=otAddSlot(x, (typeof date!=='undefined'?date:(typeof today!=='undefined'?today:new Date())));
       if(s2) list.push({dial:x.dial, part:x.part, slot:s2, code:x.code, v:x.v||''});
     });
     const partW={all:'', first:'の前半', second:'の後半'};
@@ -4897,7 +4930,7 @@ function realDutyHtml(iso, dn){
     if(sl) list.push({dial:bd, part:otBaseOf(r), slot:sl, base:true});
   }
   r.adds.forEach(function(x){
-    const sl=otSlotOf(x.code||'{{ID}}', x.dial, d, x.v);
+    const sl=otAddSlot(x, d);
     list.push({dial:x.dial, part:x.part, slot:sl, code:x.code||'{{ID}}', v:x.v||''});
   });
   if(!list.length) return '';
@@ -5126,7 +5159,7 @@ function shiftPairsForDate(v, today){
       }
     }
     rec0.adds.forEach(function(a){
-      const s2=otSlotOf(a.code||'{{ID}}', a.dial, today, a.v);
+      const s2=otAddSlot(a, today);
       if(!s2) return;
       const pr=shiftPairsOf(s2.o);
       if(!pr) return;
@@ -6288,20 +6321,25 @@ function sbShiftSlot(slot, half, n){
 function otSameBus(date, ownSlot, base, adds){
   const out={own:ownSlot, adds:[], ownCut:0, any:false};
   const list=(adds||[]).map(function(a){
-    return (a.code===OT_RINJI) ? null : otSlotOf(a.code||'{{ID}}', a.dial, date, a.v);
+    return (a.code===OT_RINJI) ? null : otAddSlot(a, date);
   });
   out.adds=list.slice();
   if((adds||[]).some(function(a){ return a.code===OT_RINJI; })) return out;
   const segs=[];
   if(ownSlot && base && base!=='none') sbSegs(ownSlot, base).forEach(function(g){ g.src='own'; segs.push(g); });
   (adds||[]).forEach(function(a,i){
-    sbSegs(list[i], a.part||'all').forEach(function(g){ g.src=i; segs.push(g); });
+    sbSegs(list[i], a.part||'all').forEach(function(g,k){
+      g.src=i;
+      if(k===0 && list[i] && list[i].cutS) g.cut=true;   // 途中から乗る分（2026-12-16）
+      segs.push(g);
+    });
   });
   if(segs.length<2) return out;
   segs.sort(function(a,b){ return (sbMin(a.s)||0)-(sbMin(b.s)||0); });
   for(let i=1;i<segs.length;i++){
     const g=segs[i], pv=segs[i-1];
     if(g.src===pv.src) continue;                                   // 同じダイヤの前半→後半
+    if(g.cut) continue;                                            // 途中から乗る分は出庫ではないので、点検の10分は引かない
     if(sbMin(g.s)===null || sbMin(pv.e)===null || sbMin(g.s)<sbMin(pv.e)) continue;   // 重なるものは触らない
     out.any=true;
     if(g.src==='own'){ out.own=sbShiftSlot(out.own, g.half, SAME_BUS_MIN); out.ownCut+=SAME_BUS_MIN; }
@@ -6348,7 +6386,7 @@ function otCalc(date, base, adds, forceKyu){
     if(slot.v && !(!baseSlot && OT_FORM_HELD_KYU[slot.v])) formLab.push(a.dial+'番'+slot.v);
     addLabor += otPart(slot.w, a.part);
     addHeld  += otHeldPart(slot.o, a.part);
-    rows.push({dial:a.dial, part:a.part, o:(slot.o0||slot.o), w:(slot.w0||slot.w), code:code, v:a.v});   // 見せるのは本来の時刻
+    rows.push({dial:a.dial, part:a.part, o:(slot.o0||slot.o), w:(slot.w0||slot.w), code:code, v:a.v, pw:otPickWord(a)});   // 見せるのは本来の時刻
   }
   /* 臨時＆シャトル等が入る日（2026-10-28 乗務員さんより）。臨時は労働時間が分からないので、
      付いた分の「いちばん早い始まり〜いちばん遅い終わり」の通しの拘束×0.8 を付いた分とする。
@@ -6494,7 +6532,7 @@ function otDaySpan(date, rec){
       if(s0) put(s0, otBaseOf(rec));
     }
     rec.adds.forEach(function(x){
-      const s2=otSlotOf(x.code||'{{ID}}', x.dial, date, x.v);
+      const s2=otAddSlot(x, date);
       if(s2) put(s2, x.part);
     });
   }
@@ -6535,7 +6573,7 @@ function limitTotals(periodStartIso, addIso, addMin, allOverride){
         if(s0) held += otHeldPart(s0.o, otBaseOf(rec));
       }
       rec.adds.forEach(function(x){
-        const s2=otSlotOf(x.code||'{{ID}}', x.dial, d, x.v);
+        const s2=otAddSlot(x, d);
         if(s2) held += otHeldPart(s2.o, x.part);
       });
     }else{
@@ -6797,6 +6835,115 @@ function otVarsFor(code, num, date){
   if(isHol(date)) return [];
   return otVarsOf(otUndecidedSlot(code, num, date));
 }
+/* ==== 乗る便を選ぶ（2026-12-16 乗務員さんより） ====
+   例：79番（前半・後半）を終えたあと、9番の途中（21:29 学研北生駒駅発）から最後まで乗る日。
+   その逆の「最初から途中まで」や、急に無くなった便（育西など）もある。
+   ・付いたダイヤは「便を選ぶ」で乗る便に✓。「ここから↓」で上の便を、「ここまで↑」で下の便を1回で外せる
+   ・本来のダイヤは、乗らなかった便の✓を外すだけ（ダイヤ内容から消えるだけで、時間外は変えない）
+   ・近大片道など1便だけ増えた日は、今まで通り「臨時＆シャトル等」で入れる（乗務員さんと決めた）
+   記録：付いた分 a.pick = {d:[乗る便の発車時刻…], o:'21:10〜23:49', w:'2:39', cs:1, ce:0, j:'21:10'}
+          o・w は乗る部分の出退勤と労働の目安。端を切った時だけ入る（真ん中の便を外しただけなら d だけ）
+          cs＝始まりを切った、ce＝終わりを切った、j＝前の退勤から続けて数えた時のその時刻
+          本来のダイヤ rec.basePick = {d:[…]}（ダイヤ内容だけに使う）
+   乗る部分の数え方（目安。会社の数え方は分からないので、違えば時間外を手で直す）:
+     ・始まりを切った時：前に乗る分の退勤から PICK_JOIN_MIN 分以内に乗り始めるなら、その退勤から続けて数える。
+       そうでなければ、その便の前の回送の発車（無ければその便の発車）から
+     ・終わりを切った時：最後に乗る便の到着まで
+     ・労働＝その間の時間から、系統表の「休」の間を引いたもの。切っていない側（中間の前半・後半）は出退勤表の労働のまま
+     ・途中から乗る分は出庫ではないので、「前と同じバス」の10分は引かない */
+const PICK_JOIN_MIN = 60;
+/* その番号のその日の便の一覧。無ければ null。形違い（近大通常／休暇中など）はダイヤ内容と同じものを使う */
+function otTripsFor(code, dial, date, v){
+  if(!NAV_ON || IS_MULTI || !NAV || code===OT_RINJI) return null;
+  const src = (code==='{{ID}}') ? (navRevOk() ? NAV : null) : navOtherGet(code);
+  if(!src || !src.dials) return null;
+  const e0 = src.dials[parseInt(dial,10)], ent = e0 && e0[dayType(date)];
+  if(!ent) return null;
+  const vs = ent.vars || [{label:'ふだんの日', list:ent.list}].concat(ent.alt ? [{label:ent.alt.label, list:ent.alt.list}] : []);
+  let vi = v ? vs.findIndex(function(z){ return z.label===v; }) : -1;
+  if(vi<0){
+    const sv = navStoreGet(navAltKey(toISO(date)), null);
+    let sel = (sv===true) ? 1 : (typeof sv==='number' ? sv : 0);
+    if(sv===null && vs.length>1) sel = kindaiPick(vs.map(function(z,i){ return z.label || ('形'+(i+1)); }), date);
+    vi = (sel<vs.length) ? sel : 0;
+  }
+  const use = vs[vi];
+  if(!use || use.nodata || !use.list || !use.list.length) return null;
+  const list = use.list.map(function(x){ return (src===NAV) ? x : navXlate(code, src, x); });
+  const trips = list.filter(function(x){ return !x.k && x.d && x.a; });
+  return trips.length ? {list:list, trips:trips} : null;
+}
+/* 選んだ便から、乗る部分の出退勤と労働の目安を出す。
+   slot: 出退勤表の勤務、tr: otTripsFor の値、d: 乗る便の発車時刻、ends: その日ほかに乗る分の退勤（分）
+   返す値: null（1便も選んでいない）／{full:true}（端は切っていない）／{o, w, cs, ce, j} */
+function otPickCut(slot, tr, d, ends){
+  const trips=tr.trips, list=tr.list;
+  if(!trips.some(function(x){ return d.indexOf(x.d)>=0; })) return null;
+  const hv=sbSegs(slot,'all');
+  if(!hv.length) return {full:true};
+  const mid = (hv.length===2) ? (navMin(hv[0].e)+navMin(hv[1].s))/2 : null;
+  const hOf=function(x){ return (mid!==null && navMin(x.d)>=mid) ? 1 : 0; };
+  const ws=String(slot.w||'').split('/').map(function(x){ return x.trim(); });
+  const out=[]; let cs=0, ce=0, j='', any=false;
+  hv.forEach(function(h, hi){
+    const th=trips.filter(function(x){ return hOf(x)===hi; });
+    const oh=th.filter(function(x){ return d.indexOf(x.d)>=0; });
+    const w0=otMin(hv.length===2 ? ws[hi] : slot.w);
+    if(!th.length){ out.push({s:h.s, e:h.e, w:w0}); return; }   // 便の無い側はそのまま
+    if(!oh.length){ any=true; return; }                         // この側は乗らない
+    let st=h.s, en=h.e, cut=false;
+    if(oh[0]!==th[0]){
+      cut=true;
+      const dep=navMin(oh[0].d);
+      const pe=(ends||[]).filter(function(t){ return t<=dep && dep-t<=PICK_JOIN_MIN; })
+                         .sort(function(a,b){ return b-a; })[0];
+      if(pe!=null){ st=navHm(pe); j=st; }
+      else{
+        const k=list.indexOf(oh[0]), pv=(k>0) ? list[k-1] : null;
+        st=(pv && pv.k==='回送' && pv.d) ? pv.d : oh[0].d;
+      }
+      if(!out.length) cs=1;
+    }
+    if(oh[oh.length-1]!==th[th.length-1]){ cut=true; en=oh[oh.length-1].a; ce=1; }
+    let w=w0;
+    if(cut){
+      any=true;
+      w=navMin(en)-navMin(st);
+      /* 乗る間にある系統表の「休」は労働に入れない */
+      const i0=list.indexOf(oh[0]), i1=list.indexOf(oh[oh.length-1]);
+      for(let k=i0+1;k<i1;k++){
+        if(list[k].k!=='休') continue;
+        let p=k-1; while(p>i0 && !list[p].a) p--;
+        let q=k+1; while(q<i1 && !list[q].d) q++;
+        const g=navMin(list[q].d)-navMin(list[p].a);
+        if(g>0) w-=g;
+      }
+      w=Math.max(0,w);
+    }
+    out.push({s:st, e:en, w:w});
+  });
+  if(!any) return {full:true};
+  if(!out.length) return null;
+  const o = (out.length===2) ? out[0].s+'/'+out[0].e+'〜'+out[1].s+'/'+out[1].e : out[0].s+'〜'+out[0].e;
+  return {o:o, w:out.map(function(z){ return navHm(z.w); }).join('/'), cs:cs, ce:ce, j:j};
+}
+/* 付いた分の勤務。便を選んで端を切った分は、乗る部分の出退勤（a.pick.o）を使う */
+function otAddSlot(a, date){
+  if(!a) return null;
+  const code=a.code||'{{ID}}';
+  if(code!==OT_RINJI && a.pick && a.pick.o){
+    const b=otSlotOf(code, a.dial, date, a.v);
+    if(!b) return null;
+    return {o:a.pick.o, w:a.pick.w, n:(a.pick.ce ? '' : (b.n||'')), cutS:!!a.pick.cs};
+  }
+  return otSlotOf(code, a.dial, date, a.v);
+}
+/* 便を選んだ分の呼び名（途中から・途中まで・途中だけ）。端を切っていなければ空 */
+function otPickWord(a){
+  const p=a && a.pick;
+  if(!p || !p.o) return '';
+  return (p.cs && p.ce) ? '途中だけ' : p.cs ? '途中から' : p.ce ? '途中まで' : '';
+}
 /* そのダイヤの番号の上限 */
 function otMaxOf(code){
   if(code==='{{ID}}') return CUR_MAX;
@@ -6814,6 +6961,7 @@ let otFromMyPage=false;   // マイページから開いたか（閉じたらそ
 let otFromXt=false;       // 時間外先取り検索くんの返事から開いたか（閉じたらそこへ戻す）
 let otKind=null;          // 'work' 勤務の日 / 'kyu' 公休・指定公休 / 'leave' 年休
 let otRestSel=false;      // 指定公休の日に「乗らない（休み）」を選んだ（保存すると dayKind 'rest'）
+let otBasePick=null;      // 本来のダイヤで乗る便の発車時刻（null＝全部。2026-12-16）
 let otBaseSel='all';      // 本来のダイヤをどう乗ったか
 let otAdds=[{dial:'',part:'all',code:'{{ID}}'}];   // 付いたものの一覧
 let otEdited=false;
@@ -6822,7 +6970,7 @@ let otLast=null;
 function openOt(iso){
   // 他のダイヤがまだ読めていなければ、ここで読みに行く
   if(Object.keys(OTHER_DB).length<=1) loadOtherDias();
-  otBaseSel='all'; otEdited=false; otLast=null; otKind=null; otRestSel=false;  // null = まだ選んでいない
+  otBaseSel='all'; otEdited=false; otLast=null; otKind=null; otRestSel=false; otBasePick=null;  // null = まだ選んでいない
   otAdds=[{dial:'',part:'all',code:'{{ID}}'}];
   otSetDateVal(iso || toISO(new Date()));
   document.getElementById('otNote').value = '';
@@ -6884,6 +7032,8 @@ function otPickDate(){
     otSetDateVal(iso);
     otKind=null;            // 日が変われば、公休かどうかも選び直す
     otRestSel=false;
+    otBasePick=null;        // 乗る便も選び直す
+    if(otAdds.some(function(r){ return r.pickOn; })){ otAdds.forEach(function(r){ delete r.pick; delete r.pickOn; }); otRenderAdds(); }
     otPrefillUndecided();
     otPreview();
   });
@@ -6946,7 +7096,197 @@ function otSetBase(v){
   otBaseSel=v; otEdited=false;
   const map={all:'otBaseAll',first:'otBaseFirst',second:'otBaseSecond',none:'otBaseNone'};
   for(const k in map) document.getElementById(map[k]).classList.toggle('on',k===v);
+  otBasePickDraw();
   otPreview();
+}
+/* ==== 便を選ぶ（入力画面） 2026-12-16 ==== */
+function otFormDate(){
+  const iso=otDateVal(); if(!iso) return null;
+  const p=iso.split('-').map(Number), d=new Date(p[0],p[1]-1,p[2]); d.setHours(0,0,0,0);
+  return d;
+}
+/* 便の行。base: 本来のダイヤ（✓の付け外しだけ） */
+function otPickRowsHtml(tr, sel, slot, fn, base){
+  const hv = slot ? sbSegs(slot,'all') : [];
+  const mid = (hv.length===2) ? (navMin(hv[0].e)+navMin(hv[1].s))/2 : null;
+  let h='', prevHalf=null;
+  tr.trips.forEach(function(x){
+    const half = (mid!==null && navMin(x.d)>=mid) ? 1 : 0;
+    if(mid!==null && prevHalf===0 && half===1) h+='<div class="tp-sep">── 中間の解放 '+hv[0].e+'〜'+hv[1].s+' ──</div>';
+    prevHalf=half;
+    const on = sel.indexOf(x.d)>=0, q='\''+x.d+'\'';
+    h+='<div class="tp-row '+(on?'on':'off')+'" onclick="'+fn+'Tog('+q+')">'
+      +'<span class="tp-ck">'+(on?'✓':'')+'</span>'
+      +'<span class="tp-main"><span class="tp-tm">'+x.d+'<small>→'+x.a+'</small></span>'
+      +'<span class="tp-rt">'+navRoute(x.f,x.t)+'</span></span>'
+      +(base ? '' : '<span class="tp-btns">'
+        +'<button class="tp-cut" onclick="event.stopPropagation();'+fn+'From('+q+')">ここから↓</button>'
+        +'<button class="tp-cut" onclick="event.stopPropagation();'+fn+'To('+q+')">ここまで↑</button></span>')
+      +'</div>';
+  });
+  return h;
+}
+/* 付いたダイヤ i の便の一覧 */
+function otPickHtml(i){
+  const r=otAdds[i], d=otFormDate();
+  const tr=d ? otTripsFor(r.code||'{{ID}}', r.dial, d, r.v) : null;
+  if(!tr) return '<div class="tp-box"><div class="tp-note">この番号は、この日の便の一覧がありません</div></div>';
+  const sl=otSlotOf(r.code||'{{ID}}', r.dial, d, r.v);
+  return '<div class="tp-box"><div class="tp-head">乗る便に ✓（タップで付け外し）</div>'
+    +'<div class="tp-quick"><button onclick="otPickAll('+i+')">全部乗る</button></div>'
+    +otPickRowsHtml(tr, r.pick.d, sl, 'otPick'+i+'_', false)
+    +'<div class="tp-note" id="otPickNote'+i+'"></div></div>';
+}
+/* 付いたダイヤ i の「便を選ぶ」ボタンと一覧を、いまの状態に合わせる */
+function otPickSync(i){
+  const boxes=document.querySelectorAll('#otAddList .ot-addrow-box');
+  const b=boxes[i], r=otAdds[i];
+  if(!b || !r) return;
+  b.querySelectorAll('.ot-parts .ot-part').forEach(function(x,j){
+    x.classList.toggle('on', j===3 ? !!r.pickOn : (!r.pickOn && ['all','first','second'][j]===r.part));
+  });
+  const el=document.getElementById('otPick'+i);
+  if(el) el.innerHTML = r.pickOn ? otPickHtml(i) : '';
+}
+function otSetAddPick(i){
+  const r=otAdds[i], d=otFormDate();
+  if(!r.dial){ showToast('先にダイヤ番号を入れてください'); return; }
+  const code=r.code||'{{ID}}';
+  const tr=d ? otTripsFor(code, r.dial, d, r.v) : null;
+  if(!tr){
+    if(code!=='{{ID}}' && !navOtherGet(code)){ navOtherLoad(code); showToast('便の一覧を読んでいます。少ししてから もう一度押してください'); }
+    else showToast('この番号は、この日の便の一覧がありません');
+    return;
+  }
+  r.pickOn=true; r.part='all'; otEdited=false;
+  if(!r.pick || !r.pick.d) r.pick={d:tr.trips.map(function(x){ return x.d; })};   // はじめは全部乗る
+  otPickSync(i); otPreview();
+}
+function otPickSet(i, fn){
+  const r=otAdds[i], d=otFormDate();
+  const tr=d ? otTripsFor(r.code||'{{ID}}', r.dial, d, r.v) : null;
+  if(!tr || !r.pick) return;
+  const all=tr.trips.map(function(x){ return x.d; });
+  r.pick={d:fn(all, r.pick.d.slice())};
+  otEdited=false;
+  otPickSync(i); otPreview();
+}
+function otPickAll(i){ otPickSet(i, function(all){ return all; }); }
+/* タップで付け外し／ここから↓（上の便を外す）／ここまで↑（下の便を外す） */
+function otPickTogI(i, t){ otPickSet(i, function(all, cur){ const k=cur.indexOf(t); if(k>=0) cur.splice(k,1); else cur.push(t); return all.filter(function(x){ return cur.indexOf(x)>=0; }); }); }
+function otPickFromI(i, t){ otPickSet(i, function(all, cur){ const k=all.indexOf(t); return all.filter(function(x,n){ return n>=k && (n===k || cur.indexOf(x)>=0); }); }); }
+function otPickToI(i, t){ otPickSet(i, function(all, cur){ const k=all.indexOf(t); return all.filter(function(x,n){ return n<=k && (n===k || cur.indexOf(x)>=0); }); }); }
+/* 一覧の行から呼ぶ名前（otPick0_Tog など）。行の数だけ作る */
+function otPickFns(){
+  for(let i=0;i<otAdds.length;i++){
+    if(window['otPick'+i+'_Tog']) continue;
+    (function(i){
+      window['otPick'+i+'_Tog']=function(t){ otPickTogI(i,t); };
+      window['otPick'+i+'_From']=function(t){ otPickFromI(i,t); };
+      window['otPick'+i+'_To']=function(t){ otPickToI(i,t); };
+    })(i);
+  }
+}
+/* 本来のダイヤの便（乗った側だけ） */
+function otBaseTrips(){
+  const d=otFormDate(); if(!d) return null;
+  const bd=otBaseDial(d), sl=otBaseSlot(d);
+  if(bd===null || !sl) return null;
+  const tr=otTripsFor('{{ID}}', bd, d, '');
+  if(!tr) return null;
+  if(otBaseSel==='first' || otBaseSel==='second'){
+    const g=rcSegs(sl, otBaseSel)[0];
+    if(!g) return tr;
+    const a=navMin(g.s), b=navMin(g.e);
+    const t2=tr.trips.filter(function(x){ return navMin(x.d)>=a && navMin(x.a)<=b; });
+    return {list:tr.list, trips:t2};
+  }
+  return tr;
+}
+function otBasePickDraw(){
+  const el=document.getElementById('otBasePick'), btn=document.getElementById('otBasePickBtn');
+  if(!el) return;
+  const tr = (otKind==='work' && otBaseSel!=='none') ? otBaseTrips() : null;
+  if(btn){
+    btn.style.display = tr ? '' : 'none';
+    btn.classList.toggle('on', !!(tr && otBasePick));
+  }
+  if(!tr || !otBasePick){ el.innerHTML=''; return; }
+  const d=otFormDate();
+  el.innerHTML='<div class="tp-box"><div class="tp-head">乗った便に ✓（乗らなかった便をタップして外す）</div>'
+    +'<div class="tp-quick"><button onclick="otBasePickAll()">全部乗る</button></div>'
+    +otPickRowsHtml(tr, otBasePick, otBaseSlot(d), 'otBasePick', true)
+    +'<div class="tp-note">✓を外した便は、ダイヤ内容に出なくなります。時間外の計算は変わりません。</div></div>';
+}
+function otBasePickToggle(){
+  if(otBasePick){ otBasePick=null; }
+  else{
+    const tr=otBaseTrips();
+    if(!tr){ showToast('この日の便の一覧がありません'); return; }
+    otBasePick=tr.trips.map(function(x){ return x.d; });
+  }
+  otBasePickDraw();
+}
+function otBasePickAll(){
+  const tr=otBaseTrips(); if(!tr) return;
+  otBasePick=tr.trips.map(function(x){ return x.d; });
+  otBasePickDraw();
+}
+function otBasePickTog(t){
+  if(!otBasePick) return;
+  const k=otBasePick.indexOf(t);
+  if(k>=0) otBasePick.splice(k,1); else otBasePick.push(t);
+  otBasePickDraw();
+}
+/* 保存する本来のダイヤの便。全部に✓なら残さない */
+function otBasePickSave(){
+  if(!otBasePick || otKind!=='work' || otBaseSel==='none') return null;
+  const tr=otBaseTrips(); if(!tr) return null;
+  const d=tr.trips.map(function(x){ return x.d; }).filter(function(x){ return otBasePick.indexOf(x)>=0; });
+  return (d.length && d.length<tr.trips.length) ? {d:d} : null;
+}
+/* 付いた分の選んだ便から、乗る部分の時刻を入れる（計算の前に呼ぶ）。
+   1便も選んでいない分があれば、その呼び名を返す */
+function otPickFill(adds, date, base, baseSlot){
+  let ng='';
+  const endsOf=function(sl, part){ return sl ? rcSegs(sl, part||'all').map(function(g){ return navMin(g.e); }) : []; };
+  adds.forEach(function(a, i){
+    if(!a.pick || !a.pick.d) return;
+    const code=a.code||'{{ID}}';
+    const tr=otTripsFor(code, a.dial, date, a.v), sl=otSlotOf(code, a.dial, date, a.v);
+    if(!tr || !sl) return;            // 便の一覧が読めない時は、前に入れた時刻のまま
+    let ends=(baseSlot && base && base!=='none') ? endsOf(baseSlot, base) : [];
+    adds.forEach(function(b, k){
+      if(k===i) return;
+      let sb=null;
+      if((b.code||'{{ID}}')===OT_RINJI) sb=otSlotOf(OT_RINJI, b.dial, date);
+      else if(b.pick && b.pick.d){
+        const t2=otTripsFor(b.code||'{{ID}}', b.dial, date, b.v), s2=otSlotOf(b.code||'{{ID}}', b.dial, date, b.v);
+        const c2=(t2 && s2) ? otPickCut(s2, t2, b.pick.d, []) : null;
+        sb = (c2 && c2.o) ? {o:c2.o} : s2;
+      }else sb=otSlotOf(b.code||'{{ID}}', b.dial, date, b.v);
+      ends=ends.concat(endsOf(sb, b.pick ? 'all' : b.part));
+    });
+    const c=otPickCut(sl, tr, a.pick.d, ends);
+    if(!c){ ng=otDN(a); return; }
+    a.part='all';
+    a.pick = c.full ? {d:a.pick.d} : {d:a.pick.d, o:c.o, w:c.w, cs:c.cs, ce:c.ce, j:c.j};
+  });
+  return ng;
+}
+/* 一覧の下のひとこと（計算に使った時刻） */
+function otPickNotes(adds){
+  adds.forEach(function(a){
+    if(!a.pick) return;
+    const i=otAdds.findIndex(function(r){ return r.pickOn && String(r.dial)===String(a.dial) && (r.code||'{{ID}}')===(a.code||'{{ID}}'); });
+    const el=document.getElementById('otPickNote'+i);
+    if(!el) return;
+    if(!a.pick.o){ el.innerHTML='外した便は、ダイヤ内容に出なくなります。出退勤はそのままです。'; return; }
+    const g=rcSegs({o:a.pick.o},'all').map(function(z){ return z.s+'〜'+z.e; }).join('・');
+    el.innerHTML='計算は <b>'+g+'</b>（労働の目安 '+navHm(otMin(a.pick.w))+'）'
+      +(a.pick.j ? '<br>前の退勤 '+a.pick.j+' から続けて数えています' : '')
+      +'<br><small>会社の数え方と違う時は、下の時間外を手で直してください</small>';
+  });
 }
 function otTouch(){ otEdited=true; }
 
@@ -6955,7 +7295,7 @@ function otRenderAdds(){
   const box=document.getElementById('otAddList');
   if(!box) return;
   box.innerHTML = otAdds.map(function(r,i){
-    const p=function(v,lb){ return '<button class="ot-part'+(r.part===v?' on':'')
+    const p=function(v,lb){ return '<button class="ot-part'+(r.part===v && !r.pickOn?' on':'')
       +'" onclick="otSetAddPart('+i+',\''+v+'\')">'+lb+'</button>'; };
     const code = r.code || '{{ID}}';
     const opts = OTHER_DIAS.filter(function(d){ return d.code==='{{ID}}' || OTHER_DB[d.code]; })
@@ -6990,14 +7330,18 @@ function otRenderAdds(){
       +' placeholder="'+otDiaName(code)+'の番号（1〜'+otMaxOf(code)+'）" value="'+(r.dial||'')+'"'
       +' oninput="otSetAddDial('+i+',this.value)">'
       +'<div class="ot-vars" id="otVars'+i+'">'+otVarsHtml(i)+'</div>'
-      +'<div class="ot-parts">'+p('all','まるごと')+p('first','前半だけ')+p('second','後半だけ')+'</div>'
+      +'<div class="ot-parts">'+p('all','まるごと')+p('first','前半だけ')+p('second','後半だけ')
+        +'<button class="ot-part'+(r.pickOn?' on':'')+'" onclick="otSetAddPick('+i+')">便を選ぶ</button></div>'
+      +'<div id="otPick'+i+'">'+(r.pickOn ? otPickHtml(i) : '')+'</div>'
       +'</div>';
   }).join('');
+  otPickFns();
 }
 function otAddRow(){ otAdds.push({code:'{{ID}}',dial:'',part:'all'}); otRenderAdds(); otPreview(); }
 function otDelRow(i){ otAdds.splice(i,1); otRenderAdds(); otPreview(); }
 function otSetAddDial(i,v){
   otAdds[i].dial=v; otEdited=false;
+  if(otAdds[i].pickOn){ delete otAdds[i].pick; delete otAdds[i].pickOn; otPickSync(i); }   // 番号が変われば便も選び直す
   /* 形（A〜F）の欄だけ描き直す。番号の欄は触らない（カーソルが外れるため） */
   const vs=otVarsForRow(i);
   if(!vs.some(function(z){ return z.k===otAdds[i].v; })) delete otAdds[i].v;
@@ -7037,6 +7381,7 @@ function otSetAddCode(i,v){
   otAdds[i].code=v;
   otAdds[i].dial='';
   delete otAdds[i].v;
+  delete otAdds[i].pick; delete otAdds[i].pickOn;
   if(v===OT_RINJI) otAdds[i].part='all';   // 臨時に前半・後半は無い
   otEdited=false;
   otRenderAdds();
@@ -7062,11 +7407,13 @@ function otCleanAdds(){
       if(c===OT_RINJI) return {dial:String(r.dial), part:'all', code:c};
       const o={dial:parseInt(r.dial), part:r.part, code:c};
       if(r.v) o.v=r.v;            // 当日決まる勤務の形（14番の A〜F）
+      if(r.pickOn && r.pick && r.pick.d){ o.part='all'; o.pick=Object.assign({}, r.pick, {d:r.pick.d.slice()}); }   // 乗る便（2026-12-16）
       return o;
     });
 }
 function otSetAddPart(i,v){
   otAdds[i].part=v; otEdited=false;
+  if(otAdds[i].pickOn){ delete otAdds[i].pick; delete otAdds[i].pickOn; otPickSync(i); }
   /* 選んだ印だけ付け替える。作り直すと、打ちかけの番号でカーソルが外れるため。 */
   const boxes=document.querySelectorAll('#otAddList .ot-addrow-box');
   if(boxes[i]){
@@ -7132,8 +7479,12 @@ function otPreview(){
     otLast=null; return;
   }
 
+  otBasePickDraw();
   const adds=otCleanAdds();
   if(adds.length===0){ box.innerHTML='付いたダイヤ番号を入れてください'; otLast=null; return; }
+  const pickNg=otPickFill(adds, date, bs?otBaseSel:'none', bs);
+  otPickNotes(adds);
+  if(pickNg){ box.innerHTML='⚠ '+pickNg+'は、乗る便に ✓ を1つ以上付けてください'; otLast=null; return; }
 
   const r=otCalc(date, bs?otBaseSel:'none', adds, otKind==='kyu');
   if(!r.ok){ box.innerHTML='⚠ '+r.msg; otLast=null; return; }
@@ -7209,7 +7560,7 @@ function otPreview(){
         const nm=(x.code && x.code!=='{{ID}}') ? (otDiaName(x.code)+' ') : '';
         if(x.code===OT_RINJI) return '<div class="ot-io-row"><div class="ot-io-h">＋ 臨時</div>'
           +'<div class="ot-io '+tmCls+'">'+ioTx(x.o,'all')+'</div><div class="ot-sub">労働時間は分かりません</div></div>';
-        return '<div class="ot-io-row"><div class="ot-io-h">＋ '+nm+otDN(x)+' '+partLb[x.part]+'</div>'
+        return '<div class="ot-io-row"><div class="ot-io-h">＋ '+nm+otDN(x)+' '+(x.pw||partLb[x.part])+'</div>'
           +'<div class="ot-io '+tmCls+'">'+ioTx(x.o, x.part)+'</div>'
           +'<div class="ot-sub">労働 '+labTx(x.w, x.part)+'</div></div>';
       }).join('')
@@ -7243,11 +7594,15 @@ function otStore(){
     return;
   }
   if(shitei && adds.length===0){ showToast('出たダイヤ番号を入れるか、「乗らない（休み）」を選んでください'); return; }
+  const pickNg=otPickFill(adds, dd, (otKind==='work' ? otBaseSel : 'none'), (otKind==='work' ? otBaseSlot(dd) : null));
+  if(pickNg){ showToast(pickNg+'は、乗る便に ✓ を1つ以上付けてください'); return; }
+  const bpk=otBasePickSave();
   all[iso]={
     base: (otKind==='work' ? (otLast && otLast.kind==='差し替え' ? 'none' : otBaseSel) : 'none'), adds: adds, min:(otKind==='leave'?0:h*60+mi), dayKind: otKind,
     kind: otLast?otLast.kind:'手入力',
     note: document.getElementById('otNote').value.trim()
   };
+  if(bpk) all[iso].basePick=bpk;      // 本来のダイヤで乗らなかった便（2026-12-16）
   if(!otSave(all)){ showToast('保存できませんでした'); return; }
   showToast('⏱ 時間外を保存しました');
   renderOtPane();          // 先に中身を作り直してから戻す
@@ -9606,7 +9961,7 @@ function rcRealList(rec, date){
   rec.adds.forEach(function(x){
     if(x.dial===''||x.dial==null) return;
     list.push({dial:x.dial, part:x.part, code:x.code||'{{ID}}', v:x.v||'',
-               slot:otSlotOf(x.code||'{{ID}}', x.dial, date, x.v)});
+               slot:otAddSlot(x, date)});
   });
   return list.length ? list : null;
 }
@@ -10323,7 +10678,8 @@ function navPlan(date, dialOverride){
   if(otIsRest(rec)){
     /* 指定公休で休んだ日。何も乗らないので、公休の日と同じ出し方になる */
   }else if(rec && ((rec.adds && rec.adds.length) || otIsKyu(rec))){
-    if(otBaseOf(rec)!=='none') pieces.push({dial:v, part:otBaseOf(rec), code:'{{ID}}'});
+    /* pick：乗る便を選んだ分の発車時刻（2026-12-16）。pslot：端を切った時の乗る部分の出退勤 */
+    if(otBaseOf(rec)!=='none') pieces.push({dial:v, part:otBaseOf(rec), code:'{{ID}}', pick:(rec.basePick && rec.basePick.d) || null});
     (rec.adds||[]).forEach(function(x, ai){
       if(x.code===OT_RINJI){ rinji.push(x); return; }   // 臨時は行程のデータが無い
       const xc = x.code||'{{ID}}';
@@ -10331,10 +10687,12 @@ function navPlan(date, dialOverride){
         /* 他のダイヤの代走。行程を読めていればそれで出す（スペシャル検索くんは今まで通り出さない） */
         const os = IS_MULTI ? null : navOtherGet(xc);
         if(!os){ other=true; if(!IS_MULTI) navOtherLoad(xc); return; }
-        pieces.push({dial:parseInt(x.dial,10), part:x.part||'all', v:x.v||'', ai:ai, code:xc, src:os});
+        pieces.push({dial:parseInt(x.dial,10), part:x.part||'all', v:x.v||'', ai:ai, code:xc, src:os,
+                     pick:(x.pick && x.pick.d) || null, pslot:(x.pick && x.pick.o) ? {o:x.pick.o, w:x.pick.w} : null, pw:otPickWord(x)});
         return;
       }
-      pieces.push({dial:parseInt(x.dial,10), part:x.part||'all', v:x.v||'', ai:ai, code:'{{ID}}'});
+      pieces.push({dial:parseInt(x.dial,10), part:x.part||'all', v:x.v||'', ai:ai, code:'{{ID}}',
+                   pick:(x.pick && x.pick.d) || null, pslot:(x.pick && x.pick.o) ? {o:x.pick.o, w:x.pick.w} : null, pw:otPickWord(x)});
     });
   }else{
     pieces.push({dial:v, part:'all', code:'{{ID}}'});
@@ -10381,7 +10739,7 @@ function navPlan(date, dialOverride){
     let list = use.list;
     /* 出勤・退勤（中間解放があれば2つずつ）。1本だけまるごと乗る日に使う */
     /* 臨時や他のダイヤも走る日は、この1本の出勤・退勤がその日の出勤・退勤ではないので出さない */
-    if(pieces.length===1 && pc.part==='all' && use.in && !rinji.length && !other) io={in:use.in, out:use.out};
+    if(pieces.length===1 && pc.part==='all' && use.in && !rinji.length && !other && !pc.pslot) io={in:use.in, out:use.out};
     /* 奈良学園の C〜E のように、行程がまだ入っていない形 */
     if(use.nodata){ nodata = use.label || '?'; missing.push(pc); }
     /* 前半だけ・後半だけ乗る日は、出退勤表の解放の時刻で分ける */
@@ -10392,6 +10750,20 @@ function navPlan(date, dialOverride){
         const s=navMin(seg.s), e=navMin(seg.e);
         list = list.filter(function(x){ return x.k!=='休' && navMin(x.d)>=s && navMin(x.a)<=e; });
       }
+    }
+    /* 乗る便を選んだ分（2026-12-16）。選んだ便だけ残す。
+       回送は次に乗る便の前のものだけ（最後の回送は、その前の便を乗るなら）。「休」は前後の便を両方乗るときだけ */
+    if(pc.pick && pc.pick.length){
+      const L0=list, pk=pc.pick;
+      const has=function(x){ return !!x && pk.indexOf(x.d)>=0; };
+      const nextT=function(i){ for(let k=i+1;k<L0.length;k++){ if(!L0[k].k) return L0[k]; } return null; };
+      const prevT=function(i){ for(let k=i-1;k>=0;k--){ if(!L0[k].k) return L0[k]; } return null; };
+      list = L0.filter(function(x,i){
+        if(!x.k) return has(x);
+        if(x.k==='休') return has(prevT(i)) && has(nextT(i));
+        const nt=nextT(i);
+        return nt ? has(nt) : has(prevT(i));
+      });
     }
     let last=0;
     list.forEach(function(x){
@@ -10423,7 +10795,7 @@ function navPlan(date, dialOverride){
   const starts = [];
   if(pieces.length > 1 && realTrips.length){
     const segEnd = function(pc){
-      const sl = otSlotOf(pc.code, pc.dial, date, pc.v);
+      const sl = pc.pslot || otSlotOf(pc.code, pc.dial, date, pc.v);
       const sg = sl ? rcSegs(sl, pc.part) : [];
       return sg.length ? sg[sg.length-1].e : null;
     };
@@ -10474,13 +10846,18 @@ function navPlan(date, dialOverride){
               }
               /* 他のダイヤの分は「予備18番」のようにダイヤの名前を付ける */
               const dn = (p.code!=='{{ID}}') ? ((OTHER_DIAS.find(function(d){ return d.code===p.code; })||{name:''}).name) : '';
-              return {k:k, t:dn+p.dial+'番'+(p.v||'')+(p.part==='first'?'前半':p.part==='second'?'後半':'')};
+              return {k:k, t:dn+p.dial+'番'+(p.v||'')+(p.part==='first'?'前半':p.part==='second'?'後半':'')+(p.pw?'（'+p.pw+'）':'')};
             }).concat(rinji.map(function(x){
               const t=otRinjiParse(x.dial);
               return {k:(t ? t.s : 1e9), t:'臨時'};
             })).sort(function(a,b){ return a.k-b.k; })
             .map(function(z){ return z.t; }).join('＋') || (v+'番'),
-          byRec:!!(rec && ((rec.adds && rec.adds.length) || otIsKyu(rec))), rec:rec, rinji:rinji};
+          byRec:!!(rec && ((rec.adds && rec.adds.length) || otIsKyu(rec))), rec:rec, rinji:rinji,
+          /* 乗る分ごとの呼び名（pk の順）。一覧で別のダイヤに替わる所に出す（2026-12-16） */
+          pkNames:pieces.map(function(p){
+            const dn = (p.code!=='{{ID}}') ? ((OTHER_DIAS.find(function(d){ return d.code===p.code; })||{name:''}).name) : '';
+            return dn+p.dial+'番'+(p.v||'')+(p.part==='first'?'前半':p.part==='second'?'後半':'');
+          })};
 }
 /* 記録のある日の出勤・退勤を、乗る分ごとに並べる（例: 51番前半 出勤6:10 退勤10:30 ／ 28番 出勤13:00 退勤21:00）。
    ほかのダイヤ（code が違う）で走る分も、出退勤表があれば出す */
@@ -10493,14 +10870,15 @@ function navIoByRec(rec, date){
   }
   (rec.adds||[]).forEach(function(x){
     if(x.dial===''||x.dial==null) return;
-    list.push({dial:(x.code===OT_RINJI ? x.dial : parseInt(x.dial,10)), part:x.part||'all', code:x.code||'{{ID}}', v:x.v||''});
+    list.push({dial:(x.code===OT_RINJI ? x.dial : parseInt(x.dial,10)), part:x.part||'all', code:x.code||'{{ID}}', v:x.v||'',
+               pslot:(x.pick && x.pick.o) ? {o:x.pick.o} : null, pw:otPickWord(x)});
   });
   const rows=[];
   list.forEach(function(p){
-    const sl=otSlotOf(p.code, p.dial, date, p.v);
+    const sl=p.pslot || otSlotOf(p.code, p.dial, date, p.v);
     if(!sl) return;
     const segs=rcSegs(sl, p.part);
-    const nm=otDN(p)+(p.part==='first'?'前半':p.part==='second'?'後半':'')+(p.code!=='{{ID}}'&&p.code!==OT_RINJI?'（他のダイヤ）':'');
+    const nm=otDN(p)+(p.part==='first'?'前半':p.part==='second'?'後半':'')+(p.pw?'（'+p.pw+'）':'')+(p.code!=='{{ID}}'&&p.code!==OT_RINJI?'（他のダイヤ）':'');
     segs.forEach(function(g,i){
       rows.push({t:rcMin(g.s), h:nm+(segs.length>1?(i===0?' 前半':' 後半'):'')+'<br>出勤 <b>'+g.s+'</b>　退勤 <b>'+g.e+'</b>'});
     });
@@ -10864,7 +11242,7 @@ function renderNav(){
   if(pl.other) h+='<div class="nav-then">※ 他のダイヤで走る分は、行程のデータが無いので出していません</div>';
   /* 代走の14番C など、形の行程がまだ入っていない分（2026-11-04） */
   (pl.missing||[]).forEach(function(pc){
-    const sl=otSlotOf(pc.code||'{{ID}}', pc.dial, now, pc.v);
+    const sl=otAddSlot(pc, now);
     const seg=sl ? rcSegs(sl, pc.part).map(function(g){ return g.s+'〜'+g.e; }).join('・') : '';
     h+='<div class="nav-then">※ '+pc.dial+'番'+(pc.v||'')+(seg?' '+seg:'')+' は、行程がまだ入っていないので一覧に出していません</div>';
   });
@@ -10894,8 +11272,14 @@ function renderNav(){
         +(x.v && !x.k ? '<br><span class="vt'+(vcol?' vc-'+vcol:(vmul?' w':''))+'">'+navViaMark(x)+navViaName(x.v)+'</span>' : '')+'</span>'
       +'</div>';
   };
+  let lastPk=null;
   for(let i=0;i<rows.length;i++){
     const x=rows[i];
+    /* 別のダイヤに替わる所に「ここから ◯番」（2026-12-16 乗務員さんより。途中から乗る日など） */
+    if(pl.pkNames && pl.pkNames.length>1 && x.pk!=null){
+      if(lastPk!==null && x.pk!==lastPk) L+='<div class="nav-sw">🔄 ここから '+escapeHtml(pl.pkNames[x.pk]||'')+'</div>';
+      lastPk=x.pk;
+    }
     /* 手入れ・営業所での業務は、回送（灰色の斜め字）ではなく橙の行にする */
     L+=(x.te || (x.g && x.f==='営' && x.t==='営')) ? rowHtml(x).replace(' ks','').replace('class="nav-row','class="nav-row wk') : rowHtml(x);
     if(x.k==='回送') continue;
@@ -11035,7 +11419,9 @@ function otFillSaved(iso){
     otKind = rec.dayKind || (otIsKyu(rec) ? 'kyu' : 'work');
     otRestSel = otIsRest(rec);
     if(otRestSel) otKind='kyu';     // 画面では「公休（指定公休）」＋「乗らない」
-    otAdds=(rec.adds&&rec.adds.length)?rec.adds.map(x=>Object.assign({dial:String(x.dial),part:x.part,code:x.code||'{{ID}}'}, x.v?{v:x.v}:{})):[{dial:'',part:'all',code:'{{ID}}'}];
+    otAdds=(rec.adds&&rec.adds.length)?rec.adds.map(x=>Object.assign({dial:String(x.dial),part:x.part,code:x.code||'{{ID}}'}, x.v?{v:x.v}:{},
+                     (x.pick && x.pick.d) ? {pick:Object.assign({}, x.pick, {d:x.pick.d.slice()}), pickOn:true} : {})):[{dial:'',part:'all',code:'{{ID}}'}];
+    otBasePick = (rec.basePick && rec.basePick.d) ? rec.basePick.d.slice() : null;
     document.getElementById('otNote').value=rec.note||'';
     otSetBase(otBaseSel);
     otRenderAdds();
