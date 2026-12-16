@@ -802,12 +802,91 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .gh-t { font-size: calc(12.5px * var(--fs, 1)); font-weight: 800; color: var(--text); line-height: 1.5; }
 .gh-d { font-size: calc(11.5px * var(--fs, 1)); color: var(--dim); line-height: 1.65; margin-top: 2px; }
 .gh-d b { color: var(--text); }
+.guide-step .gh-img { margin-top: 8px; border-radius: 8px; }
 .gh-s { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; border: 1.5px solid;
   font-size: calc(11px * var(--fs, 1)); font-weight: 900; line-height: 1.5; vertical-align: 1px; }
 .gh-s.kyu { color: #4a9cff; }
 .gh-s.sub { color: #b48ae8; }
 .gh-s.rest { color: #2fae5f; }
 .gh-s.leave { color: #ff5c72; }
+/* ==== 使い方の本（2026-12-16 乗務員さんより「本のようにページをめくって読めたら」） ====
+   紙はクリーム色で、昼・夜どちらでも同じ。ページは1枚ずつ出し、めくる時だけ少し回して入れる */
+/* 横の動きはアプリでめくりに使う（ブラウザの「戻る」や横スクロールにしない）。縦のスクロールはそのまま */
+.bk { perspective: 1400px; touch-action: pan-y; overscroll-behavior-x: none; }
+#guideModal { overscroll-behavior-x: none; }
+.bk-page { display: none; position: relative; background: #fbf6ea; color: #2b2620;
+  border-radius: 4px 12px 12px 4px; padding: 16px 14px 12px 20px; border-left: 3px solid #c9b48a;
+  box-shadow: inset 12px 0 14px -12px rgba(80,50,10,.45), 0 8px 22px rgba(0,0,0,.35); }
+.bk-page.on { display: block; transform-origin: left center; }
+.bk-page.on.from-r { animation: bkInR .32s ease-out; }
+.bk-page.on.from-l { animation: bkInL .32s ease-out; }
+@keyframes bkInR { from { opacity: 0; transform: rotateY(-28deg) translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes bkInL { from { opacity: 0; transform: rotateY(18deg) translateX(-24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bk-page.on { animation: none !important; } }
+.bk-ch { font-size: calc(11px * var(--fs, 1)); color: #9a7b45; font-weight: 800; letter-spacing: .1em; }
+.bk-h { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; padding-bottom: 8px; border-bottom: 2px solid #e3d4b2;
+  font-family: var(--mincho); font-weight: 900; font-size: calc(19px * var(--fs, 1)); color: #1e2a4a; line-height: 1.35; }
+.bk-h span { font-size: 1.15em; }
+.bk-lead { font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: #2b2620; line-height: 1.6; margin: 0 0 10px; }
+.bk-steps { list-style: none; counter-reset: bks; margin: 0 0 10px; padding: 0; }
+.bk-steps > li { counter-increment: bks; position: relative; padding: 7px 0 7px 34px; font-size: calc(13.5px * var(--fs, 1));
+  line-height: 1.6; border-bottom: 1px dashed #e6dbc4; }
+.bk-steps > li::before { content: counter(bks); position: absolute; left: 0; top: 7px; width: 24px; height: 24px; border-radius: 50%;
+  background: #d9822b; color: #fff; font-weight: 900; font-size: calc(13px * var(--fs, 1)); display: flex; align-items: center; justify-content: center; }
+.bk-steps b, .bk-list b, .bk-lead b { color: #a8461a; }
+.bk-list { margin: 0 0 10px; padding-left: 20px; }
+.bk-list li { font-size: calc(13.5px * var(--fs, 1)); line-height: 1.65; margin-bottom: 4px; }
+.bk-img { display: block; width: 100%; max-height: 52vh; object-fit: contain; margin: 8px auto 10px;
+  border-radius: 8px; border: 1px solid #d8cba9; background: #fff; }
+.bk-2img { display: flex; gap: 8px; }
+.bk-2img .bk-img { width: 50%; max-height: 46vh; }
+.bk-pt { background: #fff3c4; border-left: 4px solid #e0b21a; border-radius: 4px 8px 8px 4px; padding: 8px 10px; margin: 8px 0;
+  font-size: calc(12.5px * var(--fs, 1)); line-height: 1.65; color: #4a3b10; }
+.bk-warn { background: #fde5e5; border-left: 4px solid #d0485a; border-radius: 4px 8px 8px 4px; padding: 8px 10px; margin: 8px 0;
+  font-size: calc(12.5px * var(--fs, 1)); line-height: 1.65; color: #6a1f28; }
+.bk-pg { text-align: center; font-family: var(--mincho); color: #a89268; font-size: calc(12px * var(--fs, 1)); margin-top: 12px; }
+.bk-mini { font-size: calc(12px * var(--fs, 1)); font-weight: 900; color: #6b5a3a; margin: 8px 0 6px; }
+.bk-stamps { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center;
+  font-size: calc(12.5px * var(--fs, 1)); line-height: 1.5; }
+.bk-sp { display: inline-block; padding: 1px 7px; border: 2px solid; border-radius: 5px; font-weight: 900; font-size: calc(12px * var(--fs, 1));
+  text-align: center; white-space: nowrap; font-family: var(--mincho); background: #fff; }
+.bk-sp.kyu { color: #2459a6; }
+.bk-sp.sub { color: #6b3fa0; }
+.bk-sp.rest { color: #1f7a3f; }
+.bk-sp.leave { color: #b3304a; }
+.bk-cases { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.bk-case { background: #fff; border: 1px solid #e3d4b2; border-radius: 8px; padding: 8px 10px; }
+.bk-case .bk-sp { margin-left: 6px; vertical-align: 1px; }
+.bk-ct { font-weight: 900; font-size: calc(13.5px * var(--fs, 1)); color: #1e2a4a; line-height: 1.5; }
+.bk-cd { font-size: calc(12.5px * var(--fs, 1)); color: #3a3328; line-height: 1.6; margin-top: 2px; }
+.bk-cd b { color: #a8461a; }
+.bk-cd small { color: #7a6a4f; font-size: calc(11.5px * var(--fs, 1)); }
+/* 表紙・目次 */
+.bk-cover .guide-banner { margin-bottom: 14px; }
+.bk-title { text-align: center; font-family: var(--mincho); color: #1e2a4a; font-size: calc(15px * var(--fs, 1)); line-height: 1.5; margin: 6px 0 4px; }
+.bk-title b { display: block; font-size: calc(28px * var(--fs, 1)); font-weight: 900; letter-spacing: .12em; color: #a8461a; }
+.bk-sub { text-align: center; font-size: calc(12px * var(--fs, 1)); color: #7a6a4f; line-height: 1.6; margin-bottom: 12px; }
+.bk-quick { background: #fff; border: 1.5px solid #e0b21a; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.bk-quick > b { color: #a8461a; font-size: calc(13.5px * var(--fs, 1)); }
+.bk-quick ol { margin: 6px 0 0; padding-left: 20px; }
+.bk-quick li { font-size: calc(13px * var(--fs, 1)); font-weight: 700; line-height: 1.8; }
+.bk-quick li b { color: #a8461a; }
+.bk-toc-ch { font-family: var(--mincho); font-weight: 900; color: #9a7b45; font-size: calc(13px * var(--fs, 1)); margin: 14px 0 2px;
+  letter-spacing: .1em; border-bottom: 1px solid #e3d4b2; padding-bottom: 3px; }
+.bk-toc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; background: transparent; border: none;
+  border-bottom: 1px dotted #d8cba9; cursor: pointer; text-align: left; font-family: inherit; color: #2b2620; }
+.bk-toc-ic { width: 1.6em; text-align: center; font-size: calc(16px * var(--fs, 1)); }
+.bk-toc-t { flex: 1; font-weight: 800; font-size: calc(14px * var(--fs, 1)); }
+.bk-toc-p { font-family: var(--mincho); color: #a89268; font-size: calc(13px * var(--fs, 1)); }
+.bk-toc-p::before { content: 'p.'; font-size: .8em; }
+/* めくるボタン。画面の下に付いてくる */
+.bk-nav { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: 12px -18px -18px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg-card); border-top: 1px solid var(--border);
+  border-radius: 0 0 14px 14px; }
+.bk-nav button { flex: 1; padding: 10px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card2);
+  color: var(--text); font-weight: 900; font-size: calc(13px * var(--fs, 1)); cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+.bk-nav button:disabled { opacity: .35; }
+.bk-nav #bkNo { flex: none; min-width: 4.4em; text-align: center; font-weight: 900; color: var(--dim); font-size: calc(12px * var(--fs, 1)); }
 .other-app-sec { font-size: calc(11px * var(--fs, 1)); color: var(--dim); text-align: center; margin: 26px 0 10px; }
 .other-app {
   display: flex; align-items: center; gap: 12px; text-decoration: none;
@@ -2745,216 +2824,272 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
       <button class="guide-tab" id="tabLog" onclick="switchGuide('log')">更新履歴</button>
     </div>
 
-    <!-- ===== 使い方 ===== -->
-    <!-- 2026-11-10 今のアプリ（v4.19）に合わせて全体を書き直した。
-         ・見出しの番号はCSSで自動で振る（.guide-step h3::before）。順番を入れ替えても番号を直さなくてよい
-         ・only-single＝ふつうの検索くんだけ／only-multi＝スペシャル検索くんだけに出す -->
+    <!-- ===== 使い方（本の形） =====
+         2026-12-16 乗務員さんより「使い方が縦長になった。1つずつ読みやすく、本のようにページをめくって読めたら」。
+         ・1ページ＝1つの使い方。目次（表紙）から開ける。左右にスワイプ、または下の ◀ ▶ でめくる
+         ・ページの名前・絵文字・章は data-t / data-ic / data-ch に書く。目次とページ番号は JS（bkInit）が作る
+         ・ページごとに出し分ける時は data-only="single"（ふつうの検索くんだけ）／"multi"（スペシャルだけ）。
+           ページの中の一部は今まで通り only-single／only-multi のクラス。出さないページは番号も飛ばない
+         ・絵はアプリごとの images/guide-◯.jpg（無ければ隠れる） -->
     <div class="guide-pane on" id="paneUse">
+      <div class="bk" id="bk">
 
-      <button class="guide-banner" onclick="switchGuide('inst')">
-        📱 まだホーム画面に入れてない人は → 「入れ方」を見る
-        <span>アイコンを押すだけで一発で開けるようになります</span>
-      </button>
+        <!-- 表紙・目次 -->
+        <section class="bk-page bk-cover on" data-t="目次" data-ic="📑">
+          <button class="guide-banner" onclick="switchGuide('inst')">
+            📱 まだホーム画面に入れてない人は → 「入れ方」を見る
+            <span>アイコンを押すだけで一発で開けるようになります</span>
+          </button>
+          <div class="bk-title">出退勤検索くん<br><b>使い方の本</b></div>
+          <div class="bk-sub">読みたいところを押してください。<br>左右にスワイプしても、ページをめくれます。</div>
+          <div class="bk-quick">
+            <b>⚡ まずはこの3つだけ</b>
+            <ol>
+              <li>自分の<b>ダイヤ番号</b>を入れる</li>
+              <li>すぐ下に<b>今日の出退勤</b>が出る</li>
+              <li>先の予定は<b>「10日後」「カレンダー」</b></li>
+            </ol>
+          </div>
+          <div id="bkToc"></div>
+        </section>
 
-      <div class="guide-quick">
-        <h4>⚡ まずはこの3つだけ</h4>
-        <ol>
-          <li>自分の<b>ダイヤ番号</b>を入れる</li>
-          <li>すぐ下に<b>今日の出退勤</b>が出る</li>
-          <li>先の予定は<b>「10日後」「カレンダー」</b>を押す</li>
-        </ol>
-        <div class="qq only-single">
-          これだけで使えます。番号は保存されるので、次の日からは<b>開くだけ</b>でOKです。<br>
-          「もっと便利に」から下は、使いたい人だけ読めば大丈夫です。
-        </div>
-        <div class="qq only-multi">
-          スペシャル検索くんは、先に<b>「ダイヤを選ぶ」</b>で調べたいダイヤを選んでから番号を入れます。<br>
-          同僚のダイヤをさっと調べるためのものなので、番号やメモは保存されません。
-        </div>
+        <!-- ==== きほん ==== -->
+        <section class="bk-page" data-only="multi" data-t="ダイヤを選ぶ" data-ic="🗂" data-ch="きほん">
+          <div class="bk-lead">スペシャル検索くんは、先に調べたいダイヤを選びます。</div>
+          <ol class="bk-steps">
+            <li>一番上の<b>「ダイヤを選ぶ」</b>を押す</li>
+            <li>学園前Ａ・生駒・北大和Ｂ・北大和Ｃ・予備 から選ぶ</li>
+            <li>番号を入れると、そのダイヤの勤務が出る</li>
+          </ol>
+          <div class="bk-pt">💡 <b>「📋 今日の全ダイヤ早見表」</b>で、今日の全ダイヤの出退勤を一覧で見られます。</div>
+          <div class="bk-pt">💡 同僚のダイヤをさっと調べる用なので、番号やメモは保存されません。</div>
+        </section>
+
+        <section class="bk-page" data-t="ダイヤ番号を入れる" data-ic="🔢" data-ch="きほん">
+          <div class="bk-lead">番号を入れるだけで、今日の出退勤が大きく出ます。</div>
+          <ol class="bk-steps">
+            <li>一番上の枠に<b>今日のダイヤ番号</b>を入れる</li>
+            <li>すぐ下に<b>出勤・退勤</b>が出る（右の小さな札は労働時間）</li>
+            <li class="only-single"><b>次の日からは開くだけ。</b>番号は自動で1つ進みます</li>
+          </ol>
+          <img class="bk-img" src="images/guide-1.jpg" alt="ダイヤ番号を入れる画面" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-pt">💡 「出勤まで あと◯時間◯分」は、1時間前で<b>青</b>、30分前で<b>黄</b>、10分前で<b>赤</b>になります。</div>
+          <div class="bk-pt only-single">💡 番号がズレた時は「保存を消す」で入れ直し。退勤が24時を過ぎる日は、退勤するまで次の番号に切り替わりません。</div>
+        </section>
+
+        <section class="bk-page" data-t="クイック検索" data-ic="⚡" data-ch="きほん">
+          <div class="bk-lead">ボタン1つで、先の勤務が出ます。</div>
+          <ul class="bk-list">
+            <li><b>「明日」</b>…明日1日だけ</li>
+            <li><b>「10日後」</b>…今日から10日分</li>
+            <li><b>「カレンダー」</b>…1ヶ月分のカレンダー</li>
+          </ul>
+          <img class="bk-img" src="images/guide-2.jpg" alt="クイック検索" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-pt">💡 次の日からは、番号が1日ずつ進んだ状態で出ます。</div>
+        </section>
+
+        <section class="bk-page" data-t="結果の見方" data-ic="👀" data-ch="きほん">
+          <div class="bk-lead">日ごとに、番号と出退勤が並びます。</div>
+          <ul class="bk-list">
+            <li>大きい字が<b>出勤〜退勤</b>、右の札が<b>労働時間</b></li>
+            <li>中間ダイヤは<b>前半・後半の2行</b></li>
+            <li>休みの日は<b>「公休」</b></li>
+          </ul>
+          <img class="bk-img" src="images/guide-3.jpg" alt="検索結果" loading="lazy" onerror="this.style.display='none'">
+          <div class="only-single">
+            <div class="bk-mini">日付の横の印鑑</div>
+            <div class="bk-stamps">
+              <span class="bk-sp sub">代走</span><span>自分のダイヤを乗ったうえで、別のダイヤが付いた</span>
+              <span class="bk-sp sub">振替</span><span>自分のダイヤの代わりに、別のダイヤを走った</span>
+              <span class="bk-sp kyu">公出</span><span>公休の日に出た</span>
+              <span class="bk-sp kyu">指定公出</span><span>指定公休の日に出た</span>
+              <span class="bk-sp rest">指定公休</span><span>指定公休の日に休んだ</span>
+              <span class="bk-sp leave">年休</span><span>年休を取った</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="bk-page" data-t="ダイヤ内容" data-ic="🚌" data-ch="きほん">
+          <div class="bk-lead">その日に乗る便が、発車の順に全部わかります。</div>
+          <ol class="bk-steps">
+            <li>番号の横の<b>銀色の「ダイヤ内容」</b>を押す</li>
+            <li>出勤・退勤、最初の便、<b>便の一覧</b>（発車・到着・行き先・系統）が出る</li>
+            <li>今日なら<b>「出勤まであと何分」</b>も出る</li>
+          </ol>
+          <img class="bk-img" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-pt">💡 色の付いた便は、経由に注意する便です（急行など）。明日以降の日も、各日のボタンから前もって見られます。</div>
+          <div class="bk-pt only-single">💡 代走や公出を入れた日は、実際に乗る便に替わります。別のダイヤに替わる所には<b>「🔄 ここから ◯番」</b>と出ます。</div>
+          <div class="bk-warn">⚠ 勤務系統表をもとにした目安です。乗務の前に確かめる用にお使いください。</div>
+        </section>
+
+        <section class="bk-page" data-t="カレンダーとリスト" data-ic="📅" data-ch="きほん">
+          <div class="bk-lead">1ヶ月分がひと目でわかります。</div>
+          <ol class="bk-steps">
+            <li>クイック検索の<b>「カレンダー」</b>を押す</li>
+            <li><b>‹ ›</b> で前後の月へ。月の表示を押すと今月に戻る</li>
+            <li>マスを押すと、その日が大きく出る</li>
+            <li>上の<b>「📋 リスト」</b>で1日ずつの一覧、<b>「📅 月カレンダー」</b>で元に戻る</li>
+          </ol>
+          <div class="bk-2img">
+            <img class="bk-img" src="images/guide-rescal.jpg" alt="月カレンダー" loading="lazy" onerror="this.style.display='none'">
+            <img class="bk-img" src="images/guide-reslist.jpg" alt="リスト" loading="lazy" onerror="this.style.display='none'">
+          </div>
+          <div class="bk-pt">💡 色：土曜は青、日曜・祝日は赤、公休は緑。<span class="only-single">年休は赤の札です。</span></div>
+          <div class="bk-pt only-single">💡 過ぎた日のマスを押せば、付け忘れた時間外もその場で入れられます。</div>
+        </section>
+
+        <!-- ==== 時間外・年休 ==== -->
+        <section class="bk-page" data-only="single" data-t="時間外を入れる" data-ic="⏱" data-ch="時間外・年休">
+          <div class="bk-lead">代走・公出の日に入れると、時間外がすぐ出ます。</div>
+          <ol class="bk-steps">
+            <li>各日の<b>「⏱ 時間外」</b>を押す</li>
+            <li><b>この日は？</b> 勤務の日／公休（指定公休）／年休</li>
+            <li><b>本来のダイヤ</b> まるごと／前半だけ／後半だけ／乗らない</li>
+            <li><b>付いたダイヤ</b>の番号を入れて<b>「保存する」</b></li>
+          </ol>
+          <div class="bk-pt">💡 時間外の数字は<b>手で直せます</b>。直した数字は、あとから上書きされません。</div>
+          <div class="bk-pt">💡 計算は「労働時間」と「拘束×0.8」の多いほう。乗り継ぐ日は、点検の10分を自動で引きます。</div>
+          <div class="bk-pt">💡 時間外90時間・拘束275時間に近づくと、入れる前に警告が出ます。</div>
+          <div class="bk-warn">⚠ おおよその計算です。多少のズレはご了承ください。</div>
+        </section>
+
+        <section class="bk-page" data-only="single" data-t="こんな日は、こう入れる" data-ic="🗂" data-ch="時間外・年休">
+          <div class="bk-lead">「⏱ 時間外」で、上から順に選ぶだけ。</div>
+          <div class="bk-cases">
+            <div class="bk-case"><div class="bk-ct">公休の日に出た<span class="bk-sp kyu">公出</span></div>
+              <div class="bk-cd">「公休」 → 乗った番号</div></div>
+            <div class="bk-case"><div class="bk-ct">指定公休に出た<span class="bk-sp kyu">指定公出</span></div>
+              <div class="bk-cd">「指定公休」 → 「出勤した」 → 乗った番号<br><small>自分の番号が先に入っています</small></div></div>
+            <div class="bk-case"><div class="bk-ct">指定公休に休んだ<span class="bk-sp rest">指定公休</span></div>
+              <div class="bk-cd">「指定公休」 → 「乗らない（休み）」</div></div>
+            <div class="bk-case"><div class="bk-ct">自分のダイヤのあとに付いた<span class="bk-sp sub">代走</span></div>
+              <div class="bk-cd">「勤務の日」 → 本来は「まるごと」 → 付いた番号<br><small>中間の片方だけなら「前半だけ」「後半だけ」</small></div></div>
+            <div class="bk-case"><div class="bk-ct">自分のダイヤの代わりに走った<span class="bk-sp sub">振替</span></div>
+              <div class="bk-cd">「勤務の日」 → 本来は「乗らない」 → 走った番号</div></div>
+            <div class="bk-case"><div class="bk-ct">年休を取った<span class="bk-sp leave">年休</span></div>
+              <div class="bk-cd">「年休」を選ぶだけ</div></div>
+          </div>
+        </section>
+
+        <section class="bk-page" data-only="single" data-t="途中から・途中まで乗った日" data-ic="✂️" data-ch="時間外・年休">
+          <div class="bk-lead">ダイヤの一部だけ乗った日は「便を選ぶ」。</div>
+          <div class="bk-cases">
+            <div class="bk-case"><div class="bk-ct">別のダイヤの途中から乗った</div>
+              <div class="bk-cd">付いた番号 → <b>「便を選ぶ」</b> → 乗り始めた便の<b>「ここから↓」</b><br><small>時間外は、前の退勤から続けて数えます</small></div></div>
+            <div class="bk-case"><div class="bk-ct">別のダイヤの最初から途中まで乗った</div>
+              <div class="bk-cd">付いた番号 → <b>「便を選ぶ」</b> → 最後に乗った便の<b>「ここまで↑」</b></div></div>
+          </div>
+          <img class="bk-img" src="images/guide-pick.jpg" alt="便を選ぶ画面" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-cases">
+            <div class="bk-case"><div class="bk-ct">自分のダイヤの便が急に無くなった</div>
+              <div class="bk-cd">本来のダイヤの下の<b>「🚌 乗らなかった便がある」</b> → その便の✓を外す<br><small>ダイヤ内容から消えます。時間外は変わりません</small></div></div>
+            <div class="bk-case"><div class="bk-ct">番号の無い仕事（臨時・シャトル・1便だけ）</div>
+              <div class="bk-cd">付いたダイヤで<b>「臨時＆シャトル等」</b> → 始まりと終わりの時刻</div></div>
+          </div>
+        </section>
+
+        <section class="bk-page" data-only="single" data-t="年休" data-ic="🌴" data-ch="時間外・年休">
+          <div class="bk-lead">年休の日と、残りの日数がわかります。</div>
+          <ol class="bk-steps">
+            <li>その日の<b>「⏱ 時間外」</b> → この日は？<b>「年休」</b> → 保存</li>
+            <li>その日は、勤務の代わりに<b>次の出勤日と時間</b>が出る</li>
+            <li>残りは、マイページ「ふりかえり」の<b>「年休」のマス</b>を押す</li>
+          </ol>
+          <div class="bk-pt">💡 確認書が来たら<b>「✏️ 確認書の残り時間で直す」</b>で、前年・本年の残りを入れてください。</div>
+          <div class="bk-pt">💡 前年分から先に引きます（1日＝7:39、端数が3:50以上で1日）。毎年9/16に繰り越し、前年分は9/15で消えます。</div>
+        </section>
+
+        <section class="bk-page" data-only="single" data-t="ふりかえり" data-ic="📊" data-ch="時間外・年休">
+          <div class="bk-lead">16日〜翌月15日の勤務を、まとめて見られます。</div>
+          <ul class="bk-list">
+            <li>労働時間の合計と、1日あたりの平均</li>
+            <li>時間外の合計と、<b>前の期間との差</b></li>
+            <li>出勤・休み・公出・年休の日数</li>
+            <li>早番と遅番のバランス、中間ダイヤ、24時をまたいだ日</li>
+          </ul>
+          <ol class="bk-steps">
+            <li><b>「▼ 締め日まで一覧表示」</b>で1日ずつ並ぶ</li>
+            <li>日付を押すと、その日の時間外を入れたり直したりできる</li>
+          </ol>
+          <div class="bk-pt">💡 ◀ ▶ で期間を移せます（次の締め期間まで進めるので、先に受けた代走も入れられます）。真ん中の日付を押すと<b>全期間のまとめ</b>。</div>
+        </section>
+
+        <!-- ==== もっと便利に ==== -->
+        <section class="bk-page" data-only="single" data-t="メモ" data-ic="📝" data-ch="もっと便利に">
+          <div class="bk-lead">各日の「📝 メモを追加」から、2種類のメモが書けます。</div>
+          <ul class="bk-list">
+            <li><b>日付のメモ</b>…その日だけに出る（例：年休申請済み）</li>
+            <li><b>ダイヤ番号のメモ</b>…その番号の日すべてに出る（例：最終便に注意）</li>
+            <li><b>📷 写真も貼れる</b>（ダイヤ表・連絡票など）。押すと大きく出ます</li>
+          </ul>
+          <img class="bk-img" src="images/guide-4.jpg" alt="メモ" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-warn">⚠ メモと写真はこの端末の中だけに保存されます。同僚には見えません。機種変更やデータ削除で消えます。</div>
+        </section>
+
+        <section class="bk-page" data-only="single" data-t="マイページ" data-ic="🏠" data-ch="もっと便利に">
+          <div class="bk-lead">下の「📝 マイページ」で開きます。</div>
+          <ul class="bk-list">
+            <li><b>ふりかえり</b>…1ヶ月のまとめ・時間外・年休</li>
+            <li><b>日付メモ・番号メモ</b>…書いたメモの一覧</li>
+            <li><b>カレンダー</b>…保存したカレンダー</li>
+          </ul>
+          <img class="bk-img" src="images/guide-mypage.jpg" alt="マイページ" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-pt">💡 メモのタブの上の「📝 メモを追加」で、検索しなくても書けます。過ぎた日のメモは🧹でまとめて消せます。</div>
+        </section>
+
+        <section class="bk-page" data-only="single" data-t="カレンダーを保存・一括登録" data-ic="💾" data-ch="もっと便利に">
+          <div class="bk-lead">勤務を、スマホのカレンダーにまとめて入れられます。</div>
+          <ol class="bk-steps">
+            <li>私のカレンダーの<b>「⭐ マイページに保存」</b>（今見ている月）</li>
+            <li><b>「📝 マイページ」→「カレンダー」</b>で開く</li>
+            <li><b>「📅 カレンダーアプリに一括保存」</b>を押す</li>
+            <li>ダウンロードされた<b>「勤務カレンダー.ics」</b>を開いて追加</li>
+          </ol>
+          <div class="bk-pt">💡 出勤1時間前のお知らせ付き。公休の日も番号入りで入ります。</div>
+          <div class="bk-pt">💡 追加したあとのファイルは消して大丈夫です。</div>
+        </section>
+
+        <section class="bk-page" data-t="昼・夜と文字の大きさ" data-ic="🌙" data-ch="もっと便利に">
+          <div class="bk-lead">見やすいように変えられます。次に開いた時もそのままです。</div>
+          <ol class="bk-steps">
+            <li>右上の<b>「🌙/☀️ Aa」</b>を押す</li>
+            <li><b>「🌙 夜」「☀️ 昼」</b>で画面の色を切り替え</li>
+            <li><b>「A−」「A＋」</b>で文字を小さく・大きく（70%〜130%）</li>
+          </ol>
+          <div class="bk-pt">💡 外の明るい所では「☀️ 昼」、夜の運転前は「🌙 夜」が見やすいです。</div>
+        </section>
+
+        <section class="bk-page" data-t="友だちに紹介" data-ic="📤" data-ch="もっと便利に">
+          <div class="bk-lead">このアプリを、同僚に送れます。</div>
+          <ol class="bk-steps">
+            <li>左上の<b>「📤」</b>を押す</li>
+            <li><b>LINE・QRコード・リンクのコピー</b>から選ぶ</li>
+          </ol>
+          <div class="bk-pt">💡 受け取った人は、リンクを開いてホーム画面に入れるだけ。入れ方は上の<b>「📱 入れ方」</b>にあります。</div>
+        </section>
+
+        <section class="bk-page" data-t="「コチラ」・お知らせ・通知" data-ic="📄" data-ch="もっと便利に">
+          <ul class="bk-list">
+            <li><b>下の「コチラ」</b>…元になった<b>出退勤表・勤務系統表</b>を、その場で開けます</li>
+            <li><b>📢 お知らせ</b>…「お知らせがあります」の帯を押すと読めます</li>
+            <li class="only-single"><b>🔔 通知</b>…ホーム画面に入れたアプリで「受け取る」を選ぶと届きます</li>
+            <li><b>画面を下に引っ張る</b>…いちばん上で下に引くと、最新の状態に更新します</li>
+          </ul>
+        </section>
+
+        <section class="bk-page" data-t="圏外でも使える" data-ic="📶" data-ch="もっと便利に">
+          <div class="bk-lead">一度開いておけば、圏外や機内モードでも起動できます。</div>
+          <div class="bk-pt">💡 「🔄 新しいバージョンがあります」と出たら押してください。最新のアプリに更新されます。</div>
+          <div class="bk-warn only-single">⚠ <b>ホーム画面のアプリは消さないでください。</b>消すと、保存した内容（時間外・年休・メモ・保存したカレンダーなど）も一緒に消えて、元に戻せません。</div>
+        </section>
+
       </div>
-
-      <div class="guide-sec">きほんの使い方</div>
-
-      <div class="guide-step only-multi">
-        <h3>ダイヤを選ぶ</h3>
-        <p>一番上の「ダイヤを選ぶ」で、<b>学園前Ａ・生駒・北大和Ｂ・北大和Ｃ・予備</b>から調べたいダイヤを押します。画面の色も、選んだダイヤの色に変わります。</p>
-        <div class="guide-note"><b>「📋 今日の全ダイヤ早見表」</b>を押すと、今日の全ダイヤの出退勤を一覧で見られます。</div>
-      </div>
-
-      <div class="guide-step">
-        <h3>ダイヤ番号を入れる</h3>
-        <p>一番上の枠に、今日の自分のダイヤ番号を入れるだけ。すぐ下に<b>今日の出退勤</b>が大きく出ます（右の小さな札は労働時間です）。</p>
-        <img src="images/guide-1.jpg" alt="ダイヤ番号を入力する画面" onerror="this.style.display='none'">
-        <div class="guide-note only-single">
-          <b>次の日からは入れ直さなくてOK。</b>開くだけで、自動で1つ進んだ番号が入っています。<br>
-          <b>退勤が24時を過ぎる日は、退勤するまで次の日の番号に切り替わりません。</b><br>
-          番号がズレた時は「保存を消す」を押して入れ直してください。<br>
-          ※ 保存されるのはこの端末の中だけです。同僚の番号と混ざることはありません。
-        </div>
-        <div class="guide-note">
-          その下に<b>「出勤まで あと◯時間◯分」</b>が出ます（出勤したあとは「退勤まで」）。<br>
-          出勤が近づくと色で知らせます。<b>1時間を切ると青、30分前で黄、10分前で赤</b>になり、点滅も少しずつ速くなります。
-        </div>
-      </div>
-
-      <div class="guide-step">
-        <h3>「明日」「10日後」「カレンダー」を押す</h3>
-        <p>押すだけで勤務が出ます。「明日」は明日1日だけ、<b>「10日後」は今日を入れて10日分</b>をまとめて表示します。<b>「カレンダー」は1回押すだけで、1ヶ月分のカレンダーが開きます。</b>次の日以降は、番号が1日ずつ進んだ状態で出ます。</p>
-        <img src="images/guide-2.jpg" alt="クイック検索" onerror="this.style.display='none'">
-      </div>
-
-      <div class="guide-step">
-        <h3>結果の見方</h3>
-        <p>日ごとに <b>ダイヤ番号・出退勤の時間</b> が並びます。出退勤の時間は大きく、労働時間は右の小さな札に出ます。中間ダイヤは<b>前半・後半</b>の2行です。休みの日は「公休」と出ます。</p>
-        <img src="images/guide-3.jpg" alt="検索結果の見方" onerror="this.style.display='none'">
-        <div class="guide-note only-single">
-          代走・公出を登録した日（下の「時間外を記録する」）は、<b>その日に実際に乗る時間</b>が出勤の早い順に並びます。付いたダイヤは代走＝橙、公出＝青の字です。<br>
-          日付の横には<b>「代走」「振替」「公出」「指定公出」「指定公休」「年休」の印鑑</b>が押されます。本来のダイヤをまるごと乗った上で付いたら「代走」、本来のダイヤを乗らずに（前半だけ・後半だけも）別のダイヤを走ったら「振替」です。
-        </div>
-      </div>
-
-      <div class="guide-step">
-        <h3>ダイヤ内容を見る</h3>
-        <p>番号の横にある<b>銀色の「ダイヤ内容」ボタン</b>を押すと、そのダイヤの行程が開きます。<b>出勤・退勤、最初の便、便の一覧（発車と到着の時刻・行き先・系統番号）</b>が分かります。</p>
-        <img src="images/guide-nav.jpg" alt="ダイヤ内容" onerror="this.style.display='none'">
-        <div class="guide-note">
-          ・<b>色の付いた便は経由に注意</b>する便です（急行など）。<br>
-          ・検索結果の各日にも同じボタンがあるので、<b>明日以降のダイヤも前もって確かめられます</b>。カレンダーのマスを押した詳細からも開けます。<br>
-          ・今日のダイヤを開くと、「出勤まであと何分」「最初の発車は何時にどこから」も出ます。<br>
-          <span class="only-single">・代走や公出を登録した日は、実際に乗るダイヤの内容に替わります。<br></span>
-          ※ 勤務系統表をもとにした目安です。回送の時刻は見積もりのものがあり、系統番号がまだ入っていない便もあります。<b>乗務の前に確かめる用</b>としてお使いください。
-        </div>
-      </div>
-
-      <div class="guide-sec">もっと便利に（読まなくてもOK）</div>
-
-      <div class="guide-step">
-        <h3>カレンダーで見る<span class="only-single">・保存・スマホに登録</span></h3>
-        <p>クイック検索の「カレンダー」を押すと、<b>1ヶ月分が一目で分かります</b>。上の段がダイヤ番号、下の段が出退勤の時間です。マスをタップすると大きく表示され、中間ダイヤの詳しい時間も読めます。土曜は青、日曜・祝日は赤、公休は緑で、見出しの飾りは季節で変わります。</p>
-        <div class="guide-note"><b>‹ › で何ヶ月でも前後に動かせます。</b>月の表示を押すと今月に戻ります。<span class="only-single"><b>過去の日をタップすれば、付け忘れた時間外もその場で足せます。</b></span></div>
-        <img src="images/guide-rescal.jpg" alt="私のカレンダー" onerror="this.style.display='none'">
-        <div class="guide-note">上の<b>「📋 リスト」</b>に切り替えると、<b>1日ずつ「🚌 76番 06:25〜16:52」のように並びます</b>。本社こうのう・カギ開けなどの備考も出ます。アプリを開き直すと月カレンダーに戻ります。</div>
-        <img src="images/guide-reslist.jpg" alt="私のカレンダーのリスト" onerror="this.style.display='none'">
-        <div class="guide-note only-single">
-          <b>「⭐ マイページに保存」</b>で<b>いま表示している月</b>を保存でき、あとで<b>「📝 マイページ」→「カレンダー」</b>からいつでも開けます（「2026年11月」のように月の名前で並びます）。<br>
-          保存したカレンダーの<b>「📅 カレンダーアプリに一括保存」</b>を押すと、勤務を<b>スマホのカレンダーにまとめて登録</b>できます（出勤1時間前のお知らせ付き。公休の日も番号入りで入ります）。<br>
-          ※ 押すとファイル（勤務カレンダー.ics）がダウンロードされるので、それを開いてカレンダーに追加してください。<b>追加した後のファイルは削除して大丈夫です</b>（ダウンロードフォルダに溜まっていくので、ときどき消してください）。
-        </div>
-      </div>
-
-      <div class="guide-step only-single">
-        <h3>メモを残す</h3>
-        <p>各日の「📝 メモを追加」から書けます。2種類あります。</p>
-        <img src="images/guide-4.jpg" alt="メモ機能" onerror="this.style.display='none'">
-        <div class="guide-note">
-          <b>日付のメモ</b>…その日だけに出ます（例：年休申請済み）<br>
-          <b>ダイヤ番号のメモ</b>…その番号の日すべてに出ます（例：さつき最終便に注意）<br><br>
-          <b>📷 メモには画像も貼れます。</b>「📷 画像を追加」から、写真を何枚でも貼れます（ダイヤ表の写真、連絡票、駐車位置のメモなど）。貼った画像はマイページやカレンダーからも見られ、<b>タップすると大きく表示</b>されます。画像は自動で小さくしてから保存されますが、貼りすぎると端末の容量を使うのでほどほどに。<br><br>
-          ⚠ メモと画像はこの端末の中だけに保存されます。同僚には見えません。機種変更やブラウザのデータ削除で消えるのでご注意ください。
-        </div>
-      </div>
-
-      <div class="guide-step only-single">
-        <h3>マイページ</h3>
-        <p>下の「📝 マイページ」を押すと開きます。<b>ふりかえり・日付メモ・番号メモ・カレンダー（保存したカレンダー）</b>がタブで分かれています。</p>
-        <img src="images/guide-mypage.jpg" alt="マイページ" onerror="this.style.display='none'">
-        <div class="guide-note">
-          メモのタブでは、<b>上にある「📝 メモを追加」から、検索しなくてもその場で書けます。</b>書いたメモは編集・削除もできます。過ぎた日には印が付き、<b>🧹 過ぎた日のメモをまとめて削除</b>で一度に片付けられます。
-        </div>
-      </div>
-
-      <div class="guide-step only-single">
-        <h3>時間外を記録する</h3>
-        <p><b>検索結果や私のカレンダーの各日にある「⏱ 時間外」</b>から入れられます。マイページの「ふりかえり」の「締め日まで一覧表示」で日付をタップしても入れられます。</p>
-        <p>入れるのは3つだけです。</p>
-        <ul>
-          <li><b>この日は？</b>　勤務の日／公休／年休（本来のダイヤに勤務がある日は「公休」が<b>「指定公休」</b>になり、<b>出勤した（指定公出）／乗らない（休み）</b>を選べます）</li>
-          <li><b>本来のダイヤをどう乗ったか</b>　まるごと乗る／前半だけ／後半だけ／乗らない（急に無くなった便は「🚌 乗らなかった便がある」で✓を外せます）</li>
-          <li><b>付いたダイヤ番号</b>　何本でも足せます。途中から・途中まで乗った時は<b>「便を選ぶ」</b>で、乗り始めの便の「ここから↓」、最後の便の「ここまで↑」を押してください</li>
-        </ul>
-        <p>入れた瞬間に時間外が出ます。<b>数字は手で直せます。</b>渋滞や居残りで増えたときは書き換えてください。一度直すと、あとから上書きされません。間違えたときは「🗑 この日の記録を消す」で消せます。</p>
-        <div class="guide-note">
-          <b>付いたダイヤは、他のダイヤ（学園前・生駒など）からも選べます。</b><br>
-          番号の無い仕事は<b>「臨時＆シャトル等」</b>を選び、始まりと終わりの時刻を入れてください。<br>
-          学園前Ａの14番（奈良学園）は、<b>A〜Fの形</b>を選べます。
-        </div>
-        <div class="guide-note">計算は、どの勤務も<b>「労働時間」と「拘束時間×0.8」の多いほう</b>で見ています。公出も振替も同じ考え方です。<br>2本を乗り継ぐ日（例：79番前半＋31番）は、<b>後の乗務は前と同じバスなので、点検の10分を自動で引いて</b>計算します。出勤時刻はそのままです。</div>
-        <div class="guide-note">
-          <b>時間外が90時間、拘束が275時間に近づくと警告が出ます。</b>1日の拘束が15時間を超えるときも出ます。入れる前に分かるので、超えそうなら受ける前に判断できます。<br>
-          ⚠ おおよその計算です。多少のズレがあることはご了承ください。
-        </div>
-      </div>
-
-      <!-- 入れ方の例（2026-12-16 乗務員さんより「公出や代走の付け方、途中から乗る日の入れ方も説明しておく」）。
-           どのダイヤのアプリでも読めるよう、番号や停留所の名前は書かない -->
-      <div class="guide-step only-single">
-        <h3>こんな日は、こう入れる</h3>
-        <p>「⏱ 時間外」の画面で、上から順に選んで<b>「保存する」</b>を押すだけです。印鑑は自動で押されます。</p>
-        <div class="gh-list">
-          <div class="gh"><div class="gh-t">公休の日に出た<span class="gh-s kyu">公出</span></div>
-            <div class="gh-d">この日は？<b>「公休」</b> → 付いたダイヤに<b>乗った番号</b></div></div>
-          <div class="gh"><div class="gh-t">指定公休に出た<span class="gh-s kyu">指定公出</span></div>
-            <div class="gh-d"><b>「指定公休」</b> → <b>「出勤した（指定公出）」</b> → 乗った番号（自分の番号が先に入っています）</div></div>
-          <div class="gh"><div class="gh-t">指定公休に休んだ<span class="gh-s rest">指定公休</span></div>
-            <div class="gh-d"><b>「指定公休」</b> → <b>「乗らない（休み）」</b></div></div>
-          <div class="gh"><div class="gh-t">自分のダイヤのあとに付いた<span class="gh-s sub">代走</span></div>
-            <div class="gh-d"><b>「勤務の日」</b> → 本来のダイヤは<b>「まるごと乗る」</b> → 付いたダイヤの番号<br>中間ダイヤの片方だけ付いた時は「前半だけ」「後半だけ」</div></div>
-          <div class="gh"><div class="gh-t">自分のダイヤの代わりに走った<span class="gh-s sub">振替</span></div>
-            <div class="gh-d"><b>「勤務の日」</b> → 本来のダイヤは<b>「乗らない」</b>（片方だけ乗った時は「前半だけ」「後半だけ」） → 走った番号</div></div>
-          <div class="gh"><div class="gh-t">別のダイヤの途中から乗った</div>
-            <div class="gh-d">例：自分のダイヤのあと、別のダイヤの 21:29発の便から最後まで<br>付いたダイヤの番号 → <b>「便を選ぶ」</b> → 21:29の便の<b>「ここから↓」</b><br>時間外は、前の退勤から続けて数えます</div></div>
-          <div class="gh"><div class="gh-t">別のダイヤの最初から途中まで乗った</div>
-            <div class="gh-d">付いたダイヤの番号 → <b>「便を選ぶ」</b> → 最後に乗った便の<b>「ここまで↑」</b></div></div>
-          <div class="gh"><div class="gh-t">自分のダイヤの便が急に無くなった</div>
-            <div class="gh-d">本来のダイヤの下の<b>「🚌 乗らなかった便がある」</b> → その便の✓を外す<br>ダイヤ内容から消えます。時間外は変わりません</div></div>
-          <div class="gh"><div class="gh-t">番号の無い仕事（臨時・シャトル・1便だけ など）</div>
-            <div class="gh-d">付いたダイヤで<b>「臨時＆シャトル等」</b> → 始まりと終わりの時刻</div></div>
-          <div class="gh"><div class="gh-t">年休を取った<span class="gh-s leave">年休</span></div>
-            <div class="gh-d"><b>「年休」</b>を選ぶだけ</div></div>
-        </div>
-        <div class="guide-note">時間外が会社の数字と違う時は、下の欄を手で直してください。直した数字は、あとから上書きされません。</div>
-      </div>
-
-      <div class="guide-step only-single">
-        <h3>ふりかえり</h3>
-        <p>マイページの「ふりかえり」で、<b>16日〜翌月15日</b>の勤務をまとめて見られます。</p>
-        <ul>
-          <li>労働時間の合計と、1日あたりの平均</li>
-          <li>時間外の合計と、<b>前の期間との差</b></li>
-          <li>出勤・休み・公出・年休の日数</li>
-          <li>早番と遅番のバランス、中間ダイヤ、24時をまたいだ日</li>
-        </ul>
-        <p>上の<b>「▼ 締め日まで一覧表示（1ヶ月分）」</b>を開くと1日ずつ並びます（一覧の下の「▲ 一覧を閉じる」でも閉じられます）。<b>日付をタップすれば、その日の時間外を入れたり直したりできます。</b></p>
-        <div class="guide-note">◀ ▶ で期間を移せます。<b>次の締め期間まで進めるので、10日ほど先に受けた代走も一覧から登録できます。</b>ダイヤ改正より前は正しく出せないため、表示されません。<br><b>真ん中の日付を押すと「全期間のまとめ」</b>に切り替わり、これまで登録した時間外を期間ごとに一覧できます。</div>
-      </div>
-
-      <div class="guide-step only-single">
-        <h3>年休を入れておく</h3>
-        <p>時間外の画面の「この日は？」で<b>年休</b>を選ぶと、その日は勤務時間の代わりに<b>次の出勤日と時間</b>が出ます。連続した年休や公休は飛ばして、本当に出る日を探します。</p>
-        <p><b>年休の残り</b>…マイページの「ふりかえり」で<b>「年休」のマスをタップ</b>すると、<b>前年分・本年分の残り日数と時間</b>が出ます。年休を入れた日のダイヤの労働時間を、前年分から先に引いて計算します（1日＝7:39、端数が3:50以上で1日）。</p>
-        <div class="guide-note">確認書が来たら「✏️ 確認書の残り時間で直す」で、前年・本年の残り時間を入れてください。毎年9/16に自動で次の年に繰り越します（前年分は9/15で消えます）。</div>
-      </div>
-
-      <div class="guide-step">
-        <h3>見やすくする・資料・共有</h3>
-        <ul>
-          <li><b>右上の「🌙/☀️ Aa」</b>　夜・昼の切り替えと、<b>文字の大きさ（70%〜130%）</b>を選べます。次に開いたときもそのままです。</li>
-          <li><b>下の「コチラ」</b>　元になった<b>出退勤表・勤務系統表</b>をその場で開けます。</li>
-          <li><b>左上の「📤」</b>　このアプリを同僚に送れます（LINE・QRコード・リンクのコピー）。</li>
-          <li><b>画面を下に引っ張る</b>　いちばん上で下に引っ張ると、最新の状態に更新します。</li>
-        </ul>
-        <div class="guide-note">
-          <b>📢 お知らせ</b>があるときは、画面に「お知らせがあります」の帯が出ます。タップすると読めます。<br>
-          <span class="only-single"><b>🔔 通知</b>は、ホーム画面に入れたアプリで「受け取る」を選ぶと届きます。あとから下のボタンで止められます。</span>
-        </div>
-      </div>
-
-      <div class="guide-step">
-        <h3>圏外でも使えます</h3>
-        <p>一度オンラインで開いておけば、その後は圏外や機内モードでも起動できます。</p>
-        <div class="guide-note">「🔄 新しいバージョンがあります」と出たらタップしてください。最新バージョンのアプリに更新されます。</div>
-        <!-- 2026-11-09 乗務員さんがiPhoneで試して、アプリを消すと保存した内容も消えると分かった -->
-        <div class="guide-note only-single"><span class="warn-mark">⚠️</span> <b class="warn-red">ホーム画面のアプリは消さないでください。</b>消すと、保存した内容（時間外・年休・メモ・保存したカレンダーなど）もいっしょに消えて、元に戻せません。</div>
+      <!-- めくるボタン（画面の下に付いてくる） -->
+      <div class="bk-nav">
+        <button id="bkPrev" onclick="bkGo(-1)">◀ まえ</button>
+        <button onclick="bkShow(0)">📑 目次</button>
+        <span id="bkNo"></span>
+        <button id="bkNext" onclick="bkGo(1)">つぎ ▶</button>
       </div>
     </div>
 
@@ -9624,7 +9759,71 @@ function cleanPastMemos(){
 function openGuide(){
   document.getElementById('guideModal').classList.add('active');
   document.body.style.overflow='hidden';   // 背面のスクロールを止める
+  bkShow(0, 0);                            // 使い方の本は表紙（目次）から
 }
+/* ==== 使い方の本（2026-12-16） ====
+   1ページずつ出す。見出し・ページ番号・目次は、このアプリで出すページだけで作る */
+let _bkI=0, _bkPages=null;
+function bkPages(){
+  if(_bkPages) return _bkPages;
+  const multi=document.body.classList.contains('multi');
+  _bkPages=[].slice.call(document.querySelectorAll('#bk > .bk-page')).filter(function(p){
+    const o=p.getAttribute('data-only');
+    return !(o==='single' && multi) && !(o==='multi' && !multi);
+  });
+  let toc='', ch='';
+  _bkPages.forEach(function(p,i){
+    if(i===0) return;
+    const t=p.getAttribute('data-t')||'', ic=p.getAttribute('data-ic')||'', c=p.getAttribute('data-ch')||'';
+    p.insertAdjacentHTML('afterbegin', (c ? '<div class="bk-ch">'+c+'</div>' : '')+'<h3 class="bk-h"><span>'+ic+'</span>'+t+'</h3>');
+    p.insertAdjacentHTML('beforeend', '<div class="bk-pg">— '+i+' —</div>');
+    if(c && c!==ch){ ch=c; toc+='<div class="bk-toc-ch">'+c+'</div>'; }
+    toc+='<button class="bk-toc-row" onclick="bkShow('+i+',1)"><span class="bk-toc-ic">'+ic+'</span>'
+       +'<span class="bk-toc-t">'+t+'</span><span class="bk-toc-p">'+i+'</span></button>';
+  });
+  const el=document.getElementById('bkToc');
+  if(el) el.innerHTML=toc;
+  return _bkPages;
+}
+/* dir: 1＝次へ（右から入る）、-1＝前へ（左から入る）、0＝動かさない */
+function bkShow(i, dir){
+  const ps=bkPages();
+  if(!ps.length) return;
+  i=Math.max(0, Math.min(ps.length-1, i));
+  [].forEach.call(document.querySelectorAll('#bk > .bk-page'), function(p){ p.classList.remove('on','from-l','from-r'); });
+  const p=ps[i];
+  void p.offsetWidth;                      // めくる動きを毎回やり直す
+  p.classList.add('on');
+  if(dir) p.classList.add(dir<0 ? 'from-l' : 'from-r');
+  _bkI=i;
+  const no=document.getElementById('bkNo');
+  if(no) no.textContent = (i===0) ? '表紙' : (i+' / '+(ps.length-1));
+  const pv=document.getElementById('bkPrev'), nx=document.getElementById('bkNext');
+  if(pv) pv.disabled=(i===0);
+  if(nx) nx.disabled=(i===ps.length-1);
+  document.getElementById('guideModal').scrollTop=0;
+}
+function bkGo(d){
+  const ps=bkPages();
+  const j=_bkI+d;
+  if(j<0 || j>=ps.length) return;
+  bkShow(j, d);
+}
+/* 左右にスワイプでめくる。縦のスクロールはじゃましない（横に60px以上、縦の1.5倍以上動いた時だけ） */
+(function(){
+  let sx=null, sy=0;
+  document.addEventListener('touchstart', function(e){
+    const bk=document.getElementById('bk');
+    if(!bk || !bk.contains(e.target) || !document.getElementById('paneUse').classList.contains('on')){ sx=null; return; }
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(sx===null) return;
+    const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+    sx=null;
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) bkGo(dx<0 ? 1 : -1);
+  }, {passive:true});
+})();
 function closeGuide(){
   document.getElementById('guideModal').classList.remove('active');
   document.body.style.overflow='';
