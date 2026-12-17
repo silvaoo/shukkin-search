@@ -874,6 +874,28 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .bk-cd { font-size: calc(12.5px * var(--fs, 1) * var(--bkz, 1)); color: #3a3328; line-height: 1.6; margin-top: 2px; }
 .bk-cd b { color: #a8461a; }
 .bk-cd small { color: #7a6a4f; font-size: calc(11.5px * var(--fs, 1) * var(--bkz, 1)); }
+/* はじめに（アプリの入れ方）2026-12-17 */
+.bk-key { display: inline-block; min-width: 1.5em; text-align: center; background: #fff; border: 1.5px solid #b9a77f; border-radius: 6px;
+  padding: 0 5px; margin: 0 2px; font-weight: 900; color: #1e2a4a; line-height: 1.4; }
+.bk-ok { background: #e2f3e6; border-left: 4px solid #2e9a50; border-radius: 4px 8px 8px 4px; padding: 8px 10px; margin: 8px 0;
+  font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.6; color: #1d4d2a; font-weight: 700; }
+.bk-ok b { color: #1d6b37; }
+.bk-installed { display: none; }
+.bk.is-app .bk-installed { display: block; }
+.bk.is-app .bk-cover .guide-banner { display: none; }
+.bk-os { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; }
+.bk-os button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; background: #fff; border: 2px solid #e3d4b2;
+  border-radius: 10px; cursor: pointer; text-align: left; font-family: inherit; color: #1e2a4a; }
+.bk-os-ic { font-size: calc(24px * var(--fs, 1) * var(--bkz, 1)); flex: none; }
+.bk-os-t { font-weight: 900; font-size: calc(15px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.3; }
+.bk-os-t small { display: block; font-weight: 600; font-size: calc(11.5px * var(--fs, 1) * var(--bkz, 1)); color: #7a6a4f; }
+.bk-os-mine { display: none; margin-left: auto; flex: none; background: #d9822b; color: #fff; border-radius: 999px; padding: 2px 8px;
+  font-size: calc(10.5px * var(--fs, 1) * var(--bkz, 1)); font-weight: 800; }
+.bk-os-go { margin-left: auto; flex: none; color: #a8461a; font-size: calc(20px * var(--fs, 1) * var(--bkz, 1)); font-weight: 900; }
+.bk-os button.mine { border-color: #d9822b; background: #fff7ec; }
+.bk-os button.mine .bk-os-mine { display: inline-block; }
+.bk-os button.mine .bk-os-go { margin-left: 4px; }
+.bk .other-app-sec { color: #7a6a4f; margin: 18px 0 8px; }
 /* 表紙・目次 */
 .bk-cover .guide-banner { margin-bottom: 14px; }
 .bk-title { text-align: center; font-family: var(--mincho); color: #1e2a4a; font-size: calc(15px * var(--fs, 1) * var(--bkz, 1)); line-height: 1.5; margin: 6px 0 4px; }
@@ -2428,36 +2450,7 @@ a.source-link:visited {
 .warn-red { color: #ff4d4d !important; }
 body.light .warn-red { color: #d42a2a !important; }
 .warn-mark { color: #ffc400; }
-.inst-lead { font-size: calc(12.5px * var(--fs, 1)); color: var(--text); line-height: 1.8; margin: 0 0 12px; }
-.inst-lead b { color: var(--orange); }
-.inst-warn {
-  background: var(--bg-card2); border-left: 3px solid var(--pink); border-radius: 4px;
-  padding: 10px 12px; margin-bottom: 18px; font-size: calc(11.5px * var(--fs, 1)); color: var(--dim); line-height: 1.8;
-}
-.inst-warn b { color: var(--pink); }
-.inst-os { margin-bottom: 22px; }
-.inst-os h3 {
-  font-size: calc(13.5px * var(--fs, 1)); font-weight: 800; color: var(--orange); margin: 0 0 10px;
-  display: flex; align-items: center; gap: 6px;
-}
-.inst-step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
-.inst-num {
-  flex: none; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--cyan); color: var(--on-cyan);
-  font-size: calc(12px * var(--fs, 1)); font-weight: 900; margin-top: 1px;
-  display: flex; align-items: center; justify-content: center;
-}
-.inst-txt { font-size: calc(12.5px * var(--fs, 1)); color: var(--text); line-height: 1.75; }
-.inst-txt b { color: var(--orange); }
-.inst-key {
-  display: inline-block; background: var(--bg-card2); border: 1px solid var(--border);
-  border-radius: 5px; padding: 0 6px; margin: 0 1px; font-weight: 800; color: var(--text);
-}
-.inst-done {
-  background: var(--bg-card2); border: 1px solid var(--border); border-radius: 8px;
-  padding: 10px 12px; margin-top: 6px; font-size: calc(11.5px * var(--fs, 1)); color: var(--dim); line-height: 1.75;
-}
-.inst-done b { color: var(--orange); }
+
 
 /* ヘッダーのマスコットアイコン（旧🚌の位置）。タイトル文字サイズに追従・角丸で馴染ませる */
 .mascot-icon{height:1.4em;width:1.4em;object-fit:cover;border-radius:24%;vertical-align:-0.34em;margin-right:.16em;}
@@ -2691,7 +2684,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
   <div style="margin-top:12px;" class="only-single">
     <button class="mypage-btn" onclick="openMemoList()">📝 マイページ<span>時間外・メモ・保存したカレンダー</span></button>
   </div>
-  <div class="ft-guide"><span class="source-link" onclick="openGuide()">📖 使い方・アプリの入れ方・更新履歴</span></div>
+  <div class="ft-guide"><span class="source-link" onclick="openGuide()">📖 取扱説明書・アプリの入れ方・更新履歴</span></div>
   <!-- 通知を受け取る・更新のお知らせは、マイページと同じ幅に横一列で平たく（2026-11-23） -->
   <div class="ft-row">
     <div id="pushBox" class="only-single"></div>
@@ -2839,14 +2832,14 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
 <div id="guideModal" class="guide-modal" onclick="if(event.target===this)closeGuide()">
   <div class="guide-box">
     <div class="guide-head">
-      <h2>📖 使い方・入れ方・更新履歴</h2>
+      <h2>📖 取扱説明書・更新履歴</h2>
       <button class="guide-close" onclick="closeGuide()">✕ 閉じる</button>
     </div>
 
     <div class="guide-tabs">
-      <button class="guide-tab on" id="tabUse" onclick="switchGuide('use')">使い方</button>
-      <button class="guide-tab" id="tabInst" onclick="switchGuide('inst')">📱 入れ方</button>
-      <button class="guide-tab" id="tabLog" onclick="switchGuide('log')">更新履歴</button>
+      <!-- 2026-12-17 乗務員さんより「入れ方をわかりやすくして取扱説明書のトップへ。ボタンはなくしてスッキリ」→ 入れ方は本の「はじめに」の章へ -->
+      <button class="guide-tab on" id="tabUse" onclick="switchGuide('use')">📖 取扱説明書</button>
+      <button class="guide-tab" id="tabLog" onclick="switchGuide('log')">🆕 更新履歴</button>
     </div>
 
     <!-- ===== 使い方（本の形） =====
@@ -2868,7 +2861,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
 
         <!-- 表紙・目次 -->
         <section class="bk-page bk-cover on" data-t="目次" data-ic="📑">
-          <button class="guide-banner" onclick="switchGuide('inst')">
+          <button class="guide-banner" onclick="bkShowT('ホーム画面に入れる')">
             📱 まだホーム画面に入れてない人は → 「入れ方」を見る
             <span>アイコンを押すだけで一発で開けるようになります</span>
           </button>
@@ -2884,6 +2877,72 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             </ol>
           </div>
           <div id="bkToc"></div>
+        </section>
+
+        <!-- ==== はじめに（アプリの入れ方。2026-12-17 入れ方のタブから引っ越し） ====
+             ・自分のスマホのボタンに「あなたのスマホ」の札（openGuide で isIOS／Android を見て .mine を付ける）
+             ・ホーム画面から開いている時は「もう入っています」を出す（#bk に .is-app） -->
+        <section class="bk-page" data-t="ホーム画面に入れる" data-ic="📱" data-ch="はじめに">
+          <div class="bk-ok bk-installed">✅ このスマホは、もうホーム画面に入っています。<br>この章は、同僚に教える時に使ってください。</div>
+          <div class="bk-lead">ホーム画面に入れると、<b>アイコンを押すだけ</b>で一発で開けます。圏外でも開けます。</div>
+          <div class="bk-warn">⚠ <b>LINEの画面のままでは入れられません。</b><br>先に、iPhoneは<b>「Safari」</b>、Androidは<b>「Chrome」</b>で開き直してください。</div>
+          <div class="bk-mini">自分のスマホを押してください</div>
+          <div class="bk-os">
+            <button data-os="ios" onclick="bkShowT('iPhone の入れ方')"><span class="bk-os-ic">🍎</span>
+              <span class="bk-os-t">iPhone の人<small>Safari で入れる</small></span><span class="bk-os-mine">あなたのスマホ</span><span class="bk-os-go">›</span></button>
+            <button data-os="and" onclick="bkShowT('Android の入れ方')"><span class="bk-os-ic">🤖</span>
+              <span class="bk-os-t">Android の人<small>Chrome で入れる</small></span><span class="bk-os-mine">あなたのスマホ</span><span class="bk-os-go">›</span></button>
+          </div>
+          <div class="bk-pt">💡 入れると、ホーム画面に<b>「{{ABBR}}」</b>のアイコンができます。次からはそれを押すだけです。</div>
+        </section>
+
+        <section class="bk-page" data-t="iPhone の入れ方" data-ic="🍎" data-ch="はじめに">
+          <div class="bk-lead">Safariで開いてから、<b>4つ押すだけ</b>です。</div>
+          <ol class="bk-steps">
+            <li>LINEの画面のすみの <span class="bk-key">⋯</span> か <span class="bk-key">↗</span> を押して<b>「Safariで開く」</b></li>
+            <li>Safariの<b>下の真ん中</b>の <span class="bk-key">⬆︎</span>（共有ボタン）を押す</li>
+            <li>メニューを下にずらして<b>「ホーム画面に追加」</b>を押す</li>
+            <li>右上の<b>「追加」</b>を押して完成！</li>
+          </ol>
+          <div class="bk-ok">✅ ホーム画面に<b>「{{ABBR}}」</b>のアイコンができればOK</div>
+          <div class="bk-pt">💡 <span class="bk-key">⬆︎</span> が見えない時は、画面を少し下にスワイプ。<b>iOS 26〜</b>は、下の <span class="bk-key">⋯</span> を押すと「共有」が出ます。</div>
+          <div class="bk-pt">💡 「Webアプリとして開く」が出たら、<b>オンのまま</b>でOK。</div>
+          <div class="bk-pt">💡 「Safariで開く」が無い時は、リンクを長押しして<b>コピー</b> → Safariのアドレス欄に貼り付け。</div>
+        </section>
+
+        <section class="bk-page" data-t="Android の入れ方" data-ic="🤖" data-ch="はじめに">
+          <div class="bk-lead">Chromeで開いてから、<b>4つ押すだけ</b>です。</div>
+          <ol class="bk-steps">
+            <li>LINEの画面のすみの <span class="bk-key">⋮</span> を押して<b>「他のアプリで開く」→ Chrome</b>（「ブラウザで開く」の機種も）</li>
+            <li>Chromeの<b>右上</b>の <span class="bk-key">⋮</span> を押す</li>
+            <li><b>「ホーム画面に追加」</b>を押す（機種によっては「アプリをインストール」）</li>
+            <li><b>「追加」</b>か<b>「インストール」</b>を押して完成！</li>
+          </ol>
+          <div class="bk-ok">✅ ホーム画面に<b>「{{ABBR}}」</b>のアイコンができればOK</div>
+          <div class="bk-pt">💡 画面の下に<b>「アプリをインストール」</b>のバーが出たら、それを押すだけでOK。</div>
+        </section>
+
+        <section class="bk-page" data-t="うまくいかない時・大事なこと" data-ic="💡" data-ch="はじめに">
+          <div class="bk-lead">「ホーム画面に追加」が出てこない時は…</div>
+          <ul class="bk-list">
+            <li>LINEの画面のままになっていませんか？ <b>SafariかChrome</b>で開き直してください。</li>
+            <li>iPhoneは<b>Safari</b>、Androidは<b>Chrome</b>が確実です。ほかのブラウザだと出ないことがあります。</li>
+            <li>入れたあと一度開いておくと、<b>圏外でも</b>使えます。</li>
+          </ul>
+          <!-- 2026-11-09 乗務員さんがiPhoneで試して、アプリを消すと保存した内容も消えると分かった -->
+          <div class="bk-warn">⚠️ <b>ホーム画面のアプリは消さないでください。</b><br>
+            消すと、中に保存した内容（覚えた番号・時間外・年休・メモ・保存したカレンダーなど）もいっしょに消えて、元に戻せません。<br>
+            アイコンが古い色のままでも、消さずに使ってください。中の画面は自動で新しくなります。</div>
+          <!-- 入れ方の一番下で、さりげなく別のアプリを紹介する（紹介ページへ） -->
+          <div class="other-app-sec">AIタケタニがこんなアプリも開発しました</div>
+          <a class="other-app" href="https://silvaoo.github.io/honyaku/lp.html" target="_blank" rel="noopener">
+            <img src="https://silvaoo.github.io/honyaku/icon-192.png" alt="" onerror="this.style.display='none'">
+            <span>
+              <b>🌏 ほんやくくん</b>
+              <small>世界と繋がるポケット通訳。外国のお客さんと、話すだけで会話できます</small>
+            </span>
+            <span class="go">›</span>
+          </a>
         </section>
 
         <!-- ==== きほん ==== -->
@@ -3124,87 +3183,6 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
         <span id="bkNo"></span>
         <button id="bkNext" onclick="bkGo(1)">つぎ ▶</button>
       </div>
-    </div>
-
-    <!-- ===== アプリの入れ方(ホーム画面に追加) ===== -->
-    <div class="guide-pane" id="paneInst">
-
-      <p class="inst-lead">
-        ホーム画面に入れておくと、<b>アイコンを押すだけで一発で開けます</b>。<br>
-        毎回LINEをさかのぼって探す必要も、URLを打ち直す必要もありません。圏外でも開けます。
-      </p>
-
-      <div class="inst-warn">
-        <b>⚠ ここだけ先に読んでください</b><br>
-        LINEから開いた画面のままでは、ホーム画面に追加できません。<br>
-        まず <b>iPhoneなら「Safari」／Androidなら「Chrome」で開き直して</b> から、下の手順をやってください。
-      </div>
-
-      <div class="inst-os">
-        <h3>🍎 iPhone の人</h3>
-        <div class="inst-step"><div class="inst-num">1</div><div class="inst-txt">
-          LINEでこのアプリを開いたら、画面のすみにある <span class="inst-key">⋯</span> や <span class="inst-key">↗</span> のマークを押して、<b>「Safariで開く」</b>（または「他のアプリで開く」→ Safari）を選びます。
-        </div></div>
-        <div class="inst-step"><div class="inst-num">2</div><div class="inst-txt">
-          Safariで開いたら、画面の<b>下の真ん中にある共有ボタン</b> <span class="inst-key">⬆︎</span>（四角から上矢印が出たマーク）を押します。<br>
-          ※ ボタンが出ていない時は、画面を少し下にスワイプすると出てきます。<br>
-          ※ <b>新しいiOS（iOS 26〜）</b>では共有ボタンが見えないことがあります。その時は、画面の下にある <span class="inst-key">⋯</span> を押すと<b>「共有」</b>が出てきます。
-        </div></div>
-        <div class="inst-step"><div class="inst-num">3</div><div class="inst-txt">
-          出てきたメニューを<b>下にスクロール</b>して、<b>「ホーム画面に追加」</b>を押します。
-        </div></div>
-        <div class="inst-step"><div class="inst-num">4</div><div class="inst-txt">
-          右上の<b>「追加」</b>を押したら完成です。<br>
-          ※「Webアプリとして開く」というスイッチが出たら、<b>オンのまま</b>にしてください。
-        </div></div>
-        <div class="inst-done">
-          ホーム画面に <b>「{{ABBR}}」</b> というアイコンができていればOK。次からはそれを押すだけです。<br>
-          ※「Safariで開く」が見つからない時は、リンクを長押しして<b>コピー</b>し、Safariのアドレス欄に貼り付けて開いてもOKです。
-        </div>
-      </div>
-
-      <div class="inst-os">
-        <h3>🤖 Android の人</h3>
-        <div class="inst-step"><div class="inst-num">1</div><div class="inst-txt">
-          LINEでこのアプリを開いたら、画面のすみにある <span class="inst-key">⋮</span> のマークを押して、<b>「他のアプリで開く」→ Chrome</b>（または「ブラウザで開く」）を選びます。
-        </div></div>
-        <div class="inst-step"><div class="inst-num">2</div><div class="inst-txt">
-          Chromeで開いたら、<b>右上の</b> <span class="inst-key">⋮</span> を押します。
-        </div></div>
-        <div class="inst-step"><div class="inst-num">3</div><div class="inst-txt">
-          メニューの中の <b>「ホーム画面に追加」</b>（機種によっては<b>「アプリをインストール」</b>）を押します。
-        </div></div>
-        <div class="inst-step"><div class="inst-num">4</div><div class="inst-txt">
-          <b>「追加」</b>や<b>「インストール」</b>を押したら完成です。
-        </div></div>
-        <div class="inst-done">
-          ホーム画面に <b>「{{ABBR}}」</b> というアイコンができていればOK。次からはそれを押すだけです。<br>
-          ※ 画面の下に「アプリをインストール」というバーが自動で出ることもあります。その時はそれを押すだけでOKです。
-        </div>
-      </div>
-
-      <div class="inst-warn" style="margin-bottom:0;">
-        <b>💡 うまくいかない時</b><br>
-        ・LINEの画面のままだと「ホーム画面に追加」は出てきません。SafariかChromeで開き直してください。<br>
-        ・iPhoneはSafari、AndroidはChromeが確実です。他のブラウザだと出ないことがあります。<br>
-        ・入れたあとにこのアプリを一度開いておくと、圏外でも使えるようになります。
-      </div>
-      <!-- 2026-11-09 乗務員さんがiPhoneで試して、アプリを消すと保存した内容も消えると分かった -->
-      <div class="inst-warn" style="margin-top:12px; margin-bottom:0;">
-        <span class="warn-mark">⚠️</span> <b class="warn-red">ホーム画面のアプリは消さないでください</b><br>
-        アプリを消すと、<b>中に保存した内容（覚えた番号・時間外・年休・メモ・保存したカレンダーなど）もいっしょに消えます</b>。消えた内容は元に戻せません（iPhoneで確かめました）。<br>
-        アイコンが古い色のままでも、消さずにそのまま使ってください。中の画面は自動で新しくなります。
-      </div>
-      <!-- 入れ方の一番下で、さりげなく別のアプリを紹介する（紹介ページへ） -->
-      <div class="other-app-sec">AIタケタニがこんなアプリも開発しました</div>
-      <a class="other-app" href="https://silvaoo.github.io/honyaku/lp.html" target="_blank" rel="noopener">
-        <img src="https://silvaoo.github.io/honyaku/icon-192.png" alt="" onerror="this.style.display='none'">
-        <span>
-          <b>🌏 ほんやくくん</b>
-          <small>世界と繋がるポケット通訳。外国のお客さんと、話すだけで会話できます</small>
-        </span>
-        <span class="go">›</span>
-      </a>
     </div>
 
     <!-- ===== 更新履歴 ===== -->
@@ -9887,7 +9865,20 @@ function openGuide(){
   document.getElementById('guideModal').classList.add('active');
   document.body.style.overflow='hidden';   // 背面のスクロールを止める
   bkZoom(0);                               // 文字の大きさ（覚えている大きさ）
+  bkMine();                                // 入れ方の「あなたのスマホ」・ホーム画面から開いているか
   bkShow(0, 0);                            // 使い方の本は表紙（目次）から
+}
+/* 入れ方のページ：自分のスマホのボタンに札を付ける。ホーム画面から開いていたら「もう入っています」 */
+function bkMine(){
+  const os = isIOS() ? 'ios' : (/Android/i.test(navigator.userAgent||'') ? 'and' : '');
+  [].forEach.call(document.querySelectorAll('.bk-os button'), function(b){ b.classList.toggle('mine', !!os && b.getAttribute('data-os')===os); });
+  const bk=document.getElementById('bk');
+  if(bk) bk.classList.toggle('is-app', isStandaloneApp());
+}
+/* ページの名前（data-t）で開く */
+function bkShowT(t){
+  const ps=bkPages();
+  for(let i=0;i<ps.length;i++){ if(ps[i].getAttribute('data-t')===t){ bkShow(i, 1); return; } }
 }
 /* ==== 使い方の本（2026-12-16） ====
    1ページずつ出す。見出し・ページ番号・目次は、このアプリで出すページだけで作る */
@@ -9969,8 +9960,10 @@ function closeGuide(){
 }
 function switchGuide(which){
   if(which==='log') loadChangeLog();   // 履歴は開いた時に読み込む
-  // 使い方 / 入れ方 / 更新履歴 の3タブを切り替える
-  const map = { use:['paneUse','tabUse'], inst:['paneInst','tabInst'], log:['paneLog','tabLog'] };
+  // 入れ方は取扱説明書の「はじめに」の章に引っ越した（2026-12-17）
+  if(which==='inst'){ switchGuide('use'); bkShowT('ホーム画面に入れる'); return; }
+  // 取扱説明書 / 更新履歴 の2タブを切り替える
+  const map = { use:['paneUse','tabUse'], log:['paneLog','tabLog'] };
   for (const k in map){
     const on = (k === which);
     const pane = document.getElementById(map[k][0]);
