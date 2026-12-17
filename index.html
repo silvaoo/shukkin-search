@@ -816,14 +816,16 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 /* 指2本で広げる拡大は使えるように pinch-zoom も残す（2026-12-17） */
 .bk { perspective: 1400px; touch-action: pan-y pinch-zoom; overscroll-behavior-x: none; }
 .bk-img { cursor: zoom-in; }
-.bk-zoom { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
-.bk-zoom > span { flex: none; font-weight: 900; color: var(--note); font-size: calc(13px * var(--fs, 1)); }
-.bk-zoom button { flex: 1; padding: 9px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card2);
-  color: var(--text); font-weight: 900; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
-.bk-zoom button[data-z="1"] { font-size: calc(13px * var(--fs, 1)); }
-.bk-zoom button[data-z="1.25"] { font-size: calc(15px * var(--fs, 1)); }
-.bk-zoom button[data-z="1.5"] { font-size: calc(17px * var(--fs, 1)); }
-.bk-zoom button.on { background: #d9822b; border-color: #d9822b; color: #fff; }
+/* 文字の大きさボタンは控えめに（2026-12-17 乗務員さんより「目立ちすぎ。入れ方・更新履歴のボタンより小さく」）。
+   右に寄せた小さな札。選んでいるものはオレンジの線と字だけ（塗りつぶさない） */
+.bk-zoom { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin: 0 0 8px; }
+.bk-zoom > span { flex: none; font-weight: 700; color: var(--dim); font-size: calc(11px * var(--fs, 1)); margin-right: 2px; }
+.bk-zoom button { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
+  color: var(--dim); font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; line-height: 1.4; }
+.bk-zoom button[data-z="1"] { font-size: calc(10.5px * var(--fs, 1)); }
+.bk-zoom button[data-z="1.25"] { font-size: calc(11.5px * var(--fs, 1)); }
+.bk-zoom button[data-z="1.5"] { font-size: calc(12.5px * var(--fs, 1)); }
+.bk-zoom button.on { border-color: #d9822b; color: #f0a35e; background: rgba(217,130,43,.12); }
 #guideModal { overscroll-behavior-x: none; }
 .bk-page { display: none; position: relative; background: #fbf6ea; color: #2b2620;
   border-radius: 4px 12px 12px 4px; padding: 16px 14px 12px 20px; border-left: 3px solid #c9b48a;
@@ -894,6 +896,15 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .bk-nav { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: 12px -18px -18px;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg-card); border-top: 1px solid var(--border);
   border-radius: 0 0 14px 14px; }
+/* スマホでは説明書（とこの画面）を画面の幅いっぱいに使う（2026-12-17 乗務員さんより「左右の枠で狭い。枠がなければもっと大きくできる」）。
+   外の黒い余白・箱の枠と余白・紙の左のとじしろを細くして、字の幅を広げる。タブレットは今まで通り */
+@media (max-width: 600px) {
+  .guide-modal { padding: 0; }
+  .guide-box { margin: 0; min-height: 100%; border-radius: 0; border-left: none; border-right: none; border-top: none; padding: 12px 8px; }
+  .bk-page { margin: 0 -8px; border-radius: 0; border-left: none; padding: 14px 14px 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+  .bk-nav { margin: 12px -8px -12px; border-radius: 0; }
+}
 .bk-nav button { flex: 1; padding: 10px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card2);
   color: var(--text); font-weight: 900; font-size: calc(13px * var(--fs, 1)); cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
 .bk-nav button:disabled { opacity: .35; }
@@ -2389,7 +2400,7 @@ a.source-link:visited {
 #resultsArea:empty + .clear-results-btn { display: none; }
 
 /* ==== 追加: かんたん3ステップ・見出し・入れ方タブ ==== */
-.guide-tabs .guide-tab { padding: 9px 3px; font-size: calc(11.5px * var(--fs, 1)); white-space: nowrap; }
+.guide-tabs .guide-tab { padding: 11px 3px; font-size: calc(14.5px * var(--fs, 1)); white-space: nowrap; border-radius: 10px; }
 .guide-banner {
   display: block; width: 100%; text-align: left; cursor: pointer;
   background: var(--bg-card2); border: 1px dashed var(--cyan); border-radius: 10px;
@@ -2848,7 +2859,7 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
     <div class="guide-pane on" id="paneUse">
       <!-- 文字の大きさ（2026-12-17 乗務員さんより「老眼の人が多いので拡大できるように」）。選んだ大きさは覚えておく -->
       <div class="bk-zoom">
-        <span>🔍 文字</span>
+        <span>🔍 文字の大きさ</span>
         <button data-z="1" onclick="bkZoom(1)">ふつう</button>
         <button data-z="1.25" onclick="bkZoom(1.25)">大きく</button>
         <button data-z="1.5" onclick="bkZoom(1.5)">特大</button>
@@ -5647,7 +5658,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v361';
+const APP_VERSION   = 'v362';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
