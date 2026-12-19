@@ -5669,7 +5669,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v367';
+const APP_VERSION   = 'v368';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -10601,16 +10601,186 @@ function rcImgRound(g, x, y, w, h, r, fill){
   g.lineTo(x+r, y+h); g.quadraticCurveTo(x, y+h, x, y+h-r);
   g.lineTo(x, y+r); g.quadraticCurveTo(x, y, x+r, y); g.closePath();
 }
+/* ==== リスト表示の時は、リストの見た目のまま1枚の画像にする（2026-12-19 乗務員さんより「縦長でもリストのままで」） ====
+   #resCalList の行（日付の見出し・🚌 の行・備考・代走などの一言）を読み取って描き直す。
+   時刻の途中では折り返さず、「／」の区切りで次の行へ送る（画面のリストと同じ） */
+function rcListImgRead(){
+  const box=document.getElementById('resCalList');
+  if(!box) return null;
+  const out=[];
+  [].forEach.call(box.children, function(el){
+    const k=el.classList;
+    if(k.contains('rl-day')){
+      const d={t:'day', s:'', tags:[], today:k.contains('today')};
+      [].forEach.call(el.childNodes, function(n){
+        if(n.nodeType===3) d.s+=n.textContent;
+        else if(n.classList && n.classList.contains('rl-tag')) d.tags.push({s:n.textContent.trim(), today:n.classList.contains('today')});
+      });
+      d.s=d.s.trim();
+      out.push(d);
+    }else if(k.contains('rl-row')){
+      const r={t:'row', bar:'', ttl:[], note:[], subs:[]};
+      const bar=el.querySelector('.rl-bar');
+      if(bar) ['off','leave','kyu','sub'].forEach(function(c){ if(bar.classList.contains(c)) r.bar=c; });
+      const ttl=el.querySelector('.rl-ttl');
+      if(ttl) [].forEach.call(ttl.childNodes, function(n){
+        if(n.nodeType===3){ if(n.textContent) r.ttl.push({s:n.textContent, c:''}); }
+        else r.ttl.push({s:n.textContent, c: n.classList.contains('rl-off') ? 'off' : n.classList.contains('rl-leave') ? 'leave' : ''});
+      });
+      el.querySelectorAll('.rl-note div').forEach(function(n){ r.note.push({s:n.textContent.trim(), c:n.classList.contains('c')}); });
+      el.querySelectorAll('.rl-sub').forEach(function(n){
+        r.subs.push({s:n.textContent.trim(), c: n.classList.contains('kyu')||n.classList.contains('ot') ? 'kyu' : n.classList.contains('sub') ? 'sub' : 'warn'});
+      });
+      out.push(r);
+    }else if(k.contains('rl-empty')) out.push({t:'empty', s:el.textContent.trim()});
+  });
+  return out;
+}
+function rcListImgBuild(){
+  const items=rcListImgRead();
+  if(!items || !items.length) return null;
+  const SANS="'Noto Sans JP','Hiragino Sans',sans-serif";
+  const MIN=(getComputedStyle(document.documentElement).getPropertyValue('--mincho')||'').trim() || 'serif';
+  const W=1080, PAD=24, HEAD=150, IN=PAD+34, BARW=10, TX=IN+BARW+24, TW=W-TX-PAD-30;
+  const F={day:40, ttl:44, note:30, sub:30, tag:26};
+  const COL={'':'#111111', off:'#1f6b35', leave:'#b3304a'};
+  const BAR={'':'#1c2a4f', off:'#2e7d4f', leave:'#e0455c', kyu:'#4a7cc6', sub:'#8a63c0'};
+  const SUB={kyu:'#2459a6', sub:'#6b3fa0', warn:'#b4560a'};
+  const m=document.createElement('canvas').getContext('2d');
+  /* 1回目：どこに何を描くか決める（高さを数える） */
+  const ops=[]; let y=PAD+HEAD+20, first=true;
+  const wrapPlain=function(text, font, maxW){
+    m.font=font; const lines=[]; let line='';
+    for(const ch of String(text)){
+      if(m.measureText(line+ch).width>maxW && line){ lines.push(line); line=ch; } else line+=ch;
+    }
+    if(line) lines.push(line);
+    return lines;
+  };
+  items.forEach(function(it){
+    if(it.t==='day'){
+      if(!first){ ops.push({t:'line', y:y+8}); }
+      y += first ? 14 : 34;
+      ops.push({t:'day', y:y+F.day, s:it.s, tags:it.tags});
+      y += F.day+22;
+      first=false;
+    }else if(it.t==='row'){
+      const y0=y;
+      const fT='900 '+F.ttl+'px '+SANS;
+      m.font=fT;
+      /* 見出しの行：区切り（／）ごとのかたまりで折り返す */
+      const toks=[];
+      it.ttl.forEach(function(p){
+        const parts=String(p.s).split(/(／)/);
+        parts.forEach(function(q){ if(q) toks.push({s:q, c:p.c}); });
+      });
+      let lineW=0, ly=y+F.ttl, lineToks=[];
+      const flush=function(){ ops.push({t:'ttl', y:ly, toks:lineToks}); lineToks=[]; lineW=0; ly+=Math.round(F.ttl*1.4); };
+      toks.forEach(function(tk){
+        let s=tk.s;
+        if(lineToks.length===0) s=s.replace(/^\s+/,'');
+        const w=m.measureText(s).width;
+        if(lineW+w>TW && lineToks.length){ flush(); s=s.replace(/^\s+/,''); }
+        const w2=m.measureText(s).width;
+        lineToks.push({s:s, c:tk.c, x:lineW, w:Math.min(w2, TW)});
+        lineW+=Math.min(w2, TW);
+      });
+      if(lineToks.length) flush();
+      y=ly-Math.round(F.ttl*1.4)+14;
+      it.note.forEach(function(n){
+        const fN='700 '+F.note+'px '+SANS;
+        const ind = n.c ? 0 : 0;
+        wrapPlain(n.s, fN, TW-ind).forEach(function(l, i){
+          y+=Math.round(F.note*1.5);
+          ops.push({t:'text', y:y, x:TX+(n.c||i ? 40 : 0), s:l, font:fN, col:'#4b4f5e'});
+        });
+      });
+      it.subs.forEach(function(n){
+        const fS='800 '+F.sub+'px '+SANS;
+        wrapPlain(n.s, fS, TW).forEach(function(l){
+          y+=Math.round(F.sub*1.5);
+          ops.push({t:'text', y:y, x:TX, s:l, font:fS, col:SUB[n.c]||SUB.warn});
+        });
+      });
+      y+=18;
+      ops.push({t:'bar', y0:y0+4, y1:Math.max(y-12, y0+F.ttl+8), c:it.bar});
+      y+=12;
+    }else if(it.t==='empty'){
+      y+=60; ops.push({t:'text', y:y, x:TX, s:it.s, font:'700 34px '+SANS, col:'#4b4f5e'}); y+=30;
+    }
+  });
+  const FOOT=70;
+  const H=y+20+FOOT;
+  const cv=document.createElement('canvas');
+  cv.width=W; cv.height=Math.ceil(H);
+  const g=cv.getContext('2d');
+  /* 台紙と月の帯（月カレンダーの画像と同じ） */
+  g.fillStyle='#e9dcbc'; g.fillRect(0,0,W,H);
+  const pg=g.createLinearGradient(0,PAD,0,H-FOOT);
+  pg.addColorStop(0,'#fbf4e3'); pg.addColorStop(1,'#f4ead2');
+  g.fillStyle=pg; rcImgRound(g, PAD, PAD, W-PAD*2, H-FOOT-PAD, 22, true); g.fill();
+  const bg=g.createLinearGradient(0,PAD,0,PAD+HEAD);
+  bg.addColorStop(0,'#2b3a63'); bg.addColorStop(1,'#1c2a4f');
+  g.save(); rcImgRound(g, PAD, PAD, W-PAD*2, H-FOOT-PAD, 22, true); g.clip();
+  g.fillStyle=bg; g.fillRect(PAD, PAD, W-PAD*2, HEAD); g.restore();
+  g.strokeStyle='#c9a24a'; g.lineWidth=4; rcImgRound(g, PAD, PAD, W-PAD*2, H-FOOT-PAD, 22, false); g.stroke();
+  g.textAlign='center'; g.textBaseline='middle';
+  g.fillStyle='#fbf3dc'; g.font='900 72px '+MIN;
+  g.shadowColor='rgba(226,196,122,.55)'; g.shadowBlur=14;
+  g.fillText(document.getElementById('resCalMonth').textContent.trim(), W/2, PAD+HEAD/2+2);
+  g.shadowBlur=0;
+  g.strokeStyle='rgba(226,196,122,.8)'; g.lineWidth=3;
+  g.beginPath(); g.moveTo(W/2-150, PAD+HEAD-22); g.quadraticCurveTo(W/2, PAD+HEAD-34, W/2+150, PAD+HEAD-22); g.stroke();
+  /* 2回目：描く */
+  g.textAlign='left'; g.textBaseline='alphabetic';
+  ops.forEach(function(o){
+    if(o.t==='line'){
+      g.strokeStyle='rgba(110,88,44,.45)'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(IN, o.y); g.lineTo(W-PAD-30, o.y); g.stroke();
+    }else if(o.t==='day'){
+      g.fillStyle='#1a2442'; g.font='900 '+F.day+'px '+SANS;
+      g.fillText(o.s, IN, o.y);
+      let x=IN+g.measureText(o.s).width+14;
+      o.tags.forEach(function(t){
+        g.font='900 '+F.tag+'px '+SANS;
+        const tw=g.measureText(t.s).width+22;
+        if(t.today){ g.fillStyle='#e8590c'; rcImgRound(g, x, o.y-34, tw, 40, 9, true); g.fill(); g.fillStyle='#fff'; }
+        else{ g.strokeStyle='rgba(192,38,31,.55)'; g.lineWidth=2; rcImgRound(g, x, o.y-34, tw, 40, 9, false); g.stroke(); g.fillStyle='#c0261f'; }
+        g.fillText(t.s, x+11, o.y-5);
+        x+=tw+10;
+      });
+    }else if(o.t==='ttl'){
+      g.font='900 '+F.ttl+'px '+SANS;
+      o.toks.forEach(function(tk){
+        g.fillStyle=COL[tk.c]||COL[''];
+        g.fillText(tk.s, TX+tk.x, o.y, tk.w+1);
+      });
+    }else if(o.t==='text'){
+      g.font=o.font; g.fillStyle=o.col; g.fillText(o.s, o.x, o.y, W-o.x-PAD-30);
+    }else if(o.t==='bar'){
+      g.fillStyle=BAR[o.c]||BAR['']; rcImgRound(g, IN, o.y0, BARW, o.y1-o.y0, 5, true); g.fill();
+    }
+  });
+  /* 下の段 */
+  g.textBaseline='middle'; g.fillStyle='rgba(60,40,10,.55)'; g.font='700 26px '+SANS;
+  g.textAlign='right'; g.fillText('出退勤検索くん', W-PAD-6, H-FOOT/2);
+  g.textAlign='left';
+  const who=(typeof cardDiaName==='function') ? cardDiaName() : '';
+  if(who) g.fillText(who, PAD+6, H-FOOT/2);
+  const ym=_rcYM;
+  return {canvas:cv, name:'リスト_'+ym.getFullYear()+'-'+String(ym.getMonth()+1).padStart(2,'0')+'.png'};
+}
 let _rcImg=null;
 function rcImgOpen(){
   let c=null;
-  try{ c=rcImgBuild(); }catch(e){ c=null; }
+  const isList=(rcView()==='list');
+  try{ c = isList ? rcListImgBuild() : rcImgBuild(); }catch(e){ c=null; }
   if(!c){ showToast('画像を作れませんでした'); return; }
   _rcImg=c;
   let v=document.getElementById('rcImgView');
   if(!v){
     v=document.createElement('div'); v.id='rcImgView';
-    v.innerHTML='<div class="ri-top"><span>📷 この月の画像</span><button onclick="rcImgClose()">✕ 閉じる</button></div>'
+    v.innerHTML='<div class="ri-top"><span id="rcImgTtl">📷 この月の画像</span><button onclick="rcImgClose()">✕ 閉じる</button></div>'
       +'<img id="rcImgPic" alt="月のカレンダー">'
       +'<div class="ri-btns"><button onclick="rcImgShare()">📤 保存・共有</button>'
       +'<button class="sub" onclick="rcImgDownload()">⬇ 端末に保存（ダウンロード）</button></div>'
@@ -10621,6 +10791,7 @@ function rcImgOpen(){
     document.body.appendChild(v);
   }
   document.getElementById('rcImgPic').src=c.canvas.toDataURL('image/png');
+  document.getElementById('rcImgTtl').textContent = isList ? '📷 この月のリストの画像' : '📷 この月の画像';
   v.scrollTop=0;
   v.classList.add('on');
 }
