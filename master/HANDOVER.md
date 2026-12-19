@@ -1632,3 +1632,10 @@ apps.json の NEXT_REV / NEXT_JSON
   otDaySpan・limitTotals・revCollect・rcRealList（カレンダー・リスト・一括保存・先取り）・navPlan／navIoByRec／navPvAvail。
 - 12/16〜18 の「乗らなかった便がある」の記録（d だけ・base が前半／後半のことも）はそのまま読める。開き直すと「便を選ぶ」で開く。
 - テスト：/tmp/tochu/bp1.py（1番 12/21。真ん中を外す・15:00まで・＋31番・まるごとに戻す・6:37から）。
+
+## 2026-12-19 v4.80 月のカレンダーを画像で保存
+- つとむーんTさんより「月のカレンダーをスクショすると微妙にはみ出る」→「📷 画像で保存」ボタン（⭐ マイページに保存の下。6つのアプリすべて）。
+- rcImgRead：#resCalGrid のマス（.rc-date／.rc-dno／.rc-stamp.leave・rest／.rc-body の中身）を読み取る。リスト表示の時も裏のマスから読む。
+  rcImgBuild：幅1080のキャンバスに描き直す（週ごとに中身の多いマスに合わせた高さ）。左下に cardDiaName()、右下に「出退勤検索くん」。
+  rcImgOpen：#rcImgView で確かめてから「📤 保存・共有」（navigator.share のファイル。iPhone は「画像を保存」で写真へ）／「⬇ 端末に保存」（a download）。
+- 通信なし。テスト：/tmp/tochu/ci.py（repo tag）。

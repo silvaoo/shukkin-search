@@ -1275,6 +1275,26 @@ input[type="date"] {
   background:linear-gradient(180deg,#f6e2a2 0%,#dcb85e 48%,#c39a3f 100%);
   box-shadow:0 4px 0 #7d5f22, 0 8px 14px rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.6); }
 #resCalModal .rc-save-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #7d5f22, 0 4px 8px rgba(0,0,0,.2); }
+/* 画像で保存（2026-12-19）：マイページに保存の下に。紺の札で金の保存ボタンと見分ける（横に並べると字が入らない） */
+#resCalModal .rc-btns{ display:flex; flex-direction:column; }
+#resCalModal .rc-btns .rc-img-btn{ color:#f5d27a; border-color:#1a2442; background:linear-gradient(180deg,#33427a,#1a2442);
+  box-shadow:0 4px 0 #0d1428, 0 8px 14px rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.18); }
+#resCalModal .rc-btns .rc-img-btn:active{ box-shadow:0 2px 0 #0d1428; }
+/* できた画像の確かめと保存の画面 */
+#rcImgView{ display:none; position:fixed; inset:0; z-index:10055; background:rgba(0,0,0,.92); overflow-y:auto; text-align:center;
+  padding:12px 12px calc(20px + env(safe-area-inset-bottom)); }
+#rcImgView.on{ display:block; }
+#rcImgView .ri-top{ display:flex; justify-content:space-between; align-items:center; margin:0 0 10px; color:#fff; font-weight:900;
+  font-size:calc(16px * var(--fs, 1)); }
+#rcImgView .ri-top button{ padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.12);
+  color:#fff; font-weight:800; font-size:calc(14px * var(--fs, 1)); cursor:pointer; font-family:'Noto Sans JP',sans-serif; }
+#rcImgView img{ display:block; width:100%; max-width:540px; margin:0 auto; border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.5); background:#f4ead2; }
+#rcImgView .ri-btns{ display:flex; flex-direction:column; gap:10px; max-width:540px; margin:14px auto 8px; }
+#rcImgView .ri-btns button{ padding:15px; border-radius:999px; font-weight:900; font-size:calc(17px * var(--fs, 1)); cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif; border:2px solid #a8823a; color:#2b2110;
+  background:linear-gradient(180deg,#f6e2a2 0%,#dcb85e 48%,#c39a3f 100%); box-shadow:0 4px 0 #7d5f22; }
+#rcImgView .ri-btns button.sub{ background:rgba(255,255,255,.1); color:#fff; border-color:rgba(255,255,255,.4); box-shadow:none; }
+#rcImgView .ri-hint{ max-width:540px; margin:0 auto; color:rgba(255,255,255,.8); font-size:calc(13px * var(--fs, 1)); line-height:1.6; text-align:left; }
 
 .real-duty{ margin:10px 0 6px; padding:12px; border-radius:11px;
   background:rgba(255,159,74,.16); border:2px solid var(--orange);
@@ -2668,7 +2688,11 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
       <span class="lg-cal">上段＝ダイヤ番号 ／ 下段＝出退勤時間<br>
       <span class="rc-legend-off">緑は公休</span>・</span><span class="lg-list">行をタップすると、その日の詳しい内容（時間外の入力）が開きます<br></span>⭐は表示中の月を保存します
     </div>
-    <button class="rc-save-btn only-single" onclick="saveCurrentCal()">⭐ マイページに保存</button>
+    <!-- 2026-12-19 乗務員さんより「月のカレンダーをスクショすると下がはみ出る」→ 1か月まるごと1枚の画像にする -->
+    <div class="rc-btns">
+      <button class="rc-save-btn only-single" onclick="saveCurrentCal()">⭐ マイページに保存</button>
+      <button class="rc-save-btn rc-img-btn" onclick="rcImgOpen()">📷 画像で保存</button>
+    </div>
   </div>
 </div>
 
@@ -10371,6 +10395,253 @@ function openResultCal(){
   rcFit();          // 表示してからでないと大きさを測れない
   rlScrollToday();  // リストで今月なら、今日の行から見せる
   beep(880,70,0);   // 開いた時の音
+}
+/* ==== 月カレンダーを1か月まるごと1枚の画像にする（2026-12-19 乗務員さんより） ====
+   スクショだと下の週がはみ出るため。画面のマス（#resCalGrid）をそのまま読み取って、キャンバスに描き直す。
+   マスの中身は renderResultCal が作ったものなので、画面と同じ（代走・公出・年休・中間・備考・メモの印）。
+   リスト表示の時も、裏で作っている月のマスから描く。
+   保存：iPhone は「保存・共有」→「画像を保存」で写真に入る。Android は「保存・共有」か「端末に保存」（ダウンロード）。
+   どちらもアプリの中だけで作るので、通信はしない */
+function rcImgRead(){
+  const grid=document.getElementById('resCalGrid');
+  if(!grid) return null;
+  const cells=[];
+  [].forEach.call(grid.children, function(el){
+    if(el.classList.contains('rc-deco')){
+      const m=(el.getAttribute('style')||'').match(/span\s*(\d+)/);
+      for(let i=0;i<(m?parseInt(m[1],10):1);i++) cells.push(null);
+      return;
+    }
+    if(el.classList.contains('empty')){ cells.push(null); return; }
+    const k=el.classList;
+    const c={date:'', dno:'', items:[],
+      sun:k.contains('sun')||k.contains('hol'), sat:k.contains('sat'), today:k.contains('today'), nodata:k.contains('nodata'),
+      bg: k.contains('has-leave')?'leave' : k.contains('has-rest')?'rest' : k.contains('has-kyu')?'kyu' : k.contains('has-sub')?'sub' : ''};
+    const q=function(sel){ const e=el.querySelector(sel); return e ? e.textContent.trim() : ''; };
+    c.date=q('.rc-date'); c.dno=q('.rc-dno');
+    const st=el.querySelector('.rc-stamp.leave, .rc-stamp.rest');   // 年休・指定公休の札（画面でも時刻の上に出る）
+    if(st) c.items.push({t:'lab', s:st.textContent.trim(), k:st.classList.contains('leave') ? 'leave' : 'rest'});
+    const body=el.querySelector('.rc-body');
+    if(body) [].forEach.call(body.children, function(b){
+      const s=b.textContent.trim(), bk=b.classList;
+      if(bk.contains('rc-subl'))      c.items.push({t:'lab', s:s, k:bk.contains('kyu') ? 'kyu' : bk.contains('sub') ? 'sub' : 'plain'});
+      else if(bk.contains('rc-naka')) c.items.push({t:'naka', s:s});
+      else if(bk.contains('rc-line')) c.items.push({t:'time', s:s, sm:bk.contains('rc-sm')});
+      else if(bk.contains('rc-sep'))  c.items.push({t:'sep'});
+      else if(bk.contains('rc-off'))  c.items.push({t:'off', s:s});
+      else if(bk.contains('rc-note2'))c.items.push({t:'note', s:s});
+      else if(bk.contains('rc-memo-mark')) c.items.push({t:'memo', s:s});
+    });
+    cells.push(c);
+  });
+  while(cells.length%7) cells.push(null);
+  return cells;
+}
+/* 備考を、決まった幅で2行までに分ける */
+function rcImgWrap(g, text, maxW, maxLines){
+  const out=[]; let line='';
+  for(const ch of String(text)){
+    if(g.measureText(line+ch).width>maxW){
+      out.push(line); line=ch;
+      if(out.length>=maxLines){ out[maxLines-1]=out[maxLines-1].slice(0,-1)+'…'; return out; }
+    }else line+=ch;
+  }
+  if(line) out.push(line);
+  return out.slice(0,maxLines);
+}
+function rcImgBuild(){
+  const cells=rcImgRead();
+  if(!cells || !cells.length) return null;
+  const MIN=(getComputedStyle(document.documentElement).getPropertyValue('--mincho')||'').trim() || 'serif';
+  const SANS="'Noto Sans JP','Hiragino Sans',sans-serif";
+  const W=1080, PAD=24, GAP=3, CW=(W-PAD*2-GAP*6)/7;
+  const HEAD=150, DW=64, TOPH=104;
+  /* 中身の高さ（字の大きさ） */
+  const FS={lab:30, naka:32, time:44, sm:38, off:54, note:23, memo:22};
+  const itemH=function(it){
+    if(it.t==='lab') return 46;
+    if(it.t==='naka') return 40;
+    if(it.t==='time') return it.sm ? 44 : 52;
+    if(it.t==='sep') return 12;
+    if(it.t==='off') return 70;
+    if(it.t==='note') return 0;     // 行の数で決まる（下で数える）
+    if(it.t==='memo') return 38;
+    return 0;
+  };
+  const cv=document.createElement('canvas');
+  const g0=cv.getContext('2d');
+  g0.font='700 '+FS.note+'px '+MIN;
+  cells.forEach(function(c){
+    if(!c) return;
+    c.items.forEach(function(it){ if(it.t==='note'){ it.lines=rcImgWrap(g0, it.s, CW-14, 2); it.h=it.lines.length*28+4; } else it.h=itemH(it); });
+    c.bodyH=c.items.reduce(function(a,it){ return a+it.h; },0);
+  });
+  /* 週ごとの高さ（いちばん中身の多いマスに合わせる） */
+  const weeks=cells.length/7, rowH=[];
+  for(let w=0; w<weeks; w++){
+    let mx=0;
+    for(let i=0;i<7;i++){ const c=cells[w*7+i]; if(c) mx=Math.max(mx, c.bodyH); }
+    rowH.push(Math.max(250, TOPH+mx+22));
+  }
+  const gridH=rowH.reduce(function(a,b){ return a+b; },0)+GAP*(weeks+1);
+  const FOOT=70;
+  const H=PAD+HEAD+DW+gridH+FOOT;
+  cv.width=W; cv.height=Math.ceil(H);
+  const g=cv.getContext('2d');
+  /* 台紙 */
+  g.fillStyle='#f4ead2'; g.fillRect(0,0,W,H);
+  /* 月の帯 */
+  const bg=g.createLinearGradient(0,PAD,0,PAD+HEAD);
+  bg.addColorStop(0,'#2b3a63'); bg.addColorStop(1,'#1c2a4f');
+  g.fillStyle=bg; rcImgRound(g, PAD, PAD, W-PAD*2, HEAD+8, 22, true); g.fill();
+  g.strokeStyle='#c9a24a'; g.lineWidth=4; rcImgRound(g, PAD, PAD, W-PAD*2, HEAD+DW+gridH, 22, false); g.stroke();
+  g.textAlign='center'; g.textBaseline='middle';
+  g.fillStyle='#fbf3dc'; g.font='900 72px '+MIN;
+  g.shadowColor='rgba(226,196,122,.55)'; g.shadowBlur=14;
+  g.fillText(document.getElementById('resCalMonth').textContent.trim(), W/2, PAD+HEAD/2+2);
+  g.shadowBlur=0;
+  g.strokeStyle='rgba(226,196,122,.8)'; g.lineWidth=3;
+  g.beginPath(); g.moveTo(W/2-150, PAD+HEAD-22); g.quadraticCurveTo(W/2, PAD+HEAD-34, W/2+150, PAD+HEAD-22); g.stroke();
+  /* 曜日の段 */
+  let y=PAD+HEAD;
+  g.fillStyle='#cdb47a'; g.fillRect(PAD, y, W-PAD*2, DW+gridH);
+  const DWN=['日','月','火','水','木','金','土'];
+  for(let i=0;i<7;i++){
+    const x=PAD+i*(CW+GAP);
+    const gd=g.createLinearGradient(0,y,0,y+DW); gd.addColorStop(0,'#fbf4e3'); gd.addColorStop(1,'#f1e4c6');
+    g.fillStyle=gd; g.fillRect(x, y, CW, DW-GAP);
+    g.fillStyle = i===0 ? '#c0261f' : i===6 ? '#1f4fa8' : '#1c2a4f';
+    g.font='900 34px '+MIN; g.fillText(DWN[i], x+CW/2, y+DW/2);
+  }
+  y+=DW;
+  /* マス */
+  const BG={'':['#fffbf1','#efe1c1'], sub:['#efe4fb','#f7f0e6'], kyu:['#e2edfa','#f5f1e6'], leave:['#fbe3e6','#f7f0e6'], rest:['#def3e4','#f5f1e6']};
+  const LAB={sub:['#6b3fa0','#8a63c0'], kyu:['#2459a6','#4a7cc6'], leave:['#b3304a','#c4405a'], rest:['#1f7a3f','#2e8b4e'], plain:['#14213d','#9aabc6']};
+  for(let w=0; w<weeks; w++){
+    const rh=rowH[w];
+    for(let i=0;i<7;i++){
+      const c=cells[w*7+i], x=PAD+i*(CW+GAP);
+      const cg=g.createRadialGradient(x+CW/2, y+rh*0.42, 4, x+CW/2, y+rh*0.42, rh*0.75);
+      const col=BG[(c && c.bg) || ''];
+      cg.addColorStop(0, c && c.today ? '#fff8dc' : col[0]); cg.addColorStop(1, c && c.today ? '#ffd978' : col[1]);
+      g.fillStyle=cg; g.fillRect(x, y, CW, rh);
+      if(!c) continue;
+      g.save();
+      if(c.nodata) g.globalAlpha=.4;
+      if(c.today){ g.strokeStyle='#e8590c'; g.lineWidth=5; g.strokeRect(x+2.5, y+2.5, CW-5, rh-5); }
+      /* 日付 */
+      g.textAlign='left'; g.textBaseline='alphabetic';
+      g.fillStyle = c.sun ? '#c0261f' : c.sat ? '#1f4fa8' : '#1c2a4f';
+      g.font='900 50px '+MIN; g.fillText(c.date, x+10, y+52);
+      /* 番号の札 */
+      if(c.dno){
+        g.font='900 '+(c.dno.length>5 ? 22 : 30)+'px '+SANS;
+        const tw=Math.min(g.measureText(c.dno).width, CW-30), bw=tw+26, bx=x+(CW-bw)/2, by=y+60;
+        g.fillStyle='#8798b5'; rcImgRound(g, bx, by+3, bw, 38, 19, true); g.fill();
+        const pg=g.createLinearGradient(0,by,0,by+38); pg.addColorStop(0,'#ffffff'); pg.addColorStop(1,'#d3dcea');
+        g.fillStyle=pg; rcImgRound(g, bx, by, bw, 38, 19, true); g.fill();
+        g.strokeStyle='#9aabc6'; g.lineWidth=1.5; g.stroke();
+        g.fillStyle='#0f1a33'; g.textAlign='center'; g.textBaseline='middle';
+        g.fillText(c.dno, x+CW/2, by+20, CW-30);
+      }
+      /* 中身（画面と同じく、残りの高さの真ん中に寄せる） */
+      let yy=y+TOPH+Math.max(0, (rh-TOPH-12-c.bodyH)/2);
+      g.textAlign='center'; g.textBaseline='middle';
+      const cx=x+CW/2;
+      c.items.forEach(function(it){
+        if(it.t==='lab'){
+          const cc=LAB[it.k]||LAB.plain;
+          g.font='900 '+(it.s.length>3 ? 24 : FS.lab)+'px '+MIN;
+          const tw=Math.min(g.measureText(it.s).width, CW-24), bw=tw+20;
+          g.fillStyle='#fff'; rcImgRound(g, cx-bw/2, yy+3, bw, 38, 8, true); g.fill();
+          g.strokeStyle=cc[1]; g.lineWidth=3; g.stroke();
+          g.fillStyle=cc[0]; g.fillText(it.s, cx, yy+23, CW-24);
+        }else if(it.t==='naka'){
+          g.fillStyle='#c7362b'; g.font='900 '+FS.naka+'px '+MIN; g.fillText(it.s, cx, yy+20);
+        }else if(it.t==='time'){
+          g.fillStyle='#14213d'; g.font='900 '+(it.sm ? FS.sm : FS.time)+'px '+MIN;
+          g.lineWidth=1.6; g.strokeStyle='#14213d';
+          g.fillText(it.s, cx, yy+it.h/2, CW-10); g.strokeText(it.s, cx, yy+it.h/2, CW-10);   // 画面と同じく、ふちを足して太く
+        }else if(it.t==='sep'){
+          g.strokeStyle='rgba(160,128,64,.8)'; g.lineWidth=2; g.setLineDash([6,5]);
+          g.beginPath(); g.moveTo(x+16, yy+6); g.lineTo(x+CW-16, yy+6); g.stroke(); g.setLineDash([]);
+        }else if(it.t==='off'){
+          g.fillStyle='#1f6b35'; g.font='900 '+FS.off+'px '+MIN; g.fillText(it.s, cx, yy+38);
+        }else if(it.t==='note'){
+          g.fillStyle='#5a4526'; g.font='700 '+FS.note+'px '+MIN;
+          it.lines.forEach(function(l,n){ g.fillText(l, cx, yy+16+n*28); });
+        }else if(it.t==='memo'){
+          g.font='800 '+FS.memo+'px '+SANS;
+          const tw=Math.min(g.measureText(it.s).width, CW-24), bw=tw+16;
+          const mg=g.createLinearGradient(0,yy+4,0,yy+34); mg.addColorStop(0,'#f9b24a'); mg.addColorStop(1,'#e8801c');
+          g.fillStyle=mg; rcImgRound(g, cx-bw/2, yy+5, bw, 30, 7, true); g.fill();
+          g.fillStyle='#fff'; g.fillText(it.s, cx, yy+21, CW-24);
+        }
+        yy+=it.h;
+      });
+      g.restore();
+    }
+    y+=rh+GAP;
+  }
+  /* 下の段 */
+  g.textAlign='right'; g.textBaseline='middle';
+  g.fillStyle='rgba(60,40,10,.55)'; g.font='700 26px '+SANS;
+  g.fillText('出退勤検索くん', W-PAD-6, H-FOOT/2);
+  g.textAlign='left';
+  const who=(typeof cardDiaName==='function') ? cardDiaName() : '';
+  if(who){ g.fillText(who, PAD+6, H-FOOT/2); }
+  const ym=_rcYM;
+  return {canvas:cv, name:'カレンダー_'+ym.getFullYear()+'-'+String(ym.getMonth()+1).padStart(2,'0')+'.png'};
+}
+/* 角の丸い四角の道すじ */
+function rcImgRound(g, x, y, w, h, r, fill){
+  g.beginPath();
+  g.moveTo(x+r, y); g.lineTo(x+w-r, y); g.quadraticCurveTo(x+w, y, x+w, y+r);
+  g.lineTo(x+w, y+h-r); g.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  g.lineTo(x+r, y+h); g.quadraticCurveTo(x, y+h, x, y+h-r);
+  g.lineTo(x, y+r); g.quadraticCurveTo(x, y, x+r, y); g.closePath();
+}
+let _rcImg=null;
+function rcImgOpen(){
+  let c=null;
+  try{ c=rcImgBuild(); }catch(e){ c=null; }
+  if(!c){ showToast('画像を作れませんでした'); return; }
+  _rcImg=c;
+  let v=document.getElementById('rcImgView');
+  if(!v){
+    v=document.createElement('div'); v.id='rcImgView';
+    v.innerHTML='<div class="ri-top"><span>📷 この月の画像</span><button onclick="rcImgClose()">✕ 閉じる</button></div>'
+      +'<img id="rcImgPic" alt="月のカレンダー">'
+      +'<div class="ri-btns"><button onclick="rcImgShare()">📤 保存・共有</button>'
+      +'<button class="sub" onclick="rcImgDownload()">⬇ 端末に保存（ダウンロード）</button></div>'
+      +'<div class="ri-hint">iPhone：「📤 保存・共有」→<b>「画像を保存」</b>で写真に入ります。<br>'
+      +'Android：「📤 保存・共有」から送り先を選ぶか、「⬇ 端末に保存」でダウンロードに入ります。<br>'
+      +'LINEなどにそのまま送ることもできます。</div>';
+    v.addEventListener('click', function(e){ if(e.target===v) rcImgClose(); });
+    document.body.appendChild(v);
+  }
+  document.getElementById('rcImgPic').src=c.canvas.toDataURL('image/png');
+  v.scrollTop=0;
+  v.classList.add('on');
+}
+function rcImgClose(){ const v=document.getElementById('rcImgView'); if(v) v.classList.remove('on'); }
+function rcImgShare(){
+  const c=_rcImg; if(!c) return;
+  c.canvas.toBlob(function(blob){
+    if(!blob){ rcImgDownload(); return; }
+    let file=null;
+    try{ file=new File([blob], c.name, {type:'image/png'}); }catch(e){}
+    if(file && navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file]}).catch(function(){});
+    }else rcImgDownload();
+  },'image/png');
+}
+function rcImgDownload(){
+  const c=_rcImg; if(!c) return;
+  const a=document.createElement('a');
+  a.download=c.name; a.href=c.canvas.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+  showToast('画像を保存しました');
 }
 function closeResultCal(){
   document.getElementById('resCalModal').classList.remove('active');
