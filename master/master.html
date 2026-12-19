@@ -10782,10 +10782,9 @@ function rcImgOpen(){
     v=document.createElement('div'); v.id='rcImgView';
     v.innerHTML='<div class="ri-top"><span id="rcImgTtl">📷 この月の画像</span><button onclick="rcImgClose()">✕ 閉じる</button></div>'
       +'<img id="rcImgPic" alt="月のカレンダー">'
-      +'<div class="ri-btns"><button onclick="rcImgShare()">📤 保存・共有</button>'
-      +'<button class="sub" onclick="rcImgDownload()">⬇ 端末に保存（ダウンロード）</button></div>'
+      +'<div class="ri-btns"><button onclick="rcImgShare()">📤 保存・共有</button></div>'   /* 端末に保存（ダウンロード）は動かなかったので外した（2026-12-19） */
       +'<div class="ri-hint">iPhone：「📤 保存・共有」→<b>「画像を保存」</b>で写真に入ります。<br>'
-      +'Android：「📤 保存・共有」から送り先を選ぶか、「⬇ 端末に保存」でダウンロードに入ります。<br>'
+      +'Android：「📤 保存・共有」から保存先や送り先を選んでください。<br>'
       +'LINEなどにそのまま送ることもできます。</div>';
     v.addEventListener('click', function(e){ if(e.target===v) rcImgClose(); });
     document.body.appendChild(v);
