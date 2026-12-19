@@ -1614,3 +1614,21 @@ apps.json の NEXT_REV / NEXT_JSON
 
 ## 2026-12-18 更新履歴の文を少し直した
 - 12/17 の取扱説明書の履歴を「改名し、本のようにページをめくって読めるようにまとめました」に（「わかりやすく」を取った）。6つの logs.html。sw の版だけ上げた。
+
+## 2026-12-19 本来のダイヤにも「便を選ぶ」・言葉の直し（v4.79 のまま・更新履歴なし）
+- つとむーんTさんより：「本来のダイヤは、どう乗りましたか？」→「本来のダイヤは？」、「付いたダイヤ」→「付けるダイヤ」（取扱説明書も）。
+  本来のダイヤの「乗らない」の後ろに「便を選ぶ」。減便（拘束を合わせるため）や育西・近大・帝大の休みで走らない便がある日に使う。
+  真ん中の便なら労働・拘束は変えない。途中で終わる／途中から乗る（次に別のダイヤが付く）なら計算し直す。
+- 画面：#otBaseParts に 5つ目のボタン #otBasePickBtn（otSetBase('pick')）。便の一覧が無い日は隠す。5つの時は .ot-parts5（上3・下2）。
+  一覧は付けるダイヤと同じ otPickRowsHtml（ここから↓・ここまで↑あり）。otBasePickTog/From/To/All → otBasePickSet。
+  「🚌 乗らなかった便がある」ボタンと otBasePickToggle/otBasePickSave は消した。
+- 数え方：otBasePickCalc（付けるダイヤの otPickFill と同じく otPickCut。前に乗る付けるダイヤの退勤から60分以内なら続けて数える）。
+  記録は rec.base='all' ＋ rec.basePick={d, o, w, cs, ce, j}（端を切った時だけ o 以下）。全部に✓なら basePick は残さない。
+  付けるダイヤが無くても basePick があれば保存できる（kind '減便'・時間外0）。
+- 新しい関数：otBaseCut(r)（端を切った日）、otCutSlot(slot,p)、otOwnSlot(r,slot)（乗る部分の勤務）、otHasSub(r)（代走・振替・減便の日）、otHasPlan(r)（ダイヤ内容を記録で組む日）。
+  otSubWord：端を切って付けるダイヤあり＝振替、無し＝減便。
+- otCalc に5つ目の引数 basePick。端を切った時は 走らなかった分＝（もとの拘束−乗る部分の拘束）×0.8。本来を途中から乗る分は同じバスの10分を引かない（otSameBus の own に cutS）。
+- otOwnSlot を通すようにした所：検索結果のカード・今日の枠・次の出勤・絵・読み上げ・realDutyHtml・印・カウントダウン（shiftPairsForDate）・
+  otDaySpan・limitTotals・revCollect・rcRealList（カレンダー・リスト・一括保存・先取り）・navPlan／navIoByRec／navPvAvail。
+- 12/16〜18 の「乗らなかった便がある」の記録（d だけ・base が前半／後半のことも）はそのまま読める。開き直すと「便を選ぶ」で開く。
+- テスト：/tmp/tochu/bp1.py（1番 12/21。真ん中を外す・15:00まで・＋31番・まるごとに戻す・6:37から）。

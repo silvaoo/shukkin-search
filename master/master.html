@@ -2051,6 +2051,10 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
   font-size:calc(13px * var(--fs, 1)); font-weight:bold; cursor:pointer; font-family:'Noto Sans JP',sans-serif; }
 /* 便を選ぶ（2026-12-16） */
 .ot-parts .ot-part{ min-width:0; }
+/* 本来のダイヤのボタンが5つの時（便を選ぶがある日）は、上に3つ・下に2つ（2026-12-19） */
+.ot-parts.ot-parts5{ display:grid; grid-template-columns:repeat(6,1fr); }
+.ot-parts.ot-parts5 .ot-part{ grid-column:span 2; }
+.ot-parts.ot-parts5 .ot-part:nth-child(n+4){ grid-column:span 3; }
 .ot-pickbase{ display:block; width:100%; margin-top:8px; padding:9px 8px; border-radius:9px; border:1px dashed var(--border);
   background:transparent; color:var(--note); font-weight:bold; font-size:calc(13px * var(--fs, 1)); cursor:pointer; font-family:'Noto Sans JP',sans-serif; }
 .ot-pickbase.on{ border-style:solid; border-color:#4a9cff; color:#4a9cff; }
@@ -2790,20 +2794,22 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
       <p class="ot-hint" id="otKyuHint"></p>
 
       <div id="otBaseWrap">
-        <label class="ot-lb">本来のダイヤは、どう乗りましたか？</label>
-        <div class="ot-parts">
+        <!-- 2026-12-19 乗務員さんより「どう乗りましたか？は過去形なので『本来のダイヤは？』だけで良い」 -->
+        <label class="ot-lb">本来のダイヤは？</label>
+        <!-- 「乗らない」の後ろに「便を選ぶ」（2026-12-19）。減便・育西や近大・帝大の休みで走らない便を外す。
+             便の一覧が無い日（ダイヤ内容のデータが無い）は「便を選ぶ」を隠して4つにする -->
+        <div class="ot-parts" id="otBaseParts">
           <button class="ot-part on" id="otBaseAll"    onclick="otSetBase('all')">まるごと乗る</button>
           <button class="ot-part"    id="otBaseFirst"  onclick="otSetBase('first')">前半だけ</button>
           <button class="ot-part"    id="otBaseSecond" onclick="otSetBase('second')">後半だけ</button>
           <button class="ot-part"    id="otBaseNone"   onclick="otSetBase('none')">乗らない</button>
+          <button class="ot-part"    id="otBasePickBtn" style="display:none;" onclick="otSetBase('pick')">便を選ぶ</button>
         </div>
-        <!-- 急に無くなった便がある日（2026-12-16）。✓を外した便はダイヤ内容に出さない -->
-        <button class="ot-pickbase" id="otBasePickBtn" style="display:none;" onclick="otBasePickToggle()">🚌 乗らなかった便がある（✓を外す）</button>
         <div id="otBasePick"></div>
       </div>
 
       <div id="otAddWrap">
-        <label class="ot-lb">付いたダイヤ（何本でも足せます）</label>
+        <label class="ot-lb">付けるダイヤ（何本でも足せます）</label>
         <div id="otAddList"></div>
         <button class="ot-addrow" onclick="otAddRow()">＋ もう1本ふやす</button>
       </div>
@@ -3036,8 +3042,8 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           <ol class="bk-steps">
             <li>各日の<b>「⏱ 時間外」</b>を押す</li>
             <li><b>この日は？</b> 勤務の日／公休（指定公休）／年休</li>
-            <li><b>本来のダイヤ</b> まるごと／前半だけ／後半だけ／乗らない</li>
-            <li><b>付いたダイヤ</b>の番号を入れて<b>「保存する」</b></li>
+            <li><b>本来のダイヤは？</b> まるごと／前半だけ／後半だけ／乗らない／便を選ぶ</li>
+            <li><b>付けるダイヤ</b>の番号を入れて<b>「保存する」</b></li>
           </ol>
           <div class="bk-pt">💡 時間外の数字は<b>手で直せます</b>。直した数字は、あとから上書きされません。</div>
           <div class="bk-pt">💡 計算は「労働時間」と「拘束×0.8」の多いほう。乗り継ぐ日は、点検の10分を自動で引きます。</div>
@@ -3073,10 +3079,10 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           </div>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-pick.jpg" alt="便を選ぶ画面" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-cases">
-            <div class="bk-case"><div class="bk-ct">自分のダイヤの便が急に無くなった</div>
-              <div class="bk-cd">本来のダイヤの下の<b>「🚌 乗らなかった便がある」</b> → その便の✓を外す<br><small>ダイヤ内容から消えます。時間外は変わりません</small></div></div>
+            <div class="bk-case"><div class="bk-ct">自分のダイヤが減便になった<br><small>育西・近大・帝大が休みで走らない便がある日も</small></div>
+              <div class="bk-cd">本来のダイヤは？<b>「便を選ぶ」</b> → 乗らない便の✓を外す<br>（後ろを全部やめる時は、最後に乗る便の<b>「ここまで↑」</b>）<br><small>真ん中の便なら、出退勤も労働時間もそのまま。途中で終わる・途中から乗る時は、乗った分で計算します。付けるダイヤが無くても保存できます</small></div></div>
             <div class="bk-case"><div class="bk-ct">番号の無い仕事（臨時・シャトル・1便だけ）</div>
-              <div class="bk-cd">付いたダイヤで<b>「臨時＆シャトル等」</b> → 始まりと終わりの時刻</div></div>
+              <div class="bk-cd">付けるダイヤで<b>「臨時＆シャトル等」</b> → 始まりと終わりの時刻</div></div>
           </div>
         </section>
 
@@ -3794,7 +3800,7 @@ function otActualBoxHtml(r, d, ownDial, ownSlot, extraCls){
                start:(o.match(/\d{1,2}:\d{2}/)||[''])[0]});
   }
   const b=otBaseOf(r);
-  if(ownSlot && b!=='none') push(ownSlot, b, ownDial+'番', 'own');
+  if(ownSlot && b!=='none') push(otOwnSlot(r, ownSlot), b, ownDial+'番', 'own');   // 便を選んで減らした分は乗る部分だけ
   (r.adds||[]).forEach(function(x){
     push(otAddSlot(x, d), x.part, otDN(x), kind);
   });
@@ -3820,7 +3826,7 @@ function otActualBoxHtml(r, d, ownDial, ownSlot, extraCls){
 function otCardActualHtml(row){
   if(IS_MULTI) return '';
   const r=otLoad()[row.iso];
-  if(!r || otIsLeave(r) || !r.adds || !r.adds.length) return '';
+  if(!r || otIsLeave(r) || !otHasSub(r)) return '';
   const d=new Date(row.iso+'T00:00:00');
   const bd=otBaseDial(d);
   if(bd===null || Number(bd)!==Number(row.dn)) return '';
@@ -4546,7 +4552,7 @@ function nextWorkDay(from){
     }
     const r=DB[dial];
     const slot=(r&&r[dt])?r[dt]:null;
-    if(slot && String(slot.o)!=='—') return {date:new Date(d), dial:dial, slot:slot};
+    if(slot && String(slot.o)!=='—') return {date:new Date(d), dial:dial, slot:otOwnSlot(rec, slot)};
   }
   return null;
 }
@@ -4611,7 +4617,7 @@ function otLeaveHtml(m,d,dtLabel,r){
 function otForDate(date){
   const all=otLoad();
   const r=all[toISO(date)];
-  return (r && ((r.adds && r.adds.length) || otIsKyu(r))) ? r : null;
+  return (r && (otHasSub(r) || otIsKyu(r))) ? r : null;
 }
 /* 登録した内容を、今日の表示に足して出す */
 function otTodayHtml(v,m,d,dtLabel,r){
@@ -4629,7 +4635,7 @@ function otTodayHtml(v,m,d,dtLabel,r){
   const isKyuDay = otIsKyu(r) || (!slot0 && !und0);
   const badge = isKyuDay
     ? '<span class="today-badge kyu">🔵 公休出勤</span>'
-    : '<span class="today-badge sub">⏱ '+(otSubWord(r)==='振替'?'振替':'代走あり')+'</span>';
+    : '<span class="today-badge sub">⏱ '+({振替:'振替', 減便:'減便'}[otSubWord(r)] || '代走あり')+'</span>';
   let h='<div class="off-wrap">'
       + stampHtml(toISO(dd0), !slot0 && !und0)
       + '<div class="today-head"><b>'+m+'/'+d+'（'+dtLabel+'）</b>'+badge+'</div>'
@@ -4699,12 +4705,12 @@ function buildCard(){
      本来のダイヤの絵を送ると、受け取った人も間違える。 */
   const otRec=otLoad()[toISO(today)];
   const otLeave=otIsOff(otRec);      // 年休・指定公休で休む日
-  const otSub=!!(otRec && otRec.adds && otRec.adds.length);
+  const otSub=otHasSub(otRec);
   let otList=[], otKyuDay=false;
   if(otSub){
     otKyuDay = otIsKyu(otRec) || (!slot && !undecided);
     if(!otKyuDay && otBaseOf(otRec)!=='none' && slot){
-      otList.push({dial:v, part:otBaseOf(otRec), slot:slot});
+      otList.push({dial:v, part:otBaseOf(otRec), slot:otOwnSlot(otRec, slot)});
     }
     otRec.adds.forEach(function(x){
       const s2=otAddSlot(x, (typeof date!=='undefined'?date:(typeof today!=='undefined'?today:new Date())));
@@ -4863,8 +4869,8 @@ function handleSpeakToday(){
     }
     speakText(text,'speakTodayBtn'); return;
   }
-  if(otRec && otRec.adds && otRec.adds.length){
-    const base0=(rec&&rec[dt]&&String(rec[dt].o)!=='—')?rec[dt]:null;
+  if(otHasSub(otRec)){
+    const base0=otOwnSlot(otRec, (rec&&rec[dt]&&String(rec[dt].o)!=='—')?rec[dt]:null);
     const isKyuDay = otIsKyu(otRec) || (!base0 && !(rec&&rec[dt]&&String(rec[dt].o)==='—'));
     text += isKyuDay ? `本来は${v}番ダイヤで公休ですが、公休出勤です。`
                      : `本来は${v}番ダイヤですが、代走・振替があります。`;
@@ -5190,7 +5196,7 @@ function otPartStartMin(x){
    「出勤は」は本来のダイヤも含めて、いちばん早い時刻を出す */
 function realDutyHtml(iso, dn){
   const r=otLoad()[iso];
-  if(!r || otIsLeave(r) || !r.adds || !r.adds.length) return '';
+  if(!r || otIsLeave(r) || !otHasSub(r)) return '';
   /* 勤務時間の枠に実際に乗るものを並べた日（otCardActualHtml）は、ここは出さない（2026-11-07） */
   if(!IS_MULTI && dn!==undefined){
     const bd0x=otBaseDial(new Date(iso+'T00:00:00'));
@@ -5208,7 +5214,7 @@ function realDutyHtml(iso, dn){
   if(otBaseOf(r)!=='none'){
     const bd=bdUp;
     const rec=(bd!==null)?DB[bd]:null;
-    const sl=(rec&&rec[dt]&&String(rec[dt].o)!=='—')?rec[dt]:null;
+    const sl=otOwnSlot(r, (rec&&rec[dt]&&String(rec[dt].o)!=='—')?rec[dt]:null);
     if(sl) list.push({dial:bd, part:otBaseOf(r), slot:sl, base:true});
   }
   r.adds.forEach(function(x){
@@ -5235,8 +5241,10 @@ function realDutyHtml(iso, dn){
     if(a0.part==='second' && otBaseOf(r)==='first') what='後半だけ '+otDN(a0)+'に替わりました';
     else if(a0.part==='first' && otBaseOf(r)==='second') what='前半だけ '+otDN(a0)+'に替わりました';
     else if(a0.part==='all' && otBaseOf(r)==='none')      what='まるごと '+otDN(a0)+'に替わりました';
+    else if(otBaseCut(r))                                 what='本来のダイヤを減らして '+otDN(a0)+'が付きました';
     else if(otBaseOf(r)==='all')                          what=otDN(a0)+'が足されました';
   }
+  if(!isKyuDay && otBaseCut(r) && !(r.adds && r.adds.length)) what='本来のダイヤの便が減りました';
   let h='<div class="real-duty'+(isKyuDay?' is-kyu':'')+'">'
       + '<div class="rd-ttl">'
       + (isKyuDay ? '🔵 公休出勤で出るのは' : '🚌 この日に実際に出るのは')
@@ -5260,6 +5268,7 @@ function realDutyHtml(iso, dn){
   if(baseAbove && has0){
     const b=otBaseOf(r);
     if(isKyuDay)          note='<b>指定公休のため、上の '+bdUp+'番 には乗りません。</b>';
+    else if(otBaseCut(r)) note='<b>上の '+bdUp+'番 は便が減って、'+rcSegs({o:r.basePick.o},'all').map(function(g){ return g.s+'〜'+g.e; }).join('・')+' です。</b>';
     else if(b==='all')    note='上の '+bdUp+'番 もまるごと乗ります。';
     else if(b==='first')  note='<b>上の '+bdUp+'番 は前半だけ乗ります。</b>';
     else if(b==='second') note='<b>上の '+bdUp+'番 は後半だけ乗ります。</b>';
@@ -5292,7 +5301,7 @@ function stampHtml(iso, offDay){
   else if(otIsRest(r)){ cls='stamp-rest stamp-shitei'; txt='<span>指定</span><span>公休</span>'; }   // 2026-12-15 追加
   else if(otIsShiteiKyu(iso, r)){ cls='stamp-kyu stamp-shitei'; txt='<span>指定</span><span>公出</span>'; }   // 2026-11-07 追加
   else if(otIsKyu(r)){ cls='stamp-kyu'; txt='公出'; }
-  else if(r && r.adds && r.adds.length){ cls='stamp-sub'; txt=otSubWord(r); }   // 代走 か 振替
+  else if(otHasSub(r)){ cls='stamp-sub'; txt=otSubWord(r); }   // 代走・振替・減便
   else return '';
   /* 日付から傾きを決める。同じ日はいつ見ても同じ、隣の日とは違う傾きになる。
      右にも左にも倒れるようにして、押し方の雑さを出す。 */
@@ -5428,10 +5437,10 @@ function shiftPairsForDate(v, today){
 
   if(otIsOff(rec0)) return null;                 // 年休・指定公休で休んだ日は数えない
 
-  if(rec0 && rec0.adds && rec0.adds.length){
+  if(otHasSub(rec0)){
     // 実際に出る本数を集めて、時刻の早い順に並べる
     const list=[];
-    const own=(DB[v]&&DB[v][dt]&&String(DB[v][dt].o)!=='—')?DB[v][dt]:null;
+    const own=otOwnSlot(rec0, (DB[v]&&DB[v][dt]&&String(DB[v][dt].o)!=='—')?DB[v][dt]:null);
     if(own && otBaseOf(rec0)!=='none'){
       const pr=shiftPairsOf(own.o);
       if(pr){
@@ -6424,7 +6433,33 @@ function otBaseOf(r){
    本来のダイヤを乗らない（前半だけ・後半だけも）で、代わりに別のダイヤを走った＝「振替」。
    長いダイヤに替わる日も、予備バーのように長い勤務から短いダイヤに替わる日（時間外は付かない）も振替。
    時間外の計算（otCalc の kind）と同じ分け方。 */
-function otSubWord(r){ return otBaseOf(r)==='all' ? '代走' : '振替'; }
+function otSubWord(r){
+  /* 本来のダイヤを便を選んで減らした日（2026-12-19）。別のダイヤも付けば振替、付かなければ減便 */
+  if(otBaseCut(r)) return (r.adds && r.adds.length) ? '振替' : '減便';
+  return otBaseOf(r)==='all' ? '代走' : '振替';
+}
+/* ==== 本来のダイヤの「便を選ぶ」（2026-12-19 乗務員さんより） ====
+   拘束時間を合わせるために本来のダイヤを減便させられる日や、育西・近大・帝大の休みで走らない便がある日。
+   記録：rec.base = 'all'、rec.basePick = {d:[乗る便の発車時刻…], o, w, cs, ce, j}（付けるダイヤの a.pick と同じ形）
+     ・真ん中の便を外しただけ（d だけ）… 出退勤・労働・拘束は変えない。ダイヤ内容から消えるだけ
+     ・途中で終わる／途中から乗る（o・w がある）… 乗る部分の出退勤（o）と労働の目安（w）で、
+       時間外・拘束・1日の通し・ふりかえり・カレンダーなどを数える
+   2026-12-16〜18 の「🚌 乗らなかった便がある」で入れた記録（d だけ、base が前半・後半のことも）はそのまま読める */
+/* 本来のダイヤの端を切った日か（真ん中の便を外しただけなら false） */
+function otBaseCut(r){ return !!(r && r.basePick && r.basePick.o && otBaseOf(r)!=='none'); }
+/* 勤務 slot を、便を選んだ分 p で切った写し。切っていなければそのまま。o0・w0 は使わない（同じバスの10分と混ざるため） */
+function otCutSlot(slot, p){
+  if(!slot || !p || !p.o) return slot;
+  return Object.assign({}, slot, {o:p.o, w:p.w, n:(p.ce ? '' : (slot.n||'')), cutS:!!p.cs, baseCut:true, oFull:slot.o, wFull:slot.w});
+}
+/* その日の記録で、本来のダイヤに実際に乗る部分の勤務 */
+function otOwnSlot(r, slot){ return otBaseCut(r) ? otCutSlot(slot, r.basePick) : slot; }
+/* 代走・振替・減便など、実際に乗るものが本来と違う日（公休出勤は otIsKyu で見る） */
+function otHasSub(r){ return !!(r && ((r.adds && r.adds.length) || otBaseCut(r))); }
+/* ダイヤ内容を記録で組み立てる日（便を外しただけの日も入れる） */
+function otHasPlan(r){
+  return !!(r && ((r.adds && r.adds.length) || otIsKyu(r) || (r.basePick && r.basePick.d && otBaseOf(r)!=='none')));
+}
 /* 時間外先取り検索のリンク（#xt=…）で開いた時は、送ってくれた人の勤務で見せる（2026-11-23）。
    その間は記録も番号も、リンクに入っているものを使い、何も保存しない（見る人の記録を書き換えないため）。
    var にしてあるのは、ここより前で otLoad が呼ばれても止まらないようにするため */
@@ -6608,7 +6643,11 @@ function otSameBus(date, ownSlot, base, adds){
   out.adds=list.slice();
   if((adds||[]).some(function(a){ return a.code===OT_RINJI; })) return out;
   const segs=[];
-  if(ownSlot && base && base!=='none') sbSegs(ownSlot, base).forEach(function(g){ g.src='own'; segs.push(g); });
+  if(ownSlot && base && base!=='none') sbSegs(ownSlot, base).forEach(function(g, k){
+    g.src='own';
+    if(k===0 && ownSlot.cutS) g.cut=true;   // 本来のダイヤを途中から乗る分（2026-12-19）
+    segs.push(g);
+  });
   (adds||[]).forEach(function(a,i){
     sbSegs(list[i], a.part||'all').forEach(function(g,k){
       g.src=i;
@@ -6641,10 +6680,16 @@ function otEvalAdd(slot, part, kyu){
 
    時間外 = 実際に出た評価時間の合計 − 本来の評価時間（0未満は0）
    公休の日は本来がゼロなので、そのまま「付いた分の評価時間」になる。 */
-function otCalc(date, base, adds, forceKyu){
+function otCalc(date, base, adds, forceKyu, basePick){
   const dt=dayType(date);
   // 指定公休の日はデータ上ふつうの勤務日なので、利用者が「公休」と言えばそちらを優先する
-  const baseSlot=forceKyu ? null : otBaseSlot(date);
+  const baseFull=forceKyu ? null : otBaseSlot(date);
+  /* 本来のダイヤを便を選んで減らした日（2026-12-19）。端を切った時は、乗る部分の出退勤・労働で数える。
+     真ん中の便を外しただけなら、出退勤も労働もそのまま */
+  const bPick = (baseFull && base && base!=='none' && basePick && basePick.d) ? basePick : null;
+  const bCut  = !!(bPick && bPick.o);
+  if(bPick) base='all';
+  const baseSlot = bCut ? otCutSlot(baseFull, bPick) : baseFull;
   const baseDial=otBaseDial(date);
   const rows=[];
   let addEval=0, addLabor=0, addHeld=0, formLab=[];
@@ -6696,6 +6741,16 @@ function otCalc(date, base, adds, forceKyu){
             rows:rows, ot:0,
             how:'当日決まる勤務の日に、代わりに走ったダイヤです。出勤の日なので、公出にも時間外にもなりません'};
   }
+  // 本来のダイヤの便が減っただけの日（付けるダイヤは無し）。時間外は付かない
+  if(rows.length===0 && bPick){
+    const bw0 = bCut ? otPickWord({pick:bPick})+'乗る' : '真ん中の便を外す';
+    return {ok:true, kind:'減便', baseDial:baseDial,
+            baseLabel:baseSlot.o+'（労働 '+baseSlot.w+'）／'+bw0,
+            baseO:baseSlot.o, baseW:baseSlot.w, baseKeep:'all', baseWord:bw0,
+            rows:[], ot:0,
+            how: bCut ? '本来のダイヤの便が減って、乗る部分は 拘束 '+otFmt(otHeld(baseSlot.o))+'（もとは '+otFmt(otHeld(baseFull.o))+'）。時間外は付きません'
+                      : '真ん中の便を外しただけなので、出退勤も労働時間もそのままです。時間外は付きません'};
+  }
   // 公休の日は、番号が分からなくても（他営業所のダイヤなど）公出として扱える
   if(rows.length===0){
     if(!baseSlot){
@@ -6733,18 +6788,21 @@ function otCalc(date, base, adds, forceKyu){
                 : (base==='none') ? 'all'          // まるごと降りた
                 : (base==='first') ? 'second'      // 前半だけ乗った＝後半を降りた
                 : 'first';                         // 後半だけ乗った＝前半を降りた
-  const dropVal = dropped ? otHeldPart(baseSlot.o, dropped) * 0.8 : 0;
+  /* 便を選んで端を切った分は、減った拘束（もとの拘束 − 乗る部分の拘束）×0.8 を「走らなかった分」とする（2026-12-19） */
+  const dropVal = bCut ? Math.max(0, otHeld(baseFull.o) - otHeld(baseSlot.o)) * 0.8
+                : dropped ? otHeldPart(baseSlot.o, dropped) * 0.8 : 0;
   // 本来のダイヤ側が「前と同じバス」で10分遅くなったら、そのぶん実際に働いた時間が減る
   const ot = Math.max(0, Math.round(addEval - dropVal - sb.ownCut));
 
-  const baseWord = base==='all'?'まるごと乗る':base==='none'?'乗らない'
+  const baseWord = bCut ? otPickWord({pick:bPick})+'乗る' : bPick ? '真ん中の便を外す'
+                 : base==='all'?'まるごと乗る':base==='none'?'乗らない'
                  : base==='first'?'前半だけ乗る':'後半だけ乗る';   // ボタンと同じ言葉（2026-11-13）
-  const howTxt = (dropped
+  const howTxt = ((dropped || bCut)
     ? '付いた分 '+otFmt(Math.round(addEval))+' − 走らなかった分 '
       +otFmt(Math.round(dropVal))+'（拘束×0.8）'
     : '付いた分 '+otFmt(Math.round(addEval))+' がそのまま時間外')
     + (sb.ownCut ? ' − 同じバスの点検 0時間'+String(sb.ownCut).padStart(2,'0')+'分' : '');
-  return {ok:true, kind:(base==='all'?'追加':'振替'), baseDial:baseDial,
+  return {ok:true, kind:(bCut ? '振替' : base==='all'?'追加':'振替'), baseDial:baseDial,
           baseLabel:baseSlot.o+'（労働 '+baseSlot.w+'）／'+baseWord,
           baseO:baseSlot.o, baseW:baseSlot.w, baseKeep:base, baseWord:baseWord,
           rows:rows, ot:ot, how:(rinjiHow ? rinjiHow+'。' : '')+howTxt
@@ -6807,10 +6865,10 @@ function otDaySpan(date, rec){
       if(a<99999 && b<99999 && b>a) segs.push({a:a, b:b});
     });
   };
-  if(rec && rec.adds && rec.adds.length){
+  if(otHasSub(rec)){
     if(otBaseOf(rec)!=='none'){
       const bd=otBaseDial(date), r0=(bd!==null)?DB[bd]:null;
-      const s0=(r0&&r0[dt]&&String(r0[dt].o)!=='—')?r0[dt]:null;
+      const s0=otOwnSlot(rec, (r0&&r0[dt]&&String(r0[dt].o)!=='—')?r0[dt]:null);
       if(s0) put(s0, otBaseOf(rec));
     }
     rec.adds.forEach(function(x){
@@ -6848,10 +6906,10 @@ function limitTotals(periodStartIso, addIso, addMin, allOverride){
     const iso=toISO(d), rec=all[iso];
     if(otIsOff(rec)) continue;              // 年休・指定公休で休んだ日は拘束なし
     const dt=dayType(d);
-    if(rec && rec.adds && rec.adds.length){
+    if(otHasSub(rec)){
       if(otBaseOf(rec)!=='none'){
         const bd=otBaseDial(d), r0=(bd!==null)?DB[bd]:null;
-        const s0=(r0&&r0[dt]&&String(r0[dt].o)!=='—')?r0[dt]:null;
+        const s0=otOwnSlot(rec, (r0&&r0[dt]&&String(r0[dt].o)!=='—')?r0[dt]:null);
         if(s0) held += otHeldPart(s0.o, otBaseOf(rec));
       }
       rec.adds.forEach(function(x){
@@ -7315,6 +7373,7 @@ function otPickDate(){
     otKind=null;            // 日が変われば、公休かどうかも選び直す
     otRestSel=false;
     otBasePick=null;        // 乗る便も選び直す
+    if(otBaseSel==='pick') otSetBase('all');
     if(otAdds.some(function(r){ return r.pickOn; })){ otAdds.forEach(function(r){ delete r.pick; delete r.pickOn; }); otRenderAdds(); }
     otPrefillUndecided();
     otPreview();
@@ -7375,8 +7434,14 @@ function otSetKind(v){
 /* 指定公休の日：出勤した（指定公出）／乗らない（休み） */
 function otSetRest(v){ otRestSel=!!v; otPreview(); }
 function otSetBase(v){
+  if(v==='pick'){
+    /* 便を選ぶ（2026-12-19）。はじめは全部の便に ✓ */
+    const tr=otBaseTrips();
+    if(!tr){ showToast('この日の便の一覧がありません'); return; }
+    if(!otBasePick || !otBasePick.length) otBasePick=tr.trips.map(function(x){ return x.d; });
+  }
   otBaseSel=v; otEdited=false;
-  const map={all:'otBaseAll',first:'otBaseFirst',second:'otBaseSecond',none:'otBaseNone'};
+  const map={all:'otBaseAll',first:'otBaseFirst',second:'otBaseSecond',none:'otBaseNone',pick:'otBasePickBtn'};
   for(const k in map) document.getElementById(map[k]).classList.toggle('on',k===v);
   otBasePickDraw();
   otPreview();
@@ -7474,58 +7539,83 @@ function otBaseTrips(){
   const d=otFormDate(); if(!d) return null;
   const bd=otBaseDial(d), sl=otBaseSlot(d);
   if(bd===null || !sl) return null;
-  const tr=otTripsFor('{{ID}}', bd, d, '');
-  if(!tr) return null;
-  if(otBaseSel==='first' || otBaseSel==='second'){
-    const g=rcSegs(sl, otBaseSel)[0];
-    if(!g) return tr;
-    const a=navMin(g.s), b=navMin(g.e);
-    const t2=tr.trips.filter(function(x){ return navMin(x.d)>=a && navMin(x.a)<=b; });
-    return {list:tr.list, trips:t2};
-  }
-  return tr;
+  return otTripsFor('{{ID}}', bd, d, '');
 }
+/* 本来のダイヤの「便を選ぶ」ボタンと便の一覧（2026-12-19 付けるダイヤと同じく ここから↓・ここまで↑ も使える） */
 function otBasePickDraw(){
   const el=document.getElementById('otBasePick'), btn=document.getElementById('otBasePickBtn');
   if(!el) return;
-  const tr = (otKind==='work' && otBaseSel!=='none') ? otBaseTrips() : null;
+  const tr = (otKind==='work') ? otBaseTrips() : null;
   if(btn){
     btn.style.display = tr ? '' : 'none';
-    btn.classList.toggle('on', !!(tr && otBasePick));
+    const pp=document.getElementById('otBaseParts');
+    if(pp) pp.classList.toggle('ot-parts5', !!tr);
   }
-  if(!tr || !otBasePick){ el.innerHTML=''; return; }
+  if(!tr || otBaseSel!=='pick' || !otBasePick){ el.innerHTML=''; return; }
   const d=otFormDate();
-  el.innerHTML='<div class="tp-box"><div class="tp-head">乗った便に ✓（乗らなかった便をタップして外す）</div>'
+  el.innerHTML='<div class="tp-box"><div class="tp-head">乗る便に ✓（乗らない便をタップして外す）</div>'
     +'<div class="tp-quick"><button onclick="otBasePickAll()">全部乗る</button></div>'
-    +otPickRowsHtml(tr, otBasePick, otBaseSlot(d), 'otBasePick', true)
-    +'<div class="tp-note">✓を外した便は、ダイヤ内容に出なくなります。時間外の計算は変わりません。</div></div>';
+    +otPickRowsHtml(tr, otBasePick, otBaseSlot(d), 'otBasePick', false)
+    +'<div class="tp-note" id="otBasePickNote"></div></div>';
 }
-function otBasePickToggle(){
-  if(otBasePick){ otBasePick=null; }
-  else{
-    const tr=otBaseTrips();
-    if(!tr){ showToast('この日の便の一覧がありません'); return; }
-    otBasePick=tr.trips.map(function(x){ return x.d; });
-  }
-  otBasePickDraw();
+function otBasePickSet(fn){
+  const tr=otBaseTrips(); if(!tr || !otBasePick) return;
+  const all=tr.trips.map(function(x){ return x.d; });
+  otBasePick=fn(all, otBasePick.slice());
+  otEdited=false;
+  otBasePickDraw(); otPreview();
 }
-function otBasePickAll(){
-  const tr=otBaseTrips(); if(!tr) return;
-  otBasePick=tr.trips.map(function(x){ return x.d; });
-  otBasePickDraw();
-}
-function otBasePickTog(t){
-  if(!otBasePick) return;
-  const k=otBasePick.indexOf(t);
-  if(k>=0) otBasePick.splice(k,1); else otBasePick.push(t);
-  otBasePickDraw();
-}
-/* 保存する本来のダイヤの便。全部に✓なら残さない */
-function otBasePickSave(){
-  if(!otBasePick || otKind!=='work' || otBaseSel==='none') return null;
-  const tr=otBaseTrips(); if(!tr) return null;
+function otBasePickAll(){ otBasePickSet(function(all){ return all; }); }
+function otBasePickTog(t){ otBasePickSet(function(all, cur){ const k=cur.indexOf(t); if(k>=0) cur.splice(k,1); else cur.push(t); return all.filter(function(x){ return cur.indexOf(x)>=0; }); }); }
+function otBasePickFrom(t){ otBasePickSet(function(all, cur){ const k=all.indexOf(t); return all.filter(function(x,n){ return n>=k && (n===k || cur.indexOf(x)>=0); }); }); }
+function otBasePickTo(t){ otBasePickSet(function(all, cur){ const k=all.indexOf(t); return all.filter(function(x,n){ return n<=k && (n===k || cur.indexOf(x)>=0); }); }); }
+/* 本来のダイヤの選んだ便から、乗る部分の出退勤を出す（付けるダイヤの otPickFill と同じ数え方）。
+   返す値：null（便を選ぶではない）／{ng:true}（1便も選んでいない）／{d} か {d, o, w, cs, ce, j}
+   all：全部の便に ✓（まるごと乗るのと同じ） */
+function otBasePickCalc(date, adds){
+  if(otKind!=='work' || otBaseSel!=='pick' || !otBasePick) return null;
+  const tr=otBaseTrips(), sl=otBaseSlot(date);
+  if(!tr || !sl) return null;
   const d=tr.trips.map(function(x){ return x.d; }).filter(function(x){ return otBasePick.indexOf(x)>=0; });
-  return (d.length && d.length<tr.trips.length) ? {d:d} : null;
+  if(!d.length) return {ng:true};
+  /* 前に乗る付けるダイヤの退勤から続けて乗り始めるなら、そこから数える */
+  const endsOf=function(s2, part){ return s2 ? rcSegs(s2, part||'all').map(function(g){ return navMin(g.e); }) : []; };
+  let ends=[];
+  (adds||[]).forEach(function(b){
+    let sb=null;
+    const bc=b.code||'{{ID}}';
+    if(bc===OT_RINJI) sb=otSlotOf(OT_RINJI, b.dial, date);
+    else if(b.pick && b.pick.d){
+      const t2=otTripsFor(bc, b.dial, date, b.v), s2=otSlotOf(bc, b.dial, date, b.v);
+      const c2=(t2 && s2) ? otPickCut(s2, t2, b.pick.d, []) : null;
+      sb = (c2 && c2.o) ? {o:c2.o} : s2;
+    }else sb=otSlotOf(bc, b.dial, date, b.v);
+    ends=ends.concat(endsOf(sb, b.pick ? 'all' : b.part));
+  });
+  const c=otPickCut(sl, tr, d, ends);
+  if(!c) return {ng:true};
+  const p = c.full ? {d:d} : {d:d, o:c.o, w:c.w, cs:c.cs, ce:c.ce, j:c.j};
+  p.all = (d.length===tr.trips.length);
+  return p;
+}
+/* 本来のダイヤの一覧の下のひとこと */
+function otBasePickNote(p, sl){
+  const el=document.getElementById('otBasePickNote');
+  if(!el || !p || p.ng) return;
+  if(p.all){ el.innerHTML='全部の便に ✓ が付いています（まるごと乗るのと同じ）'; return; }
+  if(!p.o){ el.innerHTML='真ん中の便を外しただけなので、出退勤と労働時間はそのままです。外した便はダイヤ内容に出なくなります。'; return; }
+  const g=rcSegs({o:p.o},'all').map(function(z){ return z.s+'〜'+z.e; }).join('・');
+  el.innerHTML='乗る部分は <b>'+g+'</b>（労働の目安 '+navHm(otMin(p.w))+'・拘束 '+navHm(otHeld(p.o))+'）'
+    +(sl ? '<br>もとは '+rcSegs(sl,'all').map(function(z){ return z.s+'〜'+z.e; }).join('・')+'（拘束 '+navHm(otHeld(sl.o))+'）' : '')
+    +(p.j ? '<br>前の退勤 '+p.j+' から続けて数えています' : '')
+    +'<br><small>会社の数え方と違う時は、下の時間外を手で直してください</small>';
+}
+/* 保存する本来のダイヤの便。全部に ✓ なら残さない */
+function otBasePickRec(p){
+  if(!p || p.ng || p.all) return null;
+  const r={d:p.d};
+  if(p.o){ r.o=p.o; r.w=p.w; r.cs=p.cs; r.ce=p.ce; if(p.j) r.j=p.j; }
+  return r;
 }
 /* 付いた分の選んだ便から、乗る部分の時刻を入れる（計算の前に呼ぶ）。
    1便も選んでいない分があれば、その呼び名を返す */
@@ -7763,12 +7853,22 @@ function otPreview(){
 
   otBasePickDraw();
   const adds=otCleanAdds();
-  if(adds.length===0){ box.innerHTML='付いたダイヤ番号を入れてください'; otLast=null; return; }
-  const pickNg=otPickFill(adds, date, bs?otBaseSel:'none', bs);
+  /* 本来のダイヤの便を選んだ日（2026-12-19）。付けるダイヤが無くても、減便として計算できる */
+  const bp = bs ? otBasePickCalc(date, adds) : null;
+  otBasePickNote(bp, bs);
+  if(bp && bp.ng){ box.innerHTML='⚠ 本来のダイヤは、乗る便に ✓ を1つ以上付けてください（乗らない日は「乗らない」）'; otLast=null; return; }
+  const bpr = otBasePickRec(bp);
+  const bSel = (otBaseSel==='pick') ? 'all' : otBaseSel;
+  if(adds.length===0 && !bpr){
+    box.innerHTML = (otBaseSel==='pick') ? '乗らない便の ✓ を外すか、付けるダイヤ番号を入れてください' : '付けるダイヤ番号を入れてください';
+    otLast=null; return;
+  }
+  const own = bs ? otCutSlot(bs, bpr) : null;   // 本来のダイヤの乗る部分
+  const pickNg=otPickFill(adds, date, bs?bSel:'none', own);
   otPickNotes(adds);
   if(pickNg){ box.innerHTML='⚠ '+pickNg+'は、乗る便に ✓ を1つ以上付けてください'; otLast=null; return; }
 
-  const r=otCalc(date, bs?otBaseSel:'none', adds, otKind==='kyu');
+  const r=otCalc(date, bs?bSel:'none', adds, otKind==='kyu', bpr);
   if(!r.ok){ box.innerHTML='⚠ '+r.msg; otLast=null; return; }
   otLast=r;
 
@@ -7796,7 +7896,7 @@ function otPreview(){
        + ' になります。90時間まであと '+otFmt(LIMIT_OT_MONTH-tot.ot)+' です。</div>';
   }
   // 1日の拘束（出勤から退勤まで通し）。解放が4時間以上あれば超えてよい。
-  const span=otDaySpan(date, {base:(bs?otBaseSel:'none'), adds:adds});
+  const span=otDaySpan(date, {base:(bs?bSel:'none'), adds:adds, basePick:bpr});
   if(span.span > LIMIT_DAY_HELD && span.rest < LIMIT_DAY_REST){
     warn+='<div class="ot-warn-box ng">⛔ この日は出勤から退勤まで '+otFmt(span.span)
        + ' になります。<b>1日15時間を超えます。</b><br>'
@@ -7862,8 +7962,16 @@ function otStore(){
   const h=parseInt(document.getElementById('otH').value)||0;
   const mi=parseInt(document.getElementById('otM').value)||0;
   const adds=otCleanAdds();
-  if(adds.length===0 && otKind==='work'){ showToast('付いたダイヤ番号を入れてください'); return; }
   const pd=iso.split('-').map(Number), dd=new Date(pd[0],pd[1]-1,pd[2]); dd.setHours(0,0,0,0);
+  /* 本来のダイヤの便を選んだ日（2026-12-19） */
+  const bp = otBasePickCalc(dd, adds);
+  if(bp && bp.ng){ showToast('本来のダイヤは、乗る便に ✓ を1つ以上付けてください'); return; }
+  let bpk = otBasePickRec(bp);
+  if(otBaseSel==='pick' && !bp){ const old=otLoad()[iso]; if(old && old.basePick) bpk=old.basePick; }   // 便の一覧が読めない時は前のまま
+  const bSel = (otBaseSel==='pick') ? 'all' : otBaseSel;
+  if(adds.length===0 && otKind==='work' && !bpk){
+    showToast(otBaseSel==='pick' ? '乗らない便の ✓ を外すか、付けるダイヤ番号を入れてください' : '付けるダイヤ番号を入れてください'); return;
+  }
   const shitei = otKind==='kyu' && !!otBaseSlot(dd);
   const all=otLoad();
   if(shitei && otRestSel){
@@ -7876,15 +7984,14 @@ function otStore(){
     return;
   }
   if(shitei && adds.length===0){ showToast('出たダイヤ番号を入れるか、「乗らない（休み）」を選んでください'); return; }
-  const pickNg=otPickFill(adds, dd, (otKind==='work' ? otBaseSel : 'none'), (otKind==='work' ? otBaseSlot(dd) : null));
+  const pickNg=otPickFill(adds, dd, (otKind==='work' ? bSel : 'none'), (otKind==='work' ? otCutSlot(otBaseSlot(dd), bpk) : null));
   if(pickNg){ showToast(pickNg+'は、乗る便に ✓ を1つ以上付けてください'); return; }
-  const bpk=otBasePickSave();
   all[iso]={
-    base: (otKind==='work' ? (otLast && otLast.kind==='差し替え' ? 'none' : otBaseSel) : 'none'), adds: adds, min:(otKind==='leave'?0:h*60+mi), dayKind: otKind,
+    base: (otKind==='work' ? (otLast && otLast.kind==='差し替え' ? 'none' : bSel) : 'none'), adds: adds, min:(otKind==='leave'?0:h*60+mi), dayKind: otKind,
     kind: otLast?otLast.kind:'手入力',
     note: document.getElementById('otNote').value.trim()
   };
-  if(bpk) all[iso].basePick=bpk;      // 本来のダイヤで乗らなかった便（2026-12-16）
+  if(bpk && otKind==='work' && all[iso].base!=='none') all[iso].basePick=bpk;   // 本来のダイヤで乗る便（2026-12-16・12-19）
   if(!otSave(all)){ showToast('保存できませんでした'); return; }
   showToast('⏱ 時間外を保存しました');
   renderOtPane();          // 先に中身を作り直してから戻す
@@ -8075,8 +8182,8 @@ function revCollect(from, to){
     const n=otBaseDial(d);
     const dt=dayType(d);
     const rec=(n!==null)?DB[n]:null;
-    let slot=(rec&&rec[dt]&&String(rec[dt].o)!=='—')?rec[dt]:null;
     const ot=all[iso];
+    let slot=otOwnSlot(ot, (rec&&rec[dt]&&String(rec[dt].o)!=='—')?rec[dt]:null);   // 減便で途中で終わった日は乗った分
     r.rows.push({iso:iso, m:d.getMonth()+1, d:d.getDate(), dw:DW[d.getDay()],
                  n:n, slot:slot, ot:ot});
     if(ot){ r.ot+=(ot.min||0); if(otIsKyu(ot)) r.kyu++; if(otIsLeave(ot)) r.leave++; }
@@ -9129,7 +9236,7 @@ function xtReqLimitHtml(o){
   Object.keys(days).forEach(function(iso){
     const rec=hy[iso]; if(!rec || otIsOff(rec)) return;
     if(days[iso].every(xtReqDone)){ hy[iso]=now[iso]; return; }   // もう全部入れた日は、記録の時間外のまま
-    const r=otCalc(xtIsoDate(iso), rec.base, rec.adds, rec.dayKind==='kyu');
+    const r=otCalc(xtIsoDate(iso), rec.base, rec.adds, rec.dayKind==='kyu', rec.basePick);
     hy[iso]=Object.assign({}, rec, {min:(r && r.ok) ? (r.ot||0) : ((now[iso] && now[iso].min) || 0)});
   });
   const ps={}; Object.keys(days).forEach(function(iso){ ps[otPeriodStart(iso)]=1; });
@@ -9249,7 +9356,11 @@ function xtApplyReq(i){
   otSetKind(off ? 'kyu' : 'work');
   /* 自分の勤務：足すだけならそのまま乗る。振替なら、やめる側をやめる（2026-12-05）。
      前に入れた記録があれば、その乗り方に重ねる */
-  if(!off){ try{ otSetBase(xtKeepMix(had ? otBaseSel : 'all', q[4]||'all')); }catch(e){} }
+  if(!off){ try{
+    const cur0 = had ? otBaseSel : 'all';                        // 便を選ぶ（2026-12-19）はまるごととして混ぜる
+    const mx = xtKeepMix(cur0==='pick' ? 'all' : cur0, q[4]||'all');
+    otSetBase((cur0==='pick' && mx==='all') ? 'pick' : mx);
+  }catch(e){} }
   otPreview();
   if(!off && q[4] && q[4]!=='all') showToast(xtSwapSay(_xtReq, i));   // 振替は、自分の勤務がどう変わるかを一言（仕様 B）
 }
@@ -10324,12 +10435,12 @@ function rcMakeRow(date){
 /* 代走・公出を登録した日に、実際に出るものを並べる。
    本来のダイヤに乗る分と、付いた分の両方。年休や登録なしの日は null。 */
 function rcRealList(rec, date){
-  if(!rec || otIsOff(rec) || !rec.adds || !rec.adds.length) return null;
+  if(!rec || otIsOff(rec) || !otHasSub(rec)) return null;
   const dt=dayType(date);
   const list=[];
   const bd=otBaseDial(date);
   const b=(bd!==null)?DB[bd]:null;
-  const sl0=(b&&b[dt]&&String(b[dt].o)!=='—')?b[dt]:null;
+  const sl0=otOwnSlot(rec, (b&&b[dt]&&String(b[dt].o)!=='—')?b[dt]:null);
   if(otBaseOf(rec)!=='none' && sl0) list.push({dial:bd, part:otBaseOf(rec), slot:sl0});
   rec.adds.forEach(function(x){
     if(x.dial===''||x.dial==null) return;
@@ -11050,9 +11161,10 @@ function navPlan(date, dialOverride){
   const pieces=[], rinji=[]; let other=false;
   if(otIsRest(rec)){
     /* 指定公休で休んだ日。何も乗らないので、公休の日と同じ出し方になる */
-  }else if(rec && ((rec.adds && rec.adds.length) || otIsKyu(rec))){
+  }else if(otHasPlan(rec)){
     /* pick：乗る便を選んだ分の発車時刻（2026-12-16）。pslot：端を切った時の乗る部分の出退勤 */
-    if(otBaseOf(rec)!=='none') pieces.push({dial:v, part:otBaseOf(rec), code:'{{ID}}', pick:(rec.basePick && rec.basePick.d) || null});
+    if(otBaseOf(rec)!=='none') pieces.push({dial:v, part:otBaseOf(rec), code:'{{ID}}', pick:(rec.basePick && rec.basePick.d) || null,
+                     pslot:otBaseCut(rec) ? {o:rec.basePick.o, w:rec.basePick.w} : null, pw:otPickWord({pick:rec.basePick})});
     (rec.adds||[]).forEach(function(x, ai){
       if(x.code===OT_RINJI){ rinji.push(x); return; }   // 臨時は行程のデータが無い
       const xc = x.code||'{{ID}}';
@@ -11225,7 +11337,7 @@ function navPlan(date, dialOverride){
               return {k:(t ? t.s : 1e9), t:'臨時'};
             })).sort(function(a,b){ return a.k-b.k; })
             .map(function(z){ return z.t; }).join('＋') || (v+'番'),
-          byRec:!!(rec && ((rec.adds && rec.adds.length) || otIsKyu(rec))), rec:rec, rinji:rinji,
+          byRec:otHasPlan(rec), rec:rec, rinji:rinji,
           /* 乗る分ごとの呼び名（pk の順）。一覧で別のダイヤに替わる所に出す（2026-12-16） */
           pkNames:pieces.map(function(p){
             const dn = (p.code!=='{{ID}}') ? ((OTHER_DIAS.find(function(d){ return d.code===p.code; })||{name:''}).name) : '';
@@ -11239,7 +11351,8 @@ function navIoByRec(rec, date){
   const list=[];
   if(otBaseOf(rec)!=='none'){
     const bd=otBaseDial(date);
-    if(bd!==null) list.push({dial:bd, part:otBaseOf(rec), code:'{{ID}}'});
+    if(bd!==null) list.push({dial:bd, part:otBaseOf(rec), code:'{{ID}}',
+                             pslot:otBaseCut(rec) ? {o:rec.basePick.o} : null, pw:otPickWord({pick:rec.basePick})});
   }
   (rec.adds||[]).forEach(function(x){
     if(x.dial===''||x.dial==null) return;
@@ -11265,7 +11378,7 @@ function navPvAvail(iso, dial, dt, off){
   if(!NAV_ON || !navRevOk()) return false;
   const rec = iso ? otLoad()[iso] : null;
   if(otIsRest(rec)) return false;            // 指定公休で休んだ日は乗らない
-  if(rec && !otIsLeave(rec) && ((rec.adds && rec.adds.length) || otIsKyu(rec))){
+  if(rec && !otIsLeave(rec) && otHasPlan(rec)){
     if(otBaseOf(rec)!=='none' && !off && navHasDial(dial, dt)) return true;
     return (rec.adds||[]).some(function(x){
       const xc = x.code||'{{ID}}';
@@ -11365,7 +11478,7 @@ function navSetForm(ai, k){
   const p = iso.split('-').map(Number);
   const d = new Date(p[0], p[1]-1, p[2]); d.setHours(0,0,0,0);
   const a = rec.adds[ai];
-  const before = otCalc(d, otBaseOf(rec), rec.adds, otIsKyu(rec));
+  const before = otCalc(d, otBaseOf(rec), rec.adds, otIsKyu(rec), rec.basePick);
   const auto = !!(before.ok && before.ot!==null && before.ot===rec.min);
   a.v = k;
   /* 中間解放の無い形（C・D・F）に前半・後半は無いので、まるごとにする */
@@ -11373,7 +11486,7 @@ function navSetForm(ai, k){
   if(z && rcSegs({o:z.o},'all').length<2) a.part='all';
   let msg = a.dial+'番の形を'+k+'にしました';
   if(auto){
-    const after = otCalc(d, otBaseOf(rec), rec.adds, otIsKyu(rec));
+    const after = otCalc(d, otBaseOf(rec), rec.adds, otIsKyu(rec), rec.basePick);
     if(after.ok && after.ot!==null){ rec.min = after.ot; msg += '（時間外 '+otFmt(after.ot)+'）'; }
   }else{
     msg += '（時間外は手で入れた値のままです）';
@@ -11795,6 +11908,7 @@ function otFillSaved(iso){
     otAdds=(rec.adds&&rec.adds.length)?rec.adds.map(x=>Object.assign({dial:String(x.dial),part:x.part,code:x.code||'{{ID}}'}, x.v?{v:x.v}:{},
                      (x.pick && x.pick.d) ? {pick:Object.assign({}, x.pick, {d:x.pick.d.slice()}), pickOn:true} : {})):[{dial:'',part:'all',code:'{{ID}}'}];
     otBasePick = (rec.basePick && rec.basePick.d) ? rec.basePick.d.slice() : null;
+    if(otBasePick && otBaseSel!=='none') otBaseSel='pick';   // 便を選んだ日は「便を選ぶ」で開く（12/16〜18 の前半・後半の記録も）
     document.getElementById('otNote').value=rec.note||'';
     otSetBase(otBaseSel);
     otRenderAdds();
