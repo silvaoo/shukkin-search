@@ -1660,3 +1660,13 @@ apps.json の NEXT_REV / NEXT_JSON
   id は otRj{行}_{0/1}{h/m}。otSetRinjiHM(i, which, part)：時は2けた（3〜9は1けた）で分へ、始まりの分を2けたで終わりの時へ。分が空なら0分。
   記録の形は今までどおり dial="H:MM-H:MM"（otRinjiParse。終わりが早ければ翌日）。otSetRinji は残してある。
 - テスト：/tmp/tochu/rj.py。
+
+## 2026-12-20 お知らせバナーをダイヤごとに出し分け（v4.80 のまま・更新履歴なし）
+- つとむーんTさんより「学園前と生駒で別の画像や文言を送りたい」。一斉通知は前から送り先を選べる（2回に分けて送ればよい）。
+  お知らせバナー（news.json）に出す先の指定が無かったので足した。
+- news.json の items に apps:['a','ikoma'] のように入れると、そのアプリだけに出る。無い・空なら全部。
+  呼び名はお知らせ送信くんと同じ：a・ikoma・ba・c・yobi・special（スペシャルのアプリは '{{ID}}'==='all' を special と読む）。
+- アプリ：loadNews の絞り込みに apps を足した。
+- お知らせ送信くん（shukkin-admin）：「どのダイヤに出すか（省略可）」の☑（newsPicked／renderNewsApps／pickNews）。
+  全部か何も選ばなければ apps を書かない。一覧に「📍 出す先」。お試しに「見るダイヤ」（pvWho、newsShowsIn）。
+- テスト：/tmp/tochu/nw.py。

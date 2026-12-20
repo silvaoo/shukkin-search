@@ -6315,8 +6315,12 @@ async function loadNews(){
        その日の終わりまで出して、次の日から出さない。期限なしはずっと出す。 */
     const nd=new Date();
     const today=nd.getFullYear()+'-'+String(nd.getMonth()+1).padStart(2,'0')+'-'+String(nd.getDate()).padStart(2,'0');
+    /* 出すダイヤ（2026-12-20〜）。apps が無いか空なら全部のアプリに出す。
+       apps:['a','ikoma'] なら学園前Ａと生駒だけ。スペシャルはお知らせ送信くんでは 'special' と呼ぶ */
+    const me=('{{ID}}'==='all') ? 'special' : '{{ID}}';
     NEWS_ITEMS=Array.isArray(data.items)
-      ? data.items.filter(x=>x&&x.fileId&&(!x.until||String(x.until)>=today)) : [];
+      ? data.items.filter(x=>x&&x.fileId&&(!x.until||String(x.until)>=today)
+                          &&(!Array.isArray(x.apps)||!x.apps.length||x.apps.indexOf(me)>=0)) : [];
     /* 三が日はお知らせが無くてもバナーを出す（タップで年賀状。2026-12-13 つとむーんTさんより
        「三が日くらいはトップページにお知らせがありますバナーも出して、あの年賀状を見せたい」） */
     if(NEWS_ITEMS.length>0 || nyDaysNow()){
