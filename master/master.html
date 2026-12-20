@@ -2110,6 +2110,10 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 /* 臨時＆シャトル等の時刻（始まり〜終わり） */
 .ot-rinji{ display:flex; align-items:center; gap:6px; margin-bottom:6px; }
 .ot-rinji input{ flex:1; min-width:0; }
+.ot-rinji .ot-tm{ flex:1; min-width:0; display:flex; align-items:center; gap:3px; }
+.ot-rinji .ot-tm input.ot-in{ text-align:center; padding-left:2px; padding-right:2px; -moz-appearance:textfield; appearance:textfield; }
+.ot-rinji .ot-tm input::-webkit-inner-spin-button, .ot-rinji .ot-tm input::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+.ot-rinji .ot-tm b{ color:var(--text); font-size:calc(18px * var(--fs, 1)); }
 .ot-rinji span{ color:var(--dim); font-size:calc(14px * var(--fs, 1)); }
 .ot-rinji-hint{ font-size:calc(11px * var(--fs, 1)); color:var(--dim); line-height:1.5; }
 /* 当日決まる勤務（14番 奈良学園）の形 A〜F。2列まで（文字を大きくしても溢れないように） */
@@ -7716,17 +7720,26 @@ function otRenderAdds(){
     /* 臨時は番号が無いので、始まりと終わりの時刻を入れる */
     if(code===OT_RINJI){
       const tm=String(r.dial||'').split('-');
+      /* 時刻は「時」「分」を数字で入れる（2026-12-20 乗務員さんより「時計をくるくる回すのはやりにくい」）。
+         type="time" だと Android は時計の文字盤、iPhone はくるくる回す枠が出るため、ふつうの数字の欄にした */
+      const hm=function(w){
+        const a=String(tm[w]||'').split(':');
+        const id='otRj'+i+'_'+w;
+        return '<div class="ot-tm">'
+          +'<input type="number" inputmode="numeric" pattern="[0-9]*" class="ot-in" id="'+id+'h" min="0" max="23" placeholder="時" value="'+(a[0]||'')+'" oninput="otSetRinjiHM('+i+','+w+',\'h\')">'
+          +'<b>:</b>'
+          +'<input type="number" inputmode="numeric" pattern="[0-9]*" class="ot-in" id="'+id+'m" min="0" max="59" placeholder="分" value="'+(a[1]||'')+'" oninput="otSetRinjiHM('+i+','+w+',\'m\')">'
+          +'</div>';
+      };
       return '<div class="ot-addrow-box">'
         +'<div class="ot-addrow-top">'
           +'<select class="ot-in ot-diasel" onchange="otSetAddCode('+i+',this.value)">'+opts+'</select>'
           +(otAdds.length>1?'<button class="ot-rowdel" onclick="otDelRow('+i+')">✕</button>':'')
         +'</div>'
         +'<div class="ot-rinji">'
-          +'<input type="time" class="ot-in" value="'+(tm[0]||'')+'" oninput="otSetRinji('+i+',0,this.value)" onchange="otSetRinji('+i+',0,this.value)">'
-          +'<span>〜</span>'
-          +'<input type="time" class="ot-in" value="'+(tm[1]||'')+'" oninput="otSetRinji('+i+',1,this.value)" onchange="otSetRinji('+i+',1,this.value)">'
+          +hm(0)+'<span>〜</span>'+hm(1)
         +'</div>'
-        +'<div class="ot-rinji-hint">始まりと終わりの時刻を入れてください。労働時間が分からないので、拘束時間×0.8で計算します</div>'
+        +'<div class="ot-rinji-hint">始まりと終わりの時刻を数字で入れてください（例：6 と 30 で 6:30。分が空なら0分）。労働時間が分からないので、拘束時間×0.8で計算します</div>'
         +'</div>';
     }
     /* ダイヤの選択と番号は上下に分ける。
@@ -7798,6 +7811,25 @@ function otSetAddCode(i,v){
   otPreview();
 }
 /* 臨時の時刻。which 0＝始まり、1＝終わり。入力中なので作り直さない */
+/* 臨時の時刻を「時」「分」の欄から入れる。時を2けた（3〜9なら1けた）入れたら分へ、分を2けた入れたら終わりの時へ進む */
+function otSetRinjiHM(i, which, part){
+  const id='otRj'+i+'_'+which;
+  const eh=document.getElementById(id+'h'), em=document.getElementById(id+'m');
+  if(!eh || !em) return;
+  let h=String(eh.value||'').replace(/\D/g,'').slice(0,2), m=String(em.value||'').replace(/\D/g,'').slice(0,2);
+  if(part==='h' && h && (h.length>=2 || parseInt(h,10)>=3)) em.focus();
+  if(part==='m' && m.length>=2 && which===0){ const nx=document.getElementById('otRj'+i+'_1h'); if(nx) nx.focus(); }
+  let v='';
+  if(h!==''){
+    const hn=Math.min(23, parseInt(h,10)||0), mn=Math.min(59, parseInt(m||'0',10)||0);
+    v=hn+':'+String(mn).padStart(2,'0');
+  }
+  const tm=String(otAdds[i].dial||'').split('-');
+  tm[which]=v;
+  otAdds[i].dial=(tm[0]||'')+'-'+(tm[1]||'');
+  otEdited=false;
+  otPreview();
+}
 function otSetRinji(i, which, v){
   const tm=String(otAdds[i].dial||'').split('-');
   tm[which]=String(v||'').slice(0,5);
