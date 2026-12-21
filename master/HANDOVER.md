@@ -1701,3 +1701,5 @@ apps.json の NEXT_REV / NEXT_JSON
 - つとむーんTさんより「アプリが三が日に自分で出すなら、手動で出す必要はない。送信くんから年賀状を消して」。
 - shukkin-admin：一斉通知の「タップした時に出す画像」の「🎍 年賀状」（?ny=2027・NY_TITLE/NY_BODY）、お試しの「いまのお知らせ／🎍 三が日」の切り替え（PV_MODE・pvNyOpen・.pv-ny）を消した。
 - アプリ側の年賀状（三が日に開くと出る・帯から出る・?ny=2027 で開いた時）はそのまま。Actions の「新年のごあいさつ」（send-newyear）はまだ残っている。
+- 同日：Actions の「新年のごあいさつ」も消した（.github/workflows/send-newyear.yml・scripts/send-newyear.js）。つとむーんTさんより「アプリを開いた時に年賀状が出るなら要らない」。
+  年明けの0:00の通知は送らない。年賀状は、1/1〜1/3 にアプリを開いた時と、お知らせの帯から出る。
