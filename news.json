@@ -25,6 +25,15 @@
         "special"
       ],
       "until": "2026-12-21"
+    },
+    {
+      "fileId": "1athddwTj3uxohybAxuDDSAU4ITkxS_ku",
+      "memo": "追加",
+      "until": "2026-12-22",
+      "since": "2026-12-21",
+      "apps": [
+        "a"
+      ]
     }
   ]
 }
