@@ -4930,7 +4930,7 @@ function handleSpeakToday(){
     });
     const partW={all:'', first:'の前半', second:'の後半'};
     list.forEach(function(x){
-      text += (x.code===OT_RINJI ? '臨時の仕事' : `${x.dial}番${x.v||''}ダイヤ${partW[x.part]||''}`) + '。' + otSpeakSlot(x.slot, x.part) + '。';
+      text += (x.code===OT_RINJI ? (x.wait?'事務所待機':'臨時の仕事') : `${x.dial}番${x.v||''}ダイヤ${partW[x.part]||''}`) + '。' + otSpeakSlot(x.slot, x.part) + '。';
     });
     text += `時間外は${otSpeak(otRec.min)}です。`;
     speakText(text,'speakTodayBtn'); return;
@@ -5691,7 +5691,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v374';
+const APP_VERSION   = 'v375';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -6763,7 +6763,7 @@ function otCalc(date, base, adds, forceKyu, basePick){
     if(slot.v && !(!baseSlot && OT_FORM_HELD_KYU[slot.v])) formLab.push(a.dial+'番'+slot.v);
     addLabor += otPart(slot.w, a.part);
     addHeld  += otHeldPart(slot.o, a.part);
-    rows.push({dial:a.dial, part:a.part, o:(slot.o0||slot.o), w:(slot.w0||slot.w), code:code, v:a.v, pw:otPickWord(a)});   // 見せるのは本来の時刻
+    rows.push(Object.assign({dial:a.dial, part:a.part, o:(slot.o0||slot.o), w:(slot.w0||slot.w), code:code, v:a.v, pw:otPickWord(a)}, (code===OT_RINJI&&a.wait)?{wait:1}:{}));   // 見せるのは本来の時刻
   }
   /* 臨時＆シャトル等が入る日（2026-10-28 乗務員さんより）。臨時は労働時間が分からないので、
      付いた分の「いちばん早い始まり〜いちばん遅い終わり」の通しの拘束×0.8 を付いた分とする。
@@ -6780,7 +6780,9 @@ function otCalc(date, base, adds, forceKyu, basePick){
     });
     if(s0!==null && e0>s0){
       addEval = (e0-s0)*0.8;
-      rinjiHow='臨時は労働時間が分からないので、通しの拘束 '+navHm(s0)+'〜'+navHm(e0)+'（'+otFmt(e0-s0)+'）×0.8 を付いた分としました';
+      const rj=rows.filter(function(x){ return x.code===OT_RINJI; });
+      const allWait=rj.every(function(x){ return x.wait; });
+      rinjiHow=(allWait?'事務所待機は':'臨時は労働時間が分からないので、')+'通しの拘束 '+navHm(s0)+'〜'+navHm(e0)+'（'+otFmt(e0-s0)+'）×0.8 を付いた分としました';
     }
   }
 
@@ -7180,7 +7182,7 @@ function otRinjiParse(v){
   return {s:s, e:e};
 }
 /* 呼び名。ふつうは「31番」、臨時は「臨時」 */
-function otDN(x){ return (x && x.code===OT_RINJI) ? '臨時' : (x.dial+'番'+(x.v||'')); }
+function otDN(x){ return (x && x.code===OT_RINJI) ? (x.wait?'事務所待機':'臨時') : (x.dial+'番'+(x.v||'')); }
 
 /* ある番号の、その日の勤務を取り出す。ダイヤをまたいで使える。 */
 function otSlotOf(code, num, date, v){
@@ -7744,10 +7746,17 @@ function otRenderAdds(){
           +'<select class="ot-in ot-diasel" onchange="otSetAddCode('+i+',this.value)">'+opts+'</select>'
           +(otAdds.length>1?'<button class="ot-rowdel" onclick="otDelRow('+i+')">✕</button>':'')
         +'</div>'
+        /* 臨時の中身を選ぶ（2026-12-21）。事務所待機も計算は拘束×0.8で同じ（助役に確認）。
+           分けておくのは、あとで記録を見た時に何をした日か分かるようにするため */
+        +'<div class="ot-parts">'
+          +'<button class="ot-part'+(r.wait?' on':'')+'" onclick="otSetRinjiKind('+i+',1)">🏢 事務所待機</button>'
+          +'<button class="ot-part'+(r.wait?'':' on')+'" onclick="otSetRinjiKind('+i+',0)">🚌 シャトル・臨時便</button>'
+        +'</div>'
         +'<div class="ot-rinji">'
           +hm(0)+'<span>〜</span>'+hm(1)
         +'</div>'
-        +'<div class="ot-rinji-hint">始まりと終わりの時刻を数字で入れてください（例：6 と 30 で 6:30。分が空なら0分）。労働時間が分からないので、拘束時間×0.8で計算します</div>'
+        +'<div class="ot-rinji-hint">始まりと終わりの時刻を数字で入れてください（例：6 と 30 で 6:30。分が空なら0分）。'
+          +(r.wait?'事務所待機も':'労働時間が分からないので、')+'拘束時間×0.8で計算します</div>'
         +'</div>';
     }
     /* ダイヤの選択と番号は上下に分ける。
@@ -7807,12 +7816,19 @@ function otSetAddVar(i,k){
   if(z && rcSegs({o:z.o},'all').length<2 && otAdds[i].part!=='all'){ otSetAddPart(i,'all'); return; }
   otPreview();
 }
+/* 臨時の中身を選ぶ。w=1 で事務所待機、0 でシャトル・臨時便。計算はどちらも拘束×0.8 */
+function otSetRinjiKind(i,w){
+  if(w) otAdds[i].wait=1; else delete otAdds[i].wait;
+  otEdited=false;
+  otRenderAdds();
+  otPreview();
+}
 /* 走ったダイヤを選び直す。番号の上限が変わるので入れ直してもらう。 */
 function otSetAddCode(i,v){
   otAdds[i].code=v;
   otAdds[i].dial='';
   delete otAdds[i].v;
-  delete otAdds[i].pick; delete otAdds[i].pickOn;
+  delete otAdds[i].pick; delete otAdds[i].pickOn; delete otAdds[i].wait;
   if(v===OT_RINJI) otAdds[i].part='all';   // 臨時に前半・後半は無い
   otEdited=false;
   otRenderAdds();
@@ -7854,7 +7870,7 @@ function otCleanAdds(){
       return n>=1 && n<=otMaxOf(c);
     }).map(function(r){
       const c=r.code||'a';
-      if(c===OT_RINJI) return {dial:String(r.dial), part:'all', code:c};
+      if(c===OT_RINJI) return Object.assign({dial:String(r.dial), part:'all', code:c}, r.wait?{wait:1}:{});
       const o={dial:parseInt(r.dial), part:r.part, code:c};
       if(r.v) o.v=r.v;            // 当日決まる勤務の形（14番の A〜F）
       if(r.pickOn && r.pick && r.pick.d){ o.part='all'; o.pick=Object.assign({}, r.pick, {d:r.pick.d.slice()}); }   // 乗る便（2026-12-16）
@@ -8018,7 +8034,7 @@ function otPreview(){
        : '<div class="ot-sub">本来：'+r.baseLabel+'</div>')
     +r.rows.map(function(x){
         const nm=(x.code && x.code!=='a') ? (otDiaName(x.code)+' ') : '';
-        if(x.code===OT_RINJI) return '<div class="ot-io-row"><div class="ot-io-h">＋ 臨時</div>'
+        if(x.code===OT_RINJI) return '<div class="ot-io-row"><div class="ot-io-h">＋ '+(x.wait?'事務所待機':'臨時')+'</div>'
           +'<div class="ot-io '+tmCls+'">'+ioTx(x.o,'all')+'</div><div class="ot-sub">労働時間は分かりません</div></div>';
         return '<div class="ot-io-row"><div class="ot-io-h">＋ '+nm+otDN(x)+' '+(x.pw||partLb[x.part])+'</div>'
           +'<div class="ot-io '+tmCls+'">'+ioTx(x.o, x.part)+'</div>'
@@ -11178,7 +11194,7 @@ function rlOwnForm(r, real){
 }
 /* 代走・公出で乗るダイヤの呼び名（例 7番・Ｃ 12番・14番（A）・臨時） */
 function rlName(x){
-  if(x.code===OT_RINJI) return '臨時';
+  if(x.code===OT_RINJI) return x.wait ? '事務所待機' : '臨時';
   return ((x.code && x.code!=='a') ? otDiaName(x.code)+' ' : '')+x.dial+'番'+(x.v ? '（'+x.v+'）' : '');
 }
 /* 時刻を「08:30」の形にそろえる。24時を過ぎても「24:21」のまま（翌00:21 にはしない） */
@@ -12400,7 +12416,7 @@ function otFillSaved(iso){
     otKind = rec.dayKind || (otIsKyu(rec) ? 'kyu' : 'work');
     otRestSel = otIsRest(rec);
     if(otRestSel) otKind='kyu';     // 画面では「公休（指定公休）」＋「乗らない」
-    otAdds=(rec.adds&&rec.adds.length)?rec.adds.map(x=>Object.assign({dial:String(x.dial),part:x.part,code:x.code||'a'}, x.v?{v:x.v}:{},
+    otAdds=(rec.adds&&rec.adds.length)?rec.adds.map(x=>Object.assign({dial:String(x.dial),part:x.part,code:x.code||'a'}, x.v?{v:x.v}:{}, x.wait?{wait:1}:{},
                      (x.pick && x.pick.d) ? {pick:Object.assign({}, x.pick, {d:x.pick.d.slice()}), pickOn:true} : {})):[{dial:'',part:'all',code:'a'}];
     otBasePick = (rec.basePick && rec.basePick.d) ? rec.basePick.d.slice() : null;
     if(otBasePick && otBaseSel!=='none') otBaseSel='pick';   // 便を選んだ日は「便を選ぶ」で開く（12/16〜18 の前半・後半の記録も）
