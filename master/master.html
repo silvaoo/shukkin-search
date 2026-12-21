@@ -4206,7 +4206,7 @@ function rvBuild(){
       +'<select class="ot-in rv-sel" onchange="rvEnd=this.value; rvShow()">'+opt(rvNames('t'), rvEnd, '場所を選んでください')+'</select>';
   }else{
     h+='<div class="rv-hint">行き先と乗った時刻で、その時刻に走っていたバスを探します。系統が分かれば、もっと絞れます</div>'
-      +'<div class="rv-lb">③ 行き先</div>'
+      +'<div class="rv-lb">③ 行き先（降りた終点の駅など）</div>'
       +'<select class="ot-in rv-sel" onchange="rvDest=this.value; rvRoute=\'\'; rvBuild()">'+opt(rvNames('t'), rvDest, '行き先を選んでください')+'</select>'
       +'<div class="rv-lb">系統（分かれば）</div>'
       +'<select class="ot-in rv-sel" onchange="rvRoute=this.value; rvShow()">'+rvRouteOpts()+'</select>';
