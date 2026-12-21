@@ -2717,10 +2717,11 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
     <button class="mypage-btn" onclick="openMemoList()">📝 マイページ<span>時間外・メモ・保存したカレンダー</span></button>
   </div>
   <div class="ft-guide"><span class="source-link" onclick="openGuide()">📖 取扱説明書・更新履歴</span></div>
-  <!-- 通知を受け取る・更新のお知らせは、マイページと同じ幅に横一列で平たく（2026-11-23） -->
+  <!-- 通知を受け取るボタン（2026-11-23 マイページと同じ幅に平たく）。
+       2026-12-21 つとむーんTさんより「新しい版で開いた時の通知は要らない。開いた時点でお知らせの帯が出ている」
+       → 「更新のお知らせ」ボタンと、その通知（announceRelease）はやめた -->
   <div class="ft-row">
     <div id="pushBox" class="only-single"></div>
-    <button class="notify-btn" id="notifyBtn" onclick="toggleNotify()">🔕 更新のお知らせ：オフ</button>
   </div>
   <div id="pushNote" class="push-note only-single"></div>
   <!-- 隠しスイッチ（時間外先取り検索）は、マイページの上の3行（データ出典・注意書き）のどこかを3秒以内に5回たたく。
@@ -12686,7 +12687,7 @@ const NOTIFIED_KEY = '{{ID}}-last-notified';
    版を上げれば自動で新しいお知らせになるので、手で書き換える必要はない。 */
 const RELEASE = {
   id: '{{ID}}-' + APP_VERSION,
-  notify: true,              // 細かい修正だけの時は false にすれば通知は出ない
+  notify: false,             // 2026-12-21 やめた（開いた時にお知らせの帯が出るので、端末の通知は二重になる）
   message: '更新しました！詳しくは更新履歴をご覧下さい。'
 };
 function isNotifyOn(){ try{ return localStorage.getItem(NOTIFY_KEY)==='on'; }catch(e){ return false; } }
@@ -13010,7 +13011,7 @@ window.onload=async function(){
   initSW(); // オフライン対応を開始
   renderPushBox();      // フッターの通知ボタンを表示
   updateNotifyUI();     // 更新のお知らせボタンの状態を戻す
-  announceRelease();    // 新しい版なら端末の通知でも知らせる
+  /* announceRelease();  新しい版の時の端末の通知は 2026-12-21 にやめた */
   renderAppInfo();      // 版と端末の様子をフッターに出す
   renderPushBar();      // 通知を受け取っていない人にだけ、上に帯を出す
   cleanupStaleWorkers();// 使われなくなった古い登録を片付ける
