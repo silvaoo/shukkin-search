@@ -4062,7 +4062,10 @@ function _updateTodayPreview(){
        学研北生駒駅に着いて15分以上 → 営業所で休憩（つとむーんTさんより。15分未満は営業所に寄らず駅で待機）
        それ以外で「休」の印があれば、その場所で休憩
        印が無く、着いた場所から次も出る → その場所で待機（折返し待ち）
-       印が無く、次が別の場所から出る → どこにいたか分からないので出さない
+       印が無く、同じ駅の別の口から出る（学園前駅の南口に着いて北口から出る など）→ その駅で待機。
+         どちらの口で探しても出す（2026-12-22 つとむーんTさんの85番 10:27南口着→10:41北口発が出なかったため）
+       印が無く、次が別の場所から出る → 走っているので出さない
+     休憩でも、同じ駅の別の口に着く・から出る時は、その口で探しても出す
      忘れ物を早く見つける用。乗務員が特定される心配は、つとむーんTさんが「かまへん」
    ・0時〜2時台の時刻は、前の日の 24時台の便からも探す
    ・入れたものは何も保存しない。閉じてまた開くと、日付は今日・場面は始発・ほかは全部空になる（2026-12-21 つとむーんTさんより
@@ -4175,6 +4178,7 @@ function rvStopsOn(d){
     if(!J || !J.dials) return;
     const P=J.places||{};
     const nm=function(c){ return (P[c] && P[c].name) || c || ''; };
+    const base=function(n){ const mm=String(n).match(/^(.+)\uFF08[^\uFF09]*\uFF09$/); return mm ? mm[1] : ''; };   // 「学園前駅（南口）」→「学園前駅」
     const leg=function(u){
       const vn=(u.v && J.vias && J.vias[u.v]) || '';
       return {kai:u.k==='回送', f:nm(u.f), d:u.d, t:nm(u.t), a:u.a, v:u.v ? String(vn||u.v).split(' ')[0] : ''};
@@ -4197,11 +4201,17 @@ function rvStopsOn(d){
           if(at==='学研北生駒駅' && e0-s0>=15){ place='営業所'; kind='休憩'; }
           else if(rest){ place=rest.p ? nm(rest.p) : at; kind='休憩'; }
           else if(A.t===B.f){ place=at; kind='待機'; }
+          else if(base(at) && base(at)===base(nm(B.f))){ place=at; kind='待機'; }
           else continue;
-          const key=[place,A.a,B.d].join('|');
+          const places=[place], b0=base(place);
+          if(b0) [at, nm(B.f)].forEach(function(n){ if(base(n)===b0 && places.indexOf(n)<0) places.push(n); });
+          const show = places.length>1
+            ? b0+'\uFF08'+places.map(function(n){ return n.slice(b0.length+1, -1); }).join('・')+'\uFF09'
+            : place;
+          const key=[places.join(','),A.a,B.d].join('|');
           let r=seen[key];
           if(!r){
-            r=seen[key]={dia:dia.name, no:no, place:place, kind:kind, sa:A.a, ed:B.d, s:s0, e:e0,
+            r=seen[key]={dia:dia.name, no:no, place:show, places:places, kind:kind, sa:A.a, ed:B.d, s:s0, e:e0,
                          prev:leg(A), next:leg(B), forms:[], note:''};
             mine.push(r);
           }
@@ -4216,7 +4226,7 @@ function rvStopsOn(d){
 /* 休憩・待機の場所の一覧（その日の多い順） */
 function rvStopNames(){
   const c={};
-  rvStopsOn(rvDate()).forEach(function(r){ c[r.place]=(c[r.place]||0)+1; });
+  rvStopsOn(rvDate()).forEach(function(r){ r.places.forEach(function(n){ c[n]=(c[n]||0)+1; }); });
   return Object.keys(c).sort(function(a,b){ return c[b]-c[a]; });
 }
 /* 選ぶ一覧（場所・行き先）。どの曜日の便も合わせて、多い順 */
@@ -4345,7 +4355,7 @@ function rvSearch(tm){
     const T=tm+x.add;
     if(rvMode==='rest'){
       rvStopsOn(x.d).forEach(function(r){
-        if(r.place!==rvRest) return;
+        if(r.places.indexOf(rvRest)<0) return;
         if(r.s<=T && T<=r.e) hit.push(r);
         else if(T<r.s && r.s-T<=RV_NEAR) near.push(Object.assign({gap:r.s-T}, r));
         else if(T>r.e && T-r.e<=RV_NEAR) near.push(Object.assign({gap:r.e-T}, r));
@@ -6147,7 +6157,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v382';
+const APP_VERSION   = 'v383';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
