@@ -2152,6 +2152,23 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .rv-hint{ font-size:calc(12.5px * var(--fs, 1)); color:var(--dim); line-height:1.6; margin-top:8px; }
 .rv-sel{ font-size:calc(16px * var(--fs, 1)); }
 .rv-out{ margin-top:16px; }
+/* 時刻のダイヤル（上下に回して合わせる）。iPhone・Android とも指のスクロールで動く */
+.rv-wheel{ position:relative; display:flex; justify-content:center; align-items:center; gap:8px; margin-top:4px; }
+.rv-wcol{ width:100px; height:calc(200px * var(--fs, 1)); overflow-y:scroll; scroll-snap-type:y mandatory;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none;
+  border-radius:12px; background:var(--bg-card2); border:1px solid var(--border);
+  -webkit-mask-image:linear-gradient(to bottom, rgba(0,0,0,.25) 0, #000 35%, #000 65%, rgba(0,0,0,.25) 100%);
+  mask-image:linear-gradient(to bottom, rgba(0,0,0,.25) 0, #000 35%, #000 65%, rgba(0,0,0,.25) 100%); }
+.rv-wcol::-webkit-scrollbar{ display:none; }
+.rv-wcol div{ height:calc(40px * var(--fs, 1)); line-height:calc(40px * var(--fs, 1)); text-align:center;
+  scroll-snap-align:center; font-size:calc(20px * var(--fs, 1)); color:var(--dim); font-weight:bold; cursor:pointer; }
+.rv-wcol div.pad{ scroll-snap-align:none; cursor:default; }
+.rv-wcol div.on{ color:var(--text); font-size:calc(26px * var(--fs, 1)); }
+.rv-wsep{ font-size:calc(26px * var(--fs, 1)); font-weight:bold; color:var(--text); }
+.rv-wband{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:240px; height:calc(40px * var(--fs, 1));
+  border-top:2px solid var(--note); border-bottom:2px solid var(--note); pointer-events:none; }
+.rv-wnow{ display:block; margin:8px auto 0; padding:6px 14px; border-radius:9px; border:1px solid var(--border);
+  background:transparent; color:var(--dim); font-size:calc(12.5px * var(--fs, 1)); font-family:'Noto Sans JP',sans-serif; cursor:pointer; }
 .rv-modes{ display:flex; flex-direction:column; gap:6px; }
 .rv-modes .ot-part{ text-align:left; padding:12px 14px; }
 .rv-msg{ font-size:calc(13.5px * var(--fs, 1)); color:var(--text); line-height:1.7; margin-bottom:8px; }
@@ -3048,10 +3065,11 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
               🚌 <b>途中のバス停から乗った／走っていたバス</b>：行き先と時刻で。行き先が分からない時は「分からない（系統で探す）」<br>
               🏁 <b>終点で降りた</b>：着いた場所と着いた時刻で<br>
               ☕ <b>休憩・待機していた場所から</b>：バスが止まっていた場所と時刻で</li>
-            <li><b>③</b> 場所や行き先を選び、<b>④</b> 時刻を数字で入れる。<b>系統</b>が分かれば選ぶと、もっと絞れます</li>
+            <li><b>③</b> 場所や行き先を選び、<b>④</b> 時刻をダイヤルで合わせる（最初は今の時刻）。<b>系統</b>が分かれば選ぶと、もっと絞れます</li>
           </ol>
           <div class="bk-pt">💡 ぴったりのバスが無い時は、前後15分のバスを点線の枠で「近い」として出します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして探します。</div>
+          <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。閉じると結果に戻ります。</div>
           <div class="bk-pt">💡 閉じると入れたものは消えます。次の案件は、まっさらから調べられます。</div>
         </section>
 
@@ -4073,19 +4091,21 @@ function _updateTodayPreview(){
    ・0時〜2時台の時刻は、前の日の 24時台の便からも探す
    ・結果の番号の横の「🧭 ダイヤ内容」で、その日のそのダイヤ内容を開く（2026-12-22 つとむーんTさんより）。
      いったんそのダイヤに切り替えて開き、閉じたら元のダイヤに戻す（rvNavBack）
+   ・時刻はダイヤル（上下に回す）で合わせる。開いた時は今の時刻（2026-12-22 つとむーんTさんより。前は空の数字の欄）
    ・入れたものは何も保存しない。閉じてまた開くと、日付は今日・場面は始発・ほかは全部空になる（2026-12-21 つとむーんTさんより
      「調べ終わってトップに戻り、次の案件を調べる時は全部空欄に」）
    ・名前は「ダイヤ逆引き検索くん」（2026-12-21 「バス逆引き」から改名） */
 const RV_NEAR = 15;
 let rvMode = 'start';           // 'start'＝始発の場所から ／ 'mid'＝途中のバス停から ／ 'end'＝終点で降りた
 let rvIso = '', rvPlace = '', rvDest = '', rvRoute = '', rvEnd = '', rvRest = '';
+let rvHv = 0, rvMv = 0;          // ダイヤルの時・分
 const RV_TRIPS = {};            // code → 行程
 let rvFetched = false;
 
 function rvOpen(){
   rvIso = toISO(new Date());
   rvMode = 'start'; rvPlace = ''; rvDest = ''; rvRoute = ''; rvEnd = ''; rvRest = '';   // 次の案件は空から
-  const box=document.getElementById('rvBody'); if(box) box.innerHTML='';    // 時刻の欄も空にする
+  const nw = new Date(); rvHv = nw.getHours(); rvMv = nw.getMinutes();                 // 時刻は今
   document.getElementById('rvModal').classList.add('active');
   document.body.style.overflow='hidden';
   rvBuild();
@@ -4256,20 +4276,36 @@ function rvNames(key){
   });
   return Object.keys(c).sort(function(a,b){ return c[b]-c[a]; });
 }
-/* 時刻の欄。時を2けた（3〜9なら1けた）入れたら分へ進む */
-function rvHM(part){
-  const eh=document.getElementById('rvH'), em=document.getElementById('rvM');
-  const h=String(eh.value||'').replace(/\D/g,'').slice(0,2);
-  if(part==='h' && h && (h.length>=2 || parseInt(h,10)>=3)) em.focus();
-  rvShow();
+/* 時刻のダイヤル。上下に回すと、止まった所の数字になる。数字を押してもそこへ回る */
+function rvWheelHtml(id, n, cur){
+  let h='<div class="rv-wcol" id="'+id+'" onscroll="rvWheelScroll(this)"><div class="pad"></div><div class="pad"></div>';
+  for(let i=0;i<n;i++) h+='<div data-i="'+i+'"'+(i===cur?' class="on"':'')+' onclick="rvWheelTap(this)">'+(id==='rvWm' ? String(i).padStart(2,'0') : i)+'</div>';
+  return h+'<div class="pad"></div><div class="pad"></div></div>';
 }
-function rvTime(){
-  const eh=document.getElementById('rvH'), em=document.getElementById('rvM');
-  if(!eh || !em) return null;
-  const h=String(eh.value||'').replace(/\D/g,''), m=String(em.value||'').replace(/\D/g,'');
-  if(h==='') return null;
-  return Math.min(23, parseInt(h,10)||0)*60 + Math.min(59, parseInt(m||'0',10)||0);
+function rvWheelItemH(col){ const it=col.querySelector('[data-i]'); return (it && it.offsetHeight) || 40; }
+function rvWheelSet(col, i, smooth){
+  const top=i*rvWheelItemH(col);
+  if(smooth && col.scrollTo){ try{ col.scrollTo({top:top, behavior:'smooth'}); return; }catch(e){} }
+  col.scrollTop=top;
 }
+let _rvWT=null;
+function rvWheelScroll(col){
+  const n=col.querySelectorAll('[data-i]').length;
+  const i=Math.max(0, Math.min(n-1, Math.round(col.scrollTop/rvWheelItemH(col))));
+  const was=col.querySelector('.on');
+  if(was && was.getAttribute('data-i')!==String(i)) was.classList.remove('on');
+  const it=col.querySelector('[data-i="'+i+'"]');
+  if(it) it.classList.add('on');
+  if(col.id==='rvWh') rvHv=i; else rvMv=i;
+  clearTimeout(_rvWT); _rvWT=setTimeout(rvShow, 150);   // 回している間は探さず、止まってから
+}
+function rvWheelTap(el){ rvWheelSet(el.parentNode, parseInt(el.getAttribute('data-i'),10), true); }
+function rvWheelNow(){
+  const nw=new Date();
+  rvWheelSet(document.getElementById('rvWh'), nw.getHours(), true);
+  rvWheelSet(document.getElementById('rvWm'), nw.getMinutes(), true);
+}
+function rvTime(){ return rvHv*60 + rvMv; }
 function rvSetMode(m){ rvMode=m; rvBuild(); }
 /* 結果のダイヤ内容を開く。いったんそのダイヤに切り替え、閉じたら元のダイヤに戻す（closeNav から） */
 let rvNavBack = null;
@@ -4289,7 +4325,6 @@ function rvPickDate(){
 function rvBuild(){
   const box=document.getElementById('rvBody');
   if(!box) return;
-  const keepH=(document.getElementById('rvH')||{}).value||'', keepM=(document.getElementById('rvM')||{}).value||'';
   const d=rvDate(), WD=['日','月','火','水','木','金','土'];
   const have=Object.keys(RV_TRIPS).length>0;
   const opt=function(list, cur, first){
@@ -4334,17 +4369,16 @@ function rvBuild(){
   }
   if(have){
     h+='<div class="rv-lb">④ '+(rvMode==='start'?'発車した時刻':rvMode==='end'?'着いた時刻':rvMode==='rest'?'時刻（見た時刻）':'乗った時刻（見た時刻）')+'</div>'
-      +'<div class="ot-rinji"><div class="ot-tm">'
-        +'<input type="number" inputmode="numeric" pattern="[0-9]*" class="ot-in" id="rvH" min="0" max="23" placeholder="時" oninput="rvHM(\'h\')">'
-        +'<b>:</b>'
-        +'<input type="number" inputmode="numeric" pattern="[0-9]*" class="ot-in" id="rvM" min="0" max="59" placeholder="分" oninput="rvHM(\'m\')">'
-      +'</div></div>'
+      +'<div class="rv-wheel">'+rvWheelHtml('rvWh',24,rvHv)+'<span class="rv-wsep">:</span>'+rvWheelHtml('rvWm',60,rvMv)+'<div class="rv-wband"></div></div>'
+      +'<button class="rv-wnow" onclick="rvWheelNow()">🕐 今の時刻に戻す</button>'
       +'<div class="rv-out" id="rvOut"></div>';
   }
   box.innerHTML=h;
-  const eh=document.getElementById('rvH'), em=document.getElementById('rvM');
-  if(eh) eh.value=keepH;
-  if(em) em.value=keepM;
+  const wh=document.getElementById('rvWh'), wm=document.getElementById('rvWm');
+  if(wh && wm){
+    const put=function(){ rvWheelSet(wh, rvHv); rvWheelSet(wm, rvMv); };
+    put(); requestAnimationFrame(put);    // 画面ができてから、もう一度合わせる
+  }
   rvShow();
 }
 /* 系統の一覧。場所を選んでいれば、その日にそこから出る（始発）／そこへ行く（途中・終点）系統だけ */
@@ -4449,7 +4483,7 @@ function rvShow(){
     return;
   }
   if(!need || tm==null){
-    out.innerHTML='<div class="rv-hint">'+(rvMode==='mid'?'行き先':'場所')+'と時刻を入れると、ここに出ます</div>';
+    out.innerHTML='<div class="rv-hint">'+(rvMode==='mid'?'行き先':'場所')+'を選んで時刻を合わせると、ここに出ます</div>';
     return;
   }
   const r=rvSearch(tm);
@@ -6175,7 +6209,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v384';
+const APP_VERSION   = 'v385';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */

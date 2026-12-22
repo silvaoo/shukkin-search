@@ -1756,3 +1756,6 @@ apps.json の NEXT_REV / NEXT_JSON
   休憩でも、同じ駅の別の口に着く・から出る時は、その口でも出す。コードの中の全角かっこは \uFF08 \uFF09 で書く（ビルドが止まるため）。
 - 同日追記：結果の番号の横に「🧭 ダイヤ内容」（rvOpenNav）。別のダイヤなら selectDia で切り替えて openNavPreview、closeNav で rvNavBack の元のダイヤに戻す。
   逆引きの画面と結果は残る。0時台で前の日の便なら前の日（結果の iso）。closeNav は #rvModal が開いていれば画面の固定を外さない。
+- 同日追記：時刻は数字の欄をやめてダイヤル（rvWheelHtml・rvWheelScroll・rvWheelSet、時 rvHv・分 rvMv）。開いた時は今の時刻。
+  scroll-snap で止まった所の数字。数字を押すとそこへ回る。「🕐 今の時刻に戻す」（rvWheelNow）。回している間は探さず止まって150ms後に探す。
+  高さは calc(40px * var(--fs)) の5段。取扱説明書の手順とダイヤ内容の一言も直した。
