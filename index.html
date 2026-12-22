@@ -2160,7 +2160,10 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .rv-tag{ display:inline-block; font-size:calc(12px * var(--fs, 1)); font-weight:bold; padding:2px 8px; border-radius:6px;
   background:var(--note); color:#231402; margin-bottom:6px; }
 .rv-card.near .rv-tag{ background:transparent; color:var(--dim); border:1px solid var(--border); }
-.rv-no{ font-size:calc(20px * var(--fs, 1)); font-weight:800; color:var(--note); }
+.rv-no{ font-size:calc(20px * var(--fs, 1)); font-weight:800; color:var(--note);
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.rv-nav{ flex:none; padding:7px 12px; border-radius:9px; border:1.5px solid var(--cyan); background:transparent; color:var(--cyan);
+  font-size:calc(13px * var(--fs, 1)); font-weight:bold; font-family:'Noto Sans JP',sans-serif; cursor:pointer; }
 .rv-card.near .rv-no{ color:var(--text); }
 .rv-card.big .rv-no{ font-size:calc(30px * var(--fs, 1)); }
 .rv-run{ font-size:calc(15px * var(--fs, 1)); color:var(--text); margin-top:4px; line-height:1.6; }
@@ -4068,6 +4071,8 @@ function _updateTodayPreview(){
      休憩でも、同じ駅の別の口に着く・から出る時は、その口で探しても出す
      忘れ物を早く見つける用。乗務員が特定される心配は、つとむーんTさんが「かまへん」
    ・0時〜2時台の時刻は、前の日の 24時台の便からも探す
+   ・結果の番号の横の「🧭 ダイヤ内容」で、その日のそのダイヤ内容を開く（2026-12-22 つとむーんTさんより）。
+     いったんそのダイヤに切り替えて開き、閉じたら元のダイヤに戻す（rvNavBack）
    ・入れたものは何も保存しない。閉じてまた開くと、日付は今日・場面は始発・ほかは全部空になる（2026-12-21 つとむーんTさんより
      「調べ終わってトップに戻り、次の案件を調べる時は全部空欄に」）
    ・名前は「ダイヤ逆引き検索くん」（2026-12-21 「バス逆引き」から改名） */
@@ -4158,7 +4163,7 @@ function rvTripsOn(d){
           let r=seen[key];
           if(!r){
             const ds=navMin(t.d), as=navMin(t.a);
-            r=seen[key]={dia:dia.name, no:no, f:nm(t.f), t:nm(t.t), d:t.d, a:t.a||'', ds:ds, as:(as==null?ds:as),
+            r=seen[key]={code:dia.code, dia:dia.name, no:no, f:nm(t.f), t:nm(t.t), d:t.d, a:t.a||'', ds:ds, as:(as==null?ds:as),
                          v:t.v||'', vn:(t.v && J.vias && J.vias[t.v]) || '', forms:[], note:''};
             mine.push(r);
           }
@@ -4211,7 +4216,7 @@ function rvStopsOn(d){
           const key=[places.join(','),A.a,B.d].join('|');
           let r=seen[key];
           if(!r){
-            r=seen[key]={dia:dia.name, no:no, place:show, places:places, kind:kind, sa:A.a, ed:B.d, s:s0, e:e0,
+            r=seen[key]={code:dia.code, dia:dia.name, no:no, place:show, places:places, kind:kind, sa:A.a, ed:B.d, s:s0, e:e0,
                          prev:leg(A), next:leg(B), forms:[], note:''};
             mine.push(r);
           }
@@ -4266,6 +4271,17 @@ function rvTime(){
   return Math.min(23, parseInt(h,10)||0)*60 + Math.min(59, parseInt(m||'0',10)||0);
 }
 function rvSetMode(m){ rvMode=m; rvBuild(); }
+/* 結果のダイヤ内容を開く。いったんそのダイヤに切り替え、閉じたら元のダイヤに戻す（closeNav から） */
+let rvNavBack = null;
+function rvOpenNav(code, no, iso){
+  if(!ALL_DB[code]){ showToast('このダイヤのデータを読み込めていません'); return; }
+  if(CUR_DIA!==code){
+    if(rvNavBack===null) rvNavBack = CUR_DIA;
+    selectDia(code);
+  }
+  if(RV_TRIPS[code] && !(NAV && NAV.meta && NAV.meta.code===code)) NAV = RV_TRIPS[code];
+  openNavPreview(iso, no);
+}
 function rvPickDate(){
   dpOpen(rvIso, '📅 どの日ですか？', function(iso){ rvIso=iso; rvBuild(); });
 }
@@ -4352,13 +4368,15 @@ function rvSearch(tm){
   if(tm<180){ const y=new Date(d); y.setDate(y.getDate()-1); days.push({d:y, add:1440}); }
   const hit=[], near=[];
   days.forEach(function(x){
-    const T=tm+x.add;
+    const T=tm+x.add, xi=toISO(x.d);
+    const hit0=hit, near0=near;
+    const hitP=function(r){ hit0.push(Object.assign({iso:xi}, r)); };
     if(rvMode==='rest'){
       rvStopsOn(x.d).forEach(function(r){
         if(r.places.indexOf(rvRest)<0) return;
-        if(r.s<=T && T<=r.e) hit.push(r);
-        else if(T<r.s && r.s-T<=RV_NEAR) near.push(Object.assign({gap:r.s-T}, r));
-        else if(T>r.e && T-r.e<=RV_NEAR) near.push(Object.assign({gap:r.e-T}, r));
+        if(r.s<=T && T<=r.e) hitP(r);
+        else if(T<r.s && r.s-T<=RV_NEAR) near.push(Object.assign({gap:r.s-T, iso:xi}, r));
+        else if(T>r.e && T-r.e<=RV_NEAR) near.push(Object.assign({gap:r.e-T, iso:xi}, r));
       });
       return;
     }
@@ -4366,18 +4384,18 @@ function rvSearch(tm){
       if(rvMode==='start'){
         if(r.f!==rvPlace || (rvRoute && r.v!==rvRoute)) return;
         const df=r.ds-T;
-        if(df===0) hit.push(r);
-        else if(Math.abs(df)<=RV_NEAR) near.push(Object.assign({gap:df}, r));
+        if(df===0) hitP(r);
+        else if(Math.abs(df)<=RV_NEAR) near.push(Object.assign({gap:df, iso:xi}, r));
       }else if(rvMode==='end'){
         if(r.t!==rvEnd || (rvRoute && r.v!==rvRoute)) return;
         const df=r.as-T;
-        if(df===0) hit.push(r);
-        else if(Math.abs(df)<=RV_NEAR) near.push(Object.assign({gap:df}, r));
+        if(df===0) hitP(r);
+        else if(Math.abs(df)<=RV_NEAR) near.push(Object.assign({gap:df, iso:xi}, r));
       }else{
         if((rvDest!=='*' && r.t!==rvDest) || (rvRoute && r.v!==rvRoute)) return;
-        if(r.ds<=T && T<=r.as) hit.push(r);
-        else if(T<r.ds && r.ds-T<=RV_NEAR) near.push(Object.assign({gap:r.ds-T}, r));
-        else if(T>r.as && T-r.as<=RV_NEAR) near.push(Object.assign({gap:r.as-T}, r));
+        if(r.ds<=T && T<=r.as) hitP(r);
+        else if(T<r.ds && r.ds-T<=RV_NEAR) near.push(Object.assign({gap:r.ds-T, iso:xi}, r));
+        else if(T>r.as && T-r.as<=RV_NEAR) near.push(Object.assign({gap:r.as-T, iso:xi}, r));
       }
     });
   });
@@ -4398,7 +4416,7 @@ function rvRestCard(r, kind, big){
   }
   return '<div class="rv-card'+(kind==='near'?' near':'')+(big?' big':'')+'">'
     +'<div class="rv-tag">'+tag+'</div>'
-    +'<div class="rv-no">'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</div>'
+    +'<div class="rv-no"><span>'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</span>'+'<button class="rv-nav" onclick="rvOpenNav(\''+r.code+'\',\''+escapeHtml(r.no)+'\',\''+r.iso+'\')">🧭 ダイヤ内容</button>'+'</div>'
     +'<div class="rv-run">'+(r.kind==='休憩'?'☕ ':'🅿️ ')+escapeHtml(r.place)+'で'+r.kind+' <b>'+r.sa+'</b>〜<b>'+r.ed+'</b></div>'
     +rvLeg('前', r.prev)+rvLeg('次', r.next)
     +(r.note ? '<div class="rv-form">形：'+escapeHtml(r.note)+'の日</div>' : '')
@@ -4415,7 +4433,7 @@ function rvCard(r, kind, big){
   }
   return '<div class="rv-card'+(kind==='near'?' near':'')+(big?' big':'')+'">'
     +'<div class="rv-tag">'+tag+'</div>'
-    +'<div class="rv-no">'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</div>'
+    +'<div class="rv-no"><span>'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</span>'+'<button class="rv-nav" onclick="rvOpenNav(\''+r.code+'\',\''+escapeHtml(r.no)+'\',\''+r.iso+'\')">🧭 ダイヤ内容</button>'+'</div>'
     +'<div class="rv-run">'+escapeHtml(r.f)+' <b>'+r.d+'</b>発<br>→ '+escapeHtml(r.t)+' <b>'+r.a+'</b>着</div>'
     +'<div class="rv-sub">'+(r.v ? escapeHtml(r.vn||r.v) : '系統なし')+'</div>'
     +(r.note ? '<div class="rv-form">形：'+escapeHtml(r.note)+'の日の便</div>' : '')
@@ -6157,7 +6175,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v383';
+const APP_VERSION   = 'v384';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -12438,9 +12456,11 @@ function navFromDetail(iso, dial){
 function closeNav(){
   document.getElementById('navModal').classList.remove('active');
   /* 下にカレンダーなどが開いたままなら、画面の固定はそのままにする */
-  if(!document.querySelector('.cal-modal.active')) document.body.style.overflow='';
+  if(!document.querySelector('.cal-modal.active, #rvModal.active')) document.body.style.overflow='';
   clearInterval(_navTimer); _navTimer=null;
   _navPv = null;
+  /* ダイヤ逆引き検索くんから別のダイヤを開いていたら、元のダイヤに戻す */
+  if(typeof rvNavBack!=='undefined' && rvNavBack!==null){ const b=rvNavBack; rvNavBack=null; selectDia(b); }
 }
 function navSetAlt(i){
   navStoreSet(navAltKey(_navPv ? _navPv.iso : toISO(dutyDate())), i);
