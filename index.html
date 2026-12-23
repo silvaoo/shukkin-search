@@ -10966,8 +10966,10 @@ function qzShowQ(){
 function qzPick(idx){
   const q=QZ.qs[QZ.i];
   if(QZ.picks[QZ.i]!==undefined) return;          // 1問に1回だけ
+  beep(640,40,0);   // 選んだ時の音（ポッ）
   const picked=q.opts[idx], ok=(picked===q.ans);
   QZ.picks[QZ.i]=picked;
+  qzSound(ok);
   let h=qzHead()+qzCard(q)+'<div class="qz-grid">';
   q.opts.forEach(function(o){
     const cls=(o===q.ans) ? 'ok' : (o===picked ? 'ng' : '');
@@ -10985,6 +10987,13 @@ function qzPick(idx){
   qzBox(h);
 }
 
+/* 正解は明るい2音の上昇、不正解は低い2音の下降（音は beep と同じ仕組みで鳴らす） */
+function qzSound(ok){
+  try{
+    if(ok){ beep(760,110,0.08); beep(990,170,0.2); }
+    else { beep(230,200,0.08); beep(170,260,0.24); }
+  }catch(e){}
+}
 function qzNext(){ QZ.i++; qzShowQ(); }
 
 function qzResult(){
