@@ -3,17 +3,5 @@
   "_使い方": "急告を出すときは items に1行足す。取り下げるときはその行を消す。items が空ならバナーは出ません。",
   "_IDの調べ方": "ドライブで画像を長押し→リンクをコピー→ /d/ と /view の間がファイルIDです。",
   "_出すダイヤ": "apps に a（学園前Ａ）・ikoma（生駒）・ba（北大和Ｂ）・c（北大和Ｃ）・yobi（予備）・special（スペシャル）を入れると、そのアプリだけに出ます。apps が無ければ全部に出ます。",
-  "items": [
-    {
-      "fileId": "1qnTdT0AD7CX6W8eB-WRZ6VaOtZYK8vmu",
-      "memo": "",
-      "apps": [
-        "ikoma",
-        "ba",
-        "yobi",
-        "special"
-      ],
-      "until": "2026-12-21"
-    }
-  ]
+  "items": []
 }
