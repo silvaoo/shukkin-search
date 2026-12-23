@@ -2195,6 +2195,38 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .rv-run b{ color:var(--cyan); }
 .rv-sub{ font-size:calc(13px * var(--fs, 1)); color:var(--dim); margin-top:2px; line-height:1.5; }
 .rv-form{ font-size:calc(12.5px * var(--fs, 1)); color:var(--note); margin-top:3px; }
+/* ==== ダイヤ逆引き検索くんの昼モード（2026-12-23 つとむーんTさんより「昼モードだと文字が見にくい」）====
+   参考の画像の色に合わせる：クリーム色の地・白い札・濃い緑の見出し・濃い字。夜モードは今まで通り */
+body.light #rvModal .ml-box{ background:#f6f4ee; border-color:#dcd8cc; }
+body.light #rvModal .ml-head h2{ color:#1e6b45; }
+body.light #rvModal .rv-lb{ color:#1e6b45; }
+body.light #rvModal .rv-hint{ color:#5f5b52; }
+body.light #rvModal .rv-msg{ color:#2a2a2a; }
+body.light #rvModal .rv-date, body.light #rvModal .ot-in{ background:#ffffff; border-color:#cfcabd; color:#222; }
+body.light #rvModal .rv-date small{ color:#1e6b45; }
+body.light #rvModal .ot-part{ background:#ffffff; border-color:#d6d2c4; color:#2a2a2a; }
+body.light #rvModal .ot-part.on{ background:#1e6b45; border-color:#1e6b45; color:#fff; }
+body.light #rvModal .rv-wcol{ background:#ffffff; border-color:#d6d2c4; }
+body.light #rvModal .rv-wcol div{ color:#a39e92; }
+body.light #rvModal .rv-wcol div.on{ color:#1a1a1a; }
+body.light #rvModal .rv-wsep{ color:#2a2a2a; }
+body.light #rvModal .rv-wband{ border-color:#1e6b45; }
+body.light #rvModal .rv-wnow{ border-color:#cfcabd; color:#5f5b52; background:#fff; }
+body.light #rvModal .rv-card{ background:#ffffff; border-color:#1e6b45; }
+body.light #rvModal .rv-card.run{ border-color:#d6d2c4; }
+body.light #rvModal .rv-card.near{ border-color:#c9c4b6; }
+body.light #rvModal .rv-tag{ background:#1e6b45; color:#fff; }
+body.light #rvModal .rv-card.near .rv-tag{ background:transparent; color:#5f5b52; border-color:#c9c4b6; }
+body.light #rvModal .rv-no{ color:#1e6b45; }
+body.light #rvModal .rv-card.near .rv-no{ color:#2a2a2a; }
+body.light #rvModal .rv-run{ color:#2a2a2a; }
+body.light #rvModal .rv-run b{ color:#0b4f9c; }
+body.light #rvModal .rv-sub{ color:#5f5b52; }
+body.light #rvModal .rv-form{ color:#8a5a00; }
+body.light #rvModal .rv-nav{ border-color:#1e6b45; color:#1e6b45; background:#fff; }
+body.light #rvModal .rv-pos{ color:#5f5b52; }
+body.light #rvModal .rv-pos i{ background:#ddd8cc; }
+body.light #rvModal .rv-pos i b{ background:#1e6b45; }
 /* 早見表は単独画面。はめ込み画面はその上、日付選択はさらに上に出す。 */
 #rosterModal{ z-index:10020; padding:10px 6px; }
 #fitModal{ z-index:10030; }
