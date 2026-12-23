@@ -5,17 +5,6 @@
   "_出すダイヤ": "apps に a（学園前Ａ）・ikoma（生駒）・ba（北大和Ｂ）・c（北大和Ｃ）・yobi（予備）・special（スペシャル）を入れると、そのアプリだけに出ます。apps が無ければ全部に出ます。",
   "items": [
     {
-      "fileId": "1T9DEujt0bvaessy5KYxQfWqueUEURoPy",
-      "memo": "",
-      "apps": [
-        "a",
-        "ba",
-        "yobi",
-        "special"
-      ],
-      "until": "2026-12-23"
-    },
-    {
       "fileId": "1qnTdT0AD7CX6W8eB-WRZ6VaOtZYK8vmu",
       "memo": "",
       "apps": [
