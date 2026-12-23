@@ -76,6 +76,8 @@ body.light {
   --border: {{BORDER_L}};
   --tm-sub: #b45309;
   --tm-kyu: #1d4ed8;
+  /* アプリの色（--cyan）を塗った所の字。昼モードは --cyan を濃いめにしたので白い字（2026-12-23。前は黒っぽい字で沈んでいた） */
+  --on-cyan: #ffffff;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -528,7 +530,7 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .cal-title { font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: #1a1a2e; }
 .cal-x {
-  background: #f0f0f5; border: 1px solid #d8d8e0; color: var(--label);
+  background: #f0f0f5; border: 1px solid #d8d8e0; color: #1a1a2e;   /* 地はいつも明るいので、字は濃く（夜モードで金色だと読めなかった。2026-12-23） */
   border-radius: 8px; padding: 5px 10px; font-size: calc(12px * var(--fs, 1)); font-weight: 800; cursor: pointer;
 }
 .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
@@ -832,6 +834,7 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .bk-zoom button[data-z="1.25"] { font-size: calc(11.5px * var(--fs, 1)); }
 .bk-zoom button[data-z="1.5"] { font-size: calc(12.5px * var(--fs, 1)); }
 .bk-zoom button.on { border-color: #d9822b; color: #f0a35e; background: rgba(217,130,43,.12); }
+body.light .bk-zoom button.on { border-color: #c76f1e; color: #a35200; }   /* 昼モードは薄い橙だと読めないので濃く（2026-12-23） */
 #guideModal { overscroll-behavior-x: none; }
 .bk-page { display: none; position: relative; background: #fbf6ea; color: #2b2620;
   border-radius: 4px 12px 12px 4px; padding: 16px 14px 12px 20px; border-left: 3px solid #c9b48a;
@@ -912,13 +915,13 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .bk-quick ol { margin: 6px 0 0; padding-left: 20px; }
 .bk-quick li { font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); font-weight: 700; line-height: 1.8; }
 .bk-quick li b { color: #a8461a; }
-.bk-toc-ch { font-family: var(--mincho); font-weight: 900; color: #9a7b45; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); margin: 14px 0 2px;
+.bk-toc-ch { font-family: var(--mincho); font-weight: 900; color: #7a5a1e; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); margin: 14px 0 2px;
   letter-spacing: .1em; border-bottom: 1px solid #e3d4b2; padding-bottom: 3px; }
 .bk-toc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; background: transparent; border: none;
   border-bottom: 1px dotted #d8cba9; cursor: pointer; text-align: left; font-family: inherit; color: #2b2620; }
 .bk-toc-ic { width: 1.6em; text-align: center; font-size: calc(16px * var(--fs, 1) * var(--bkz, 1)); }
 .bk-toc-t { flex: 1; font-weight: 800; font-size: calc(14px * var(--fs, 1) * var(--bkz, 1)); }
-.bk-toc-p { font-family: var(--mincho); color: #a89268; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); }
+.bk-toc-p { font-family: var(--mincho); color: #6e5c3a; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); }
 .bk-toc-p::before { content: 'p.'; font-size: .8em; }
 /* めくるボタン。画面の下に付いてくる */
 .bk-nav { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: 12px -18px -18px;
@@ -2211,7 +2214,7 @@ body.light #rvModal .rv-date small{ color:#1e6b45; }
 body.light #rvModal .ot-part{ background:#ffffff; border-color:#d6d2c4; color:#2a2a2a; }
 body.light #rvModal .ot-part.on{ background:#1e6b45; border-color:#1e6b45; color:#fff; }
 body.light #rvModal .rv-wcol{ background:#ffffff; border-color:#d6d2c4; }
-body.light #rvModal .rv-wcol div{ color:#a39e92; }
+body.light #rvModal .rv-wcol div{ color:#7a7468; }
 body.light #rvModal .rv-wcol div.on{ color:#1a1a1a; }
 body.light #rvModal .rv-wsep{ color:#2a2a2a; }
 body.light #rvModal .rv-wband{ border-color:#1e6b45; }

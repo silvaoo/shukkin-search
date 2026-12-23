@@ -61,13 +61,13 @@ body.light {
   --bg: #eeeef8;
   --bg-card: #ffffff;
   --bg-card2: #f0f0ff;
-  --cyan: #0077bb;
+  --cyan: #00699f;
   --pink: #cc0055;
   --purple: #7700cc;
   --blue: #1d4ed8;
   --yellow: #aa7700;
   --green: #007744;
-  --orange: #cc6600;
+  --orange: #a35200;
   --text: #111133;
   --tb-w: #0b6aa8; --tb-w-bg: rgba(30,120,200,.08); --tb-w-bd: rgba(30,120,200,.35);
   --label: #6b4a10;   /* 小見出し。金は明るい背景に弱いので濃くしてある */
@@ -76,6 +76,8 @@ body.light {
   --border: rgba(0,119,187,0.3);
   --tm-sub: #b45309;
   --tm-kyu: #1d4ed8;
+  /* アプリの色（--cyan）を塗った所の字。昼モードは --cyan を濃いめにしたので白い字（2026-12-23。前は黒っぽい字で沈んでいた） */
+  --on-cyan: #ffffff;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -528,7 +530,7 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .cal-title { font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: #1a1a2e; }
 .cal-x {
-  background: #f0f0f5; border: 1px solid #d8d8e0; color: var(--label);
+  background: #f0f0f5; border: 1px solid #d8d8e0; color: #1a1a2e;   /* 地はいつも明るいので、字は濃く（夜モードで金色だと読めなかった。2026-12-23） */
   border-radius: 8px; padding: 5px 10px; font-size: calc(12px * var(--fs, 1)); font-weight: 800; cursor: pointer;
 }
 .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
@@ -832,6 +834,7 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .bk-zoom button[data-z="1.25"] { font-size: calc(11.5px * var(--fs, 1)); }
 .bk-zoom button[data-z="1.5"] { font-size: calc(12.5px * var(--fs, 1)); }
 .bk-zoom button.on { border-color: #d9822b; color: #f0a35e; background: rgba(217,130,43,.12); }
+body.light .bk-zoom button.on { border-color: #c76f1e; color: #a35200; }   /* 昼モードは薄い橙だと読めないので濃く（2026-12-23） */
 #guideModal { overscroll-behavior-x: none; }
 .bk-page { display: none; position: relative; background: #fbf6ea; color: #2b2620;
   border-radius: 4px 12px 12px 4px; padding: 16px 14px 12px 20px; border-left: 3px solid #c9b48a;
@@ -912,13 +915,13 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 .bk-quick ol { margin: 6px 0 0; padding-left: 20px; }
 .bk-quick li { font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); font-weight: 700; line-height: 1.8; }
 .bk-quick li b { color: #a8461a; }
-.bk-toc-ch { font-family: var(--mincho); font-weight: 900; color: #9a7b45; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); margin: 14px 0 2px;
+.bk-toc-ch { font-family: var(--mincho); font-weight: 900; color: #7a5a1e; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); margin: 14px 0 2px;
   letter-spacing: .1em; border-bottom: 1px solid #e3d4b2; padding-bottom: 3px; }
 .bk-toc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; background: transparent; border: none;
   border-bottom: 1px dotted #d8cba9; cursor: pointer; text-align: left; font-family: inherit; color: #2b2620; }
 .bk-toc-ic { width: 1.6em; text-align: center; font-size: calc(16px * var(--fs, 1) * var(--bkz, 1)); }
 .bk-toc-t { flex: 1; font-weight: 800; font-size: calc(14px * var(--fs, 1) * var(--bkz, 1)); }
-.bk-toc-p { font-family: var(--mincho); color: #a89268; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); }
+.bk-toc-p { font-family: var(--mincho); color: #6e5c3a; font-size: calc(13px * var(--fs, 1) * var(--bkz, 1)); }
 .bk-toc-p::before { content: 'p.'; font-size: .8em; }
 /* めくるボタン。画面の下に付いてくる */
 .bk-nav { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: 12px -18px -18px;
@@ -2211,7 +2214,7 @@ body.light #rvModal .rv-date small{ color:#1e6b45; }
 body.light #rvModal .ot-part{ background:#ffffff; border-color:#d6d2c4; color:#2a2a2a; }
 body.light #rvModal .ot-part.on{ background:#1e6b45; border-color:#1e6b45; color:#fff; }
 body.light #rvModal .rv-wcol{ background:#ffffff; border-color:#d6d2c4; }
-body.light #rvModal .rv-wcol div{ color:#a39e92; }
+body.light #rvModal .rv-wcol div{ color:#7a7468; }
 body.light #rvModal .rv-wcol div.on{ color:#1a1a1a; }
 body.light #rvModal .rv-wsep{ color:#2a2a2a; }
 body.light #rvModal .rv-wband{ border-color:#1e6b45; }
@@ -3559,7 +3562,7 @@ const ALL_DIAS = [
 const ALL_SEL_KEY = 'a-sel-dia';   // 最後に選んだダイヤ
 /* ダイヤごとの色（apps.json から build.py が入れる）。スペシャルでダイヤを切り替えたら、
    そのダイヤのアプリと同じ色にする（2026-11-09 乗務員さんより） */
-const DIA_THEMES = {"a":{"d":{"cyan":"#00f5ff","green":"#00ff88","orange":"#ff8c00","text":"#dde0ff","border":"rgba(0,245,255,0.2)"},"l":{"cyan":"#0077bb","green":"#007744","orange":"#cc6600","text":"#111133","border":"rgba(0,119,187,0.3)"},"x":{"on-cyan":"#04202a","band-bg":"#ff8c00","band-tx":"#3a2400","soon-a":"#ff8c00","soon-b":"#ff6a00","soon-tx":"#fff","soon-shadow":"rgba(255,140,0,0.35)"}},"c":{"d":{"cyan":"#00e676","green":"#69f0ae","orange":"#1de9b6","text":"#d8ffe8","border":"rgba(0,230,118,0.22)"},"l":{"cyan":"#00875a","green":"#007744","orange":"#00897b","text":"#113322","border":"rgba(0,135,90,0.3)"},"x":{"on-cyan":"#04241a","band-bg":"#12b586","band-tx":"#ffffff","soon-a":"#1de9b6","soon-b":"#00897b","soon-tx":"#06251f","soon-shadow":"rgba(29,233,182,0.3)"}},"yobi":{"d":{"cyan":"#ffb8dc","green":"#00ff88","orange":"#c9a8ff","text":"#e6ddff","border":"rgba(177,79,255,0.25)"},"l":{"cyan":"#b8327a","green":"#007744","orange":"#6a3db8","text":"#111133","border":"rgba(119,0,204,0.3)"},"x":{"on-cyan":"#1a0e2e","band-bg":"#7c5cd6","band-tx":"#ffffff","soon-a":"#9b7bea","soon-b":"#7a58d0","soon-tx":"#fff","soon-shadow":"rgba(155,123,234,0.35)"}},"ba":{"d":{"cyan":"#00d2d3","green":"#1dd1a1","orange":"#ff9f43","text":"#e0e0e6","border":"rgba(0,210,211,0.22)"},"l":{"cyan":"#0097a7","green":"#007744","orange":"#e08a2e","text":"#202024","border":"rgba(0,151,167,0.3)"},"x":{"on-cyan":"#04202a","band-bg":"#ff9f43","band-tx":"#3a2400","soon-a":"#ff9f43","soon-b":"#e08a2e","soon-tx":"#3a2400","soon-shadow":"rgba(255,159,67,0.35)"}},"ikoma":{"d":{"cyan":"#ffd43b","green":"#1dd1a1","orange":"#00d2d3","text":"#e0e0e6","border":"rgba(255,212,59,0.22)"},"l":{"cyan":"#d1a300","green":"#007744","orange":"#0097a7","text":"#202024","border":"rgba(209,163,0,0.3)"},"x":{"on-cyan":"#2a2200","band-bg":"#ffd43b","band-tx":"#2a2200","soon-a":"#ffd43b","soon-b":"#d1a300","soon-tx":"#2a2200","soon-shadow":"rgba(255,212,59,0.35)"}}};
+const DIA_THEMES = {"a":{"d":{"cyan":"#00f5ff","green":"#00ff88","orange":"#ff8c00","text":"#dde0ff","border":"rgba(0,245,255,0.2)"},"l":{"cyan":"#00699f","green":"#007744","orange":"#a35200","text":"#111133","border":"rgba(0,119,187,0.3)"},"x":{"on-cyan":"#04202a","band-bg":"#ff8c00","band-tx":"#3a2400","soon-a":"#ff8c00","soon-b":"#ff6a00","soon-tx":"#fff","soon-shadow":"rgba(255,140,0,0.35)"}},"c":{"d":{"cyan":"#00e676","green":"#69f0ae","orange":"#1de9b6","text":"#d8ffe8","border":"rgba(0,230,118,0.22)"},"l":{"cyan":"#00704a","green":"#007744","orange":"#00796b","text":"#113322","border":"rgba(0,135,90,0.3)"},"x":{"on-cyan":"#04241a","band-bg":"#12b586","band-tx":"#ffffff","soon-a":"#1de9b6","soon-b":"#00897b","soon-tx":"#06251f","soon-shadow":"rgba(29,233,182,0.3)"}},"yobi":{"d":{"cyan":"#ffb8dc","green":"#00ff88","orange":"#c9a8ff","text":"#e6ddff","border":"rgba(177,79,255,0.25)"},"l":{"cyan":"#b8327a","green":"#007744","orange":"#6a3db8","text":"#111133","border":"rgba(119,0,204,0.3)"},"x":{"on-cyan":"#1a0e2e","band-bg":"#7c5cd6","band-tx":"#ffffff","soon-a":"#9b7bea","soon-b":"#7a58d0","soon-tx":"#fff","soon-shadow":"rgba(155,123,234,0.35)"}},"ba":{"d":{"cyan":"#00d2d3","green":"#1dd1a1","orange":"#ff9f43","text":"#e0e0e6","border":"rgba(0,210,211,0.22)"},"l":{"cyan":"#00737f","green":"#007744","orange":"#a35200","text":"#202024","border":"rgba(0,151,167,0.3)"},"x":{"on-cyan":"#04202a","band-bg":"#ff9f43","band-tx":"#3a2400","soon-a":"#ff9f43","soon-b":"#e08a2e","soon-tx":"#3a2400","soon-shadow":"rgba(255,159,67,0.35)"}},"ikoma":{"d":{"cyan":"#ffd43b","green":"#1dd1a1","orange":"#00d2d3","text":"#e0e0e6","border":"rgba(255,212,59,0.22)"},"l":{"cyan":"#866300","green":"#007744","orange":"#00737f","text":"#202024","border":"rgba(209,163,0,0.3)"},"x":{"on-cyan":"#2a2200","band-bg":"#ffd43b","band-tx":"#2a2200","soon-a":"#ffd43b","soon-b":"#d1a300","soon-tx":"#2a2200","soon-shadow":"rgba(255,212,59,0.35)"}}};
 function applyDiaTheme(code){
   if(!IS_MULTI) return;
   const t = DIA_THEMES[code];
@@ -6317,7 +6320,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v392';
+const APP_VERSION   = 'v393';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
