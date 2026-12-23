@@ -2152,11 +2152,6 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 .rv-hint{ font-size:calc(12.5px * var(--fs, 1)); color:var(--dim); line-height:1.6; margin-top:8px; }
 .rv-sel{ font-size:calc(16px * var(--fs, 1)); }
 .rv-out{ margin-top:16px; }
-/* よく使う駅のボタン（一覧の上）。4つずつ並べる */
-.rv-quick{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:8px; }
-.rv-q{ padding:9px 2px; border-radius:9px; border:1px solid var(--border); background:var(--bg-card2); color:var(--text);
-  font-size:calc(13px * var(--fs, 1)); font-weight:bold; font-family:'Noto Sans JP',sans-serif; cursor:pointer; line-height:1.3; }
-.rv-q.on{ background:var(--note); border-color:var(--note); color:#231402; }
 /* 走っていたバスが、その時刻にどの辺りにいたか（始発〜終点の棒） */
 .rv-pos{ display:flex; align-items:center; gap:6px; margin-top:7px; font-size:calc(11.5px * var(--fs, 1)); color:var(--dim); }
 .rv-pos i{ flex:1; height:4px; border-radius:2px; background:var(--border); position:relative; }
@@ -3074,7 +3069,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
               🚏 <b>始発の場所から乗った</b>：出発した場所と発車時刻で<br>
               🏁 <b>終点で降りた／途中から乗った・走っていたバス</b>：行き先（終点）と時刻で。その時刻にちょうど終点に着いたバスは一番上に出ます。行き先が分からない時は「分からない（系統で探す）」<br>
               ☕ <b>休憩・待機していた場所から</b>：バスが止まっていた場所と時刻で</li>
-            <li><b>③</b> 場所や行き先を選び（よく使う駅はボタンで1回）、<b>④</b> 時刻をダイヤルで合わせる（最初は今の時刻）。<b>系統</b>が分かれば選ぶと、もっと絞れます</li>
+            <li><b>③</b> 場所や行き先を選び（主な駅は一覧の最初にあります）、<b>④</b> 時刻をダイヤルで合わせる（最初は今の時刻）。<b>系統</b>が分かれば選ぶと、もっと絞れます</li>
           </ol>
           <div class="bk-pt">💡 ぴったりのバスが無い時は、前後15分のバスを点線の枠で「近い」として出します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして探します。</div>
@@ -4102,7 +4097,8 @@ function _updateTodayPreview(){
    ・結果の番号の横の「🧭 ダイヤ内容」で、その日のそのダイヤ内容を開く（2026-12-22 つとむーんTさんより）。
      いったんそのダイヤに切り替えて開き、閉じたら元のダイヤに戻す（rvNavBack）
    ・時刻はダイヤル（上下に回す）で合わせる。開いた時は今の時刻（2026-12-22 つとむーんTさんより。前は空の数字の欄）
-   ・場所の一覧の上に、よく使う駅のボタン（RV_QUICK。その一覧にある所だけ出す）（2026-12-23 MUSEさん・つとむーんTさん）
+   ・場所・行き先の一覧は、最初に「主な駅」（RV_QUICK。その一覧にある所だけ）、その下に「ほかの場所」（2026-12-23。
+     いったん一覧の上にボタンで並べたが、つとむーんTさんより「ごちゃごちゃ感があるので一覧の中に」）
    ・途中で走っていたバスには、その時刻に始発〜終点のどの辺りにいたかを棒と分で出す（長い説明文のかわり。2026-12-23）
    ・入れたものは何も保存しない。閉じてまた開くと、日付は今日・場面は始発・ほかは全部空になる（2026-12-21 つとむーんTさんより
      「調べ終わってトップに戻り、次の案件を調べる時は全部空欄に」）
@@ -4319,21 +4315,8 @@ function rvWheelNow(){
 }
 function rvTime(){ return rvHv*60 + rvMv; }
 function rvSetMode(m){ rvMode=m; rvBuild(); }
-/* よく使う駅のボタン。[一覧の名前, ボタンの字]。その場面の一覧にある所だけ出す */
-const RV_QUICK = [['学園前駅（北口）','学園前<br>北口'],['学園前駅（南口）','学園前<br>南口'],['生駒駅（南口）','生駒<br>南口'],['生駒駅（北口）','生駒<br>北口'],
-                  ['学研北生駒駅','北生駒'],['富雄駅','富雄'],['東生駒駅','東生駒'],['学研奈良登美ケ丘駅','登美ケ丘'],['営業所','営業所']];
-function rvQuickHtml(list, cur, key){
-  const b=RV_QUICK.filter(function(q){ return list.indexOf(q[0])>=0; });
-  if(!b.length) return '';
-  return '<div class="rv-quick">'+b.map(function(q){
-    return '<button class="rv-q'+(q[0]===cur?' on':'')+'" onclick="rvQuick(\''+key+'\',\''+q[0]+'\')">'+q[1]+'</button>'; }).join('')+'</div>';
-}
-function rvQuick(key, name){
-  if(key==='f'){ rvPlace=name; rvRoute=''; }
-  else if(key==='t'){ rvDest=name; rvRoute=''; }
-  else rvRest=name;
-  rvBuild();
-}
+/* 主な駅。一覧の最初に「主な駅」としてまとめる（その場面の一覧にある所だけ） */
+const RV_QUICK = ['学園前駅（北口）','学園前駅（南口）','生駒駅（南口）','生駒駅（北口）','学研北生駒駅','富雄駅','東生駒駅','学研奈良登美ケ丘駅','営業所'];
 /* 結果のダイヤ内容を開く。いったんそのダイヤに切り替え、閉じたら元のダイヤに戻す（closeNav から） */
 let rvNavBack = null;
 function rvOpenNav(code, no, iso){
@@ -4355,8 +4338,14 @@ function rvBuild(){
   const d=rvDate(), WD=['日','月','火','水','木','金','土'];
   const have=Object.keys(RV_TRIPS).length>0;
   const opt=function(list, cur, first){
-    return '<option value="">'+first+'</option>'+list.map(function(n){
-      return '<option value="'+escapeHtml(n)+'"'+(n===cur?' selected':'')+'>'+escapeHtml(n)+'</option>'; }).join('');
+    const o=function(n){ return '<option value="'+escapeHtml(n)+'"'+(n===cur?' selected':'')+'>'+escapeHtml(n)+'</option>'; };
+    const main=RV_QUICK.filter(function(n){ return list.indexOf(n)>=0; });
+    const rest=list.filter(function(n){ return main.indexOf(n)<0; });
+    return '<option value="">'+first+'</option>'
+      +(main.length
+        ? '<optgroup label="'+(main.indexOf('営業所')>=0 ? '主な駅・営業所' : '主な駅')+'">'+main.map(o).join('')+'</optgroup>'
+          +'<optgroup label="ほかの場所">'+rest.map(o).join('')+'</optgroup>'
+        : list.map(o).join(''));
   };
   let h='<div class="rv-lb">① いつ</div>'
     +'<button class="rv-date" onclick="rvPickDate()">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）<small>'+rvDayWord(d)+'のダイヤ</small></button>'
@@ -4371,21 +4360,18 @@ function rvBuild(){
   }else if(rvMode==='start'){
     h+='<div class="rv-hint">駅・営業所など、バスが出発した場所と発車時刻で探します。系統が分かれば、もっと絞れます</div>'
       +'<div class="rv-lb">③ 出発した場所</div>'
-      +rvQuickHtml(rvNames('f'), rvPlace, 'f')
-      +'<select class="ot-in rv-sel" onchange="rvPlace=this.value; rvRoute=\'\'; rvBuild()">'+opt(rvNames('f'), rvPlace, 'ほかの場所を選ぶ')+'</select>'
+      +'<select class="ot-in rv-sel" onchange="rvPlace=this.value; rvRoute=\'\'; rvBuild()">'+opt(rvNames('f'), rvPlace, '場所を選んでください')+'</select>'
       +'<div class="rv-lb">系統（分かれば）</div>'
       +'<select class="ot-in rv-sel" onchange="rvRoute=this.value; rvShow()">'+rvRouteOpts()+'</select>';
   }else if(rvMode==='rest'){
     h+='<div class="rv-hint">駅・営業所など、バスが止まっていた場所と時刻で探します。学研北生駒駅で15分以上止まる時は、営業所にいるものとして探します</div>'
       +'<div class="rv-lb">③ 休憩・待機していた場所</div>'
-      +rvQuickHtml(rvStopNames(), rvRest, 'r')
-      +'<select class="ot-in rv-sel" onchange="rvRest=this.value; rvBuild()">'+opt(rvStopNames(), rvRest, 'ほかの場所を選ぶ')+'</select>';
+      +'<select class="ot-in rv-sel" onchange="rvRest=this.value; rvBuild()">'+opt(rvStopNames(), rvRest, '場所を選んでください')+'</select>';
   }else{
     h+='<div class="rv-hint">行き先（終点）と時刻で、その時刻に走っていたバスを探します。その時刻にちょうど終点に着いたバスは、いちばん上に出します。系統が分かれば、もっと絞れます。行き先が分からない時は、系統だけでも探せます</div>'
       +'<div class="rv-lb">③ 行き先（降りた終点の駅など）</div>'
-      +rvQuickHtml(rvNames('t'), rvDest, 't')
       +'<select class="ot-in rv-sel" onchange="rvDest=this.value; rvRoute=\'\'; rvBuild()">'
-        +opt(rvNames('t'), rvDest, 'ほかの行き先を選ぶ').replace('</option>', '</option><option value="*"'+(rvDest==='*'?' selected':'')+'>分からない（系統で探す）</option>')
+        +opt(rvNames('t'), rvDest, '行き先を選んでください').replace('</option>', '</option><option value="*"'+(rvDest==='*'?' selected':'')+'>分からない（系統で探す）</option>')
       +'</select>'
       +'<div class="rv-lb">'+(rvDest==='*' ? '系統（選んでください）' : '系統（分かれば）')+'</div>'
       +'<select class="ot-in rv-sel" onchange="rvRoute=this.value; rvShow()">'+rvRouteOpts()+'</select>';
