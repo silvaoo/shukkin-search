@@ -6368,7 +6368,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v399';
+const APP_VERSION   = 'v400';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -12364,34 +12364,73 @@ function navRefreshBtn(){
 }
 /* 場所の名前。名前が分からない略号は「」で囲んでそのまま出す（勤務系統表の書き方） */
 /* ==== バス停ごとの時刻（2026-12-25〜。MUSEさんが公式の時刻表から集め、Claude が確かめてまとめた物） ====
-   ・shukkin-search/stops/stops.json を全アプリで読む（master/stops-merge.py が src/ の系統ごとのファイルからまとめる）
+   ・master/stops-merge.py が src/ の系統ごとのファイルを確かめて、stops/index.json と stops/v/<系統>.json を作る
+   ・アプリは index.json（系統の一覧と版）を読み、ダイヤ内容に出てきた系統のファイルだけを読む（2026-12-25 系統ごとに分けた。
+     全部そろうと1.5MBほどになり、6アプリで同じ物を控えるとスマホの保存の枠を圧迫するため）
+   ・控えは nsk-stops-idx と nsk-stops-v-<系統>（全アプリで共通の名前。中身はどのアプリでも同じなので1つで足りる）。
+     版（index の値）が変わった系統だけ読み直す。保存できなくても、その時に読んだ分で出す
    ・ダイヤ内容で、データのある便の行に「🚏 バス停 ▼」。押すと途中のバス停と時刻が開く
-   ・便の見つけ方：系統｜曜日（平・土・日祝）｜始発の場所の名前｜発車時刻
-   ・控えは a-stops（アプリが読み直すたびに上書き。消しても次に開いた時にまた読む） */
-let STOPS=null, _stopsFetched=false;
-const STOPS_KEY='a-stops';
+   ・便の見つけ方：系統のファイルの中で「曜日（平・土・日祝）｜始発の場所の名前｜発車時刻」。時刻は発車からの分（-1 は通過） */
+let STOPS_IDX=null, _stopsIdxFetched=false;
+const STOPS_V={}, _stopsReq={};
+const STOPS_IDX_KEY='nsk-stops-idx', STOPS_V_KEY='nsk-stops-v-';
 function stopsLoad(){
-  if(!STOPS){ try{ const c=localStorage.getItem(STOPS_KEY); if(c){ const j=JSON.parse(c); if(j && j.trips) STOPS=j; } }catch(e){} }
-  if(_stopsFetched) return;
-  _stopsFetched=true;
-  fetch('../shukkin-search/stops/stops.json?v='+cacheDay(), {cache:'no-store'})
+  if(!STOPS_IDX){ try{ const c=JSON.parse(localStorage.getItem(STOPS_IDX_KEY)||'null'); if(c && c.v) STOPS_IDX=c; }catch(e){} }
+  if(_stopsIdxFetched) return;
+  _stopsIdxFetched=true;
+  /* 前の形（1つにまとめた stops.json）の控えは使わないので消す */
+  ['a','c','yobi','ba','ikoma','all'].forEach(function(id){ try{ localStorage.removeItem(id+'-stops'); }catch(e){} });
+  fetch('../shukkin-search/stops/index.json?v='+cacheDay(), {cache:'no-store'})
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(j){
-      if(!j || !j.trips) return;
-      STOPS=j;
-      try{ localStorage.setItem(STOPS_KEY, JSON.stringify(j)); }catch(e){}
-      const m=document.getElementById('navModal');
-      if(m && m.classList.contains('active')) renderNav();
+      if(!j || !j.v) return;
+      STOPS_IDX={v:j.v};
+      try{ localStorage.setItem(STOPS_IDX_KEY, JSON.stringify(STOPS_IDX)); }catch(e){}
+      stopsRefresh();
     }).catch(function(){});
 }
+/* その系統のデータ。手元に無い（か版が古い）時は読みに行き、届いたらダイヤ内容を出し直す */
+function stopsGetV(v){
+  const want = STOPS_IDX ? STOPS_IDX.v[v] : null;
+  let S = STOPS_V[v];
+  if(!S){
+    try{ const c=JSON.parse(localStorage.getItem(STOPS_V_KEY+v)||'null'); if(c && c.d && c.d.trips){ S=c; STOPS_V[v]=c; } }catch(e){}
+  }
+  if(want && (!S || S.h!==want) && !_stopsReq[v+'/'+want]){
+    _stopsReq[v+'/'+want]=true;
+    fetch('../shukkin-search/stops/v/'+encodeURIComponent(v)+'.json?h='+want)
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || !j.trips) return;
+        const o={h:want, d:j};
+        STOPS_V[v]=o;
+        try{ localStorage.setItem(STOPS_V_KEY+v, JSON.stringify(o)); }catch(e){}
+        stopsRefresh();
+      }).catch(function(){});
+  }
+  /* 一覧から消えた系統（データを取り下げた時）は出さない */
+  if(STOPS_IDX && !want) return null;
+  return S ? S.d : null;
+}
+function stopsRefresh(){
+  const m=document.getElementById('navModal');
+  if(m && m.classList.contains('active')) renderNav();
+}
+function stopsHm(m){ return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2); }
+/* その便のバス停と時刻 {names, times}。無ければ null */
 function stopsFor(x, dk){
-  if(!STOPS || x.k || !x.v) return null;
-  return STOPS.trips[[x.v, dk, navPlaceName(x.f), x.d].join('|')] || null;
+  if(x.k || !x.v) return null;
+  const S = stopsGetV(String(x.v));
+  if(!S) return null;
+  const e = S.trips[[dk, navPlaceName(x.f), x.d].join('|')];
+  if(!e) return null;
+  const names = (S.routes||{})[e[0]] || [], d0 = navMin(x.d);
+  if(!names.length || names.length!==e[1].length) return null;
+  return {names:names, times:e[1].map(function(o){ return o<0 ? '-' : stopsHm(d0+o); })};
 }
 function stopsHtml(st){
-  const names=(STOPS.routes||{})[st[0]]||[];
-  return '<div class="nav-st">'+names.map(function(n,i){
-    const t=st[1][i];
+  return '<div class="nav-st">'+st.names.map(function(n,i){
+    const t=st.times[i];
     return t==='-' ? '<div class="ns pass"><b>通過</b><span>'+escapeHtml(n)+'</span></div>'
                    : '<div class="ns"><b>'+t+'</b><span>'+escapeHtml(n)+'</span></div>';
   }).join('')+'<div class="ns-src">時刻：奈良交通の時刻表より</div></div>';
@@ -12402,6 +12441,24 @@ function navStToggle(row){
   s.classList.toggle('open');
   const b=row.querySelector('.st-b');
   if(b) b.textContent = s.classList.contains('open') ? '🚏 バス停 ▲' : '🚏 バス停 ▼';
+}
+/* ダイヤ内容を出し直しても（15秒ごと・データが届いた時）、開いたバス停と逆引きの印を残す。行は「発→着」の時刻で見分ける */
+function navKeepState(lb){
+  const k={open:{}, hit:{}};
+  [].forEach.call(lb.querySelectorAll('.nav-row'), function(r){
+    const t=((r.querySelector('.tm')||{}).textContent||'');
+    const n=r.nextElementSibling;
+    if(n && n.classList.contains('nav-st') && n.classList.contains('open')) k.open[t]=1;
+    if(r.classList.contains('rv-hit')) k.hit[t]=1;
+  });
+  return k;
+}
+function navApplyState(lb, k){
+  [].forEach.call(lb.querySelectorAll('.nav-row'), function(r){
+    const t=((r.querySelector('.tm')||{}).textContent||'');
+    if(k.hit[t]) r.classList.add('rv-hit');
+    if(k.open[t] && r.classList.contains('has-st')) navStToggle(r);
+  });
 }
 function navPlaceName(c){
   if(NAV && NAV.places && NAV.places[c]) return NAV.places[c].name;
@@ -12835,6 +12892,7 @@ function navSetTitle(t){
 function openNav(){
   if(!navRevOk()){ showToast('このダイヤのナビのデータがありません'); return; }
   _navPv = null; _navDt = null; _navFromLive = false;
+  navClearList();
   navSetTitle('🧭 ダイヤ内容');   // 入口の名前に合わせた（2026-11-07）。中身は今日のナビのまま
   document.getElementById('navModal').classList.add('active');
   document.body.style.overflow='hidden';
@@ -12874,6 +12932,7 @@ function navNextHtml(today){
 function openNavPreview(iso, dial){
   if(!navRevOk()){ showToast('このダイヤの行程のデータがありません'); return; }
   _navPv = {iso:iso, dial:parseInt(dial,10)}; _navDt = null; _navFromLive = false;
+  navClearList();
   clearInterval(_navTimer); _navTimer=null;
   navSetTitle('🧭 ダイヤ内容');
   beep(760,50,0);
@@ -12915,6 +12974,7 @@ function navDtHtml(now, dto){
     + (dto ? '<div class="nav-dt-note">👀 '+(now.getMonth()+1)+'/'+now.getDate()+'は<b>'+NAV_DTW[real]+'</b>のダイヤの日です。'
         + '<b>'+NAV_DTW[dto]+'</b>のダイヤで出しています（参考）</div>' : '');
 }
+function navClearList(){ const lb=document.getElementById('navList'); if(lb) lb.innerHTML=''; }
 function navSetDt(t){
   const now = _navPv ? new Date(_navPv.iso+'T00:00:00') : dutyDate();
   const real = dtBase(dayType(now));
@@ -12931,6 +12991,7 @@ function navSetDt(t){
     }
     _navDt = t;
   }
+  navClearList();
   renderNav();
   document.getElementById('navModal').scrollTop = 0;
 }
@@ -13269,7 +13330,9 @@ function renderNav(){
       +'<br><small style="margin-left:0">'+(moved ? path.map(navPlaceName).join(' → ') : navPlaceName(y.f))+'</small></span></div>';   // 例：富雄駅 → 富雄UT場 → 富雄駅
     i=j-1;   // 間の回送の行は休憩（回送込）にまとめたので出さない
   }
+  const keep=navKeepState(lb);
   lb.innerHTML=L+'</div>';
+  navApplyState(lb, keep);
 }
 
 /* 画面の向きや大きさが変わったら測り直す */

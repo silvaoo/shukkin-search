@@ -3,7 +3,9 @@
 """
 バス停ごとの時刻（MUSEさんが作る stops-<系統>.json）を確かめて、アプリが読む1つのファイルにまとめる。
   入れる所：shukkin-search/stops/src/stops-<系統>.json（MUSEさんのファイルをそのまま置く）
-  できる物：shukkin-search/stops/stops.json（アプリが読む）
+  できる物：shukkin-search/stops/index.json（系統の一覧と版）と stops/v/<系統>.json（系統ごと。アプリはそのダイヤで使う系統だけ読む）
+            2026-12-25 から系統ごとに分けた（全部そろうと1.5MBほどになり、スマホの保存の枠を圧迫するため）。
+            時刻は「発車からの分」で持つ（-1 は通過）。注意書き（note）は src にだけ残し、アプリ用には入れない。
   使い方  ：cd shukkin-search/master && python3 stops-merge.py
 確かめること（仕様書 7章）：
   1 アプリの便（全ダイヤの trips）が表に全部あるか（系統・曜日・始発・発車時刻）
@@ -12,12 +14,13 @@
   4 同じ道の便で、バス停ごとの所要時間が大きく外れていないか
 引っかかったら、まとめずに止める（-f を付けると止めずにまとめる）。
 """
-import json, os, sys, glob, collections, datetime
+import json, os, sys, glob, collections, datetime, hashlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP  = os.path.dirname(os.path.dirname(HERE))          # リポジトリが並ぶ所
 SRC  = os.path.join(TOP, 'shukkin-search', 'stops', 'src')
-OUT  = os.path.join(TOP, 'shukkin-search', 'stops', 'stops.json')
+STOPS_DIR = os.path.join(TOP, 'shukkin-search', 'stops')
+OLD_OUT = os.path.join(STOPS_DIR, 'stops.json')          # 前の1つにまとめた形（作ったら消す）
 TRIPS = {'学園前Ａ':'shukkin-search/trips-a.json', '北大和Ｂ':'shukkin-search-ba/trips-ba.json', '北大和Ｃ':'shukkin-search-c/trips-c.json',
          '生駒':'shukkin-search-ikoma/trips-ikoma.json', '予備':'shukkin-search-yobi/trips-yobi.json'}
 # 公式の書き方 → アプリの場所の名前（始発・終点の突き合わせと表示に使う）
@@ -50,7 +53,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
         for dk in tr['day']:
             key = '|'.join([v, dk, name(r['stops'][0]), tr['t'][0]])
             if key in trips: problems.append(f"同じ便が2回ある：{key}")
-            trips[key] = [tr['route'], tr['t']] + ([tr['note']] if tr.get('note') else [])   # 3つ目は注意書き（今のアプリでは出していない）
+            trips[key] = [tr['route'], tr['t']]
     # 所要時間の外れ（区間ごとに、その道のいつもの所要より4分以上ずれていたら知らせる）
     for rid, c in pat.items():
         allp = list(c.elements())
@@ -88,7 +91,24 @@ if problems:
     if '-f' not in sys.argv: sys.exit(1)
 else:
     print('確かめた所は全部合格')
-out = {'_説明': 'バス停ごとの時刻（stops-merge.py が src/ からまとめた物。直接直さない）',
-       '_まとめた日': datetime.date.today().isoformat(), '_出典': srcinfo, 'routes': routes, 'trips': trips}
-json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('書いた：', OUT, os.path.getsize(OUT), 'バイト')
+# 系統ごとに書き出す
+by_v = collections.defaultdict(lambda: {'routes': {}, 'trips': {}})
+for key, (rid, tt) in trips.items():
+    v, dk, frm, dep = key.split('|')
+    d0 = mins(dep)
+    by_v[v]['trips']['|'.join([dk, frm, dep])] = [rid, [(-1 if x == '-' else mins(x) - d0) for x in tt]]
+    by_v[v]['routes'][rid] = routes[rid]
+vdir = os.path.join(STOPS_DIR, 'v'); os.makedirs(vdir, exist_ok=True)
+for f in glob.glob(os.path.join(vdir, '*.json')):
+    if os.path.basename(f)[:-5] not in by_v: os.remove(f)          # src から消えた系統
+index, total = {}, 0
+for v, body in sorted(by_v.items(), key=lambda kv: (len(kv[0]), kv[0])):
+    txt = json.dumps(dict(v=v, **body), ensure_ascii=False, separators=(',', ':'))
+    open(os.path.join(vdir, v + '.json'), 'w', encoding='utf-8').write(txt)
+    index[v] = hashlib.md5(txt.encode('utf-8')).hexdigest()[:8]
+    total += len(txt.encode('utf-8'))
+json.dump({'_説明': 'バス停ごとの時刻の系統の一覧（stops-merge.py が作る。直接直さない）。値は中身の版（変わったら読み直す）',
+           '_まとめた日': datetime.date.today().isoformat(), '_出典': srcinfo, 'v': index},
+          open(os.path.join(STOPS_DIR, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+if os.path.exists(OLD_OUT): os.remove(OLD_OUT)
+print('書いた： stops/index.json と stops/v/ に', len(index), '系統、合わせて', total, 'バイト')

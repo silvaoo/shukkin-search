@@ -1825,3 +1825,14 @@ apps.json の NEXT_REV / NEXT_JSON
 - 今日のナビ（いまどこ）から別の曜日を押したら、_navPv を作って一覧だけの見せ方に替える（_navFromLive）。その日の曜日を押すと openNav() で今日のナビに戻る。
 - openNav・openNavPreview・closeNav で _navDt を空に戻す（開き直すとその日の曜日）。その曜日の行が無い番号は「◯番は、土曜は公休です（行程がありません）」。
 
+## 2026-12-25 バス停の時刻を系統ごとに分けた（版は 4.82 のまま・更新履歴なし。試しの続き）
+- 1つの stops.json だと、全部そろうと1.5MBほど。6アプリが同じサイト（silvaoo.github.io）にあり、それぞれ丸ごと控えるとスマホの保存の枠（約5MB）を圧迫し、
+  時間外などの保存ができなくなるおそれがあった。そこで stops-merge.py が stops/index.json（系統→版の8桁）と stops/v/<系統>.json を作り、stops.json は消した。
+- 系統のファイル：{v, routes:{id:[バス停]}, trips:{"曜日|始発|発車":[道のid, [発車からの分…]]}}。-1 は通過。注意書き（note）は src にだけ残す。
+  1,016便で約79KB（前の形の3分の1ほど）。
+- アプリ：stopsLoad が index を読み（控え nsk-stops-idx）、stopsFor → stopsGetV(系統) が、ダイヤ内容に出てきた系統だけ読む（控え nsk-stops-v-<系統>、版が変われば読み直す）。
+  控えの名前は全アプリ共通（中身が同じため）。前の形の控え（a-stops など）は消す。index から消えた系統は出さない。
+- 出し直し（15秒ごと・データが届いた時）で、開いたバス停と逆引きの点滅（rv-hit）が消えないよう、renderNav の前後で navKeepState / navApplyState。開き直し・曜日の切り替えでは持ち越さない（navClearList）。
+- MUSEさんは GitHub の stops/src/ に直接 push する（回1 23系統・回2 128系統・回3 112系統）。届いたら pull → stops-merge.py → build → push。
+  今の引っかかり：予備13番 128系統 平日 学研北生駒駅5:38発、学園前駅北口の着がアプリ5:57・公式5:58（つとむーんTさんが紙で確かめる）。-f でまとめた。
+
