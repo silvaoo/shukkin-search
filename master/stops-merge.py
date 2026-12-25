@@ -32,7 +32,9 @@ have_v = set()
 for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
     S = json.load(open(path, encoding='utf-8'))
     v = str(S['系統']); have_v.add(v)
-    srcinfo.append({'系統': v, 'ダイヤ': S.get('_ダイヤ', ''), '出典': [x.get('url', '') for x in S.get('_出典', [])]})
+    src_ = S.get('_出典', [])                       # 書き方がまちまちでも読む（文・文の並び・{url:…}の並び）
+    src_ = [src_] if isinstance(src_, str) else src_
+    srcinfo.append({'系統': v, 'ダイヤ': S.get('_ダイヤ', ''), '出典': [x.get('url', '') if isinstance(x, dict) else str(x)[:200] for x in src_]})
     R = {r['id']: r for r in S['routes']}
     for r in S['routes']:
         routes[r['id']] = [name(x) for x in r['stops']]

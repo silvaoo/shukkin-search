@@ -359,6 +359,17 @@ body {
   background:#f4f4f8; color:#555; font-size:calc(12px * var(--fs, 1)); font-weight:800; font-family:inherit; cursor:pointer; }
 .nav-alt button.on { background:#fff3e0; color:#c25e00; border-color:#ff9f1a; }
 .nav-alt-ttl { font-size:calc(11px * var(--fs, 1)); font-weight:800; color:#888; margin:2px 0 4px; }
+/* ダイヤ内容の「平日・土曜・日祝」の切り替え（2026-12-25 乗務員さんより「平日でも土曜や日祝だとどうなるか見たい」）。
+   近大などの形の切り替え（.nav-alt・だいだい色）と見分けるため、紺の切り替えにする */
+.nav-dt { display:flex; margin:2px 0 8px; border:1px solid #cfd3dc; border-radius:10px; overflow:hidden; }
+.nav-dt button { flex:1 1 0; min-width:0; padding:6px 4px; border:none; border-left:1px solid #cfd3dc; background:#f6f7fa; color:#555;
+  font-family:inherit; font-size:calc(13px * var(--fs, 1)); font-weight:800; line-height:1.15; cursor:pointer; }
+.nav-dt button:first-child { border-left:none; }
+.nav-dt button small { display:block; font-size:calc(10px * var(--fs, 1)); font-weight:700; color:#888; }
+.nav-dt button.on { background:#1a1a2e; color:#fff; }
+.nav-dt button.on small { color:#ffd27a; }
+.nav-dt-note { font-size:calc(12px * var(--fs, 1)); color:#0b4f8a; background:#e8f2fc; border:1px solid #b6d4f2; border-radius:8px;
+  padding:6px 10px; margin:-2px 0 8px; line-height:1.45; }
 .nav-chugata { display:inline-block; white-space:nowrap; color:#d92626; font-weight:900; margin-left:6px; }
 /* 中型限定の小さな札（2026-11-20 見本どおり）。枠の高さや勤務時間の大きさを変えないよう、2行の小さな札にして
    すでにある行（「◯番ダイヤ ／ 日付」の行、「◯ 番」の行）の右側に置く */
@@ -3181,6 +3192,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           </ol>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
           <div class="bk-pt">💡 色の付いた便は、経由に注意する便です（急行など）。明日以降の日も、各日のボタンから前もって見られます。</div>
+          <div class="bk-pt">💡 上の<b>「平日・土曜・日祝」</b>を押すと、同じ番号がほかの曜日だとどうなるかを見られます（参考）。開いた時はその日の曜日です。</div>
           <div class="bk-pt only-single">💡 代走や公出を入れた日は、実際に乗る便に替わります。別のダイヤに替わる所には<b>「🔄 ここから ◯番」</b>と出ます。</div>
           <div class="bk-warn">⚠ 勤務系統表をもとにした目安です。乗務の前に確かめる用にお使いください。</div>
         </section>
@@ -12569,11 +12581,12 @@ function navAltKey(iso){ return '{{ID}}-nav-alt-'+(IS_MULTI ? CUR_DIA+'-' : '')+
 /* その日、実際に乗る行程を並べる。代走・公出・振替の記録があれば、そちらで組み立てる。
    dialOverride は検索結果の「ダイヤ内容」で、その日の本来のダイヤ番号。
    2026-10-17 から「ダイヤ内容」でも記録を使う（80番に変わった日は80番、前半の代走＋遅出はつなげて出す） */
-function navPlan(date, dialOverride){
-  const iso=toISO(date), dt=dayType(date);
+/* dtOv：ダイヤ内容で曜日を切り替えた時の曜日（'平'・'土'・'日祝'）。その時は記録（代走・年休など）を見ず、その番号の行程だけを出す */
+function navPlan(date, dialOverride, dtOv){
+  const iso=toISO(date), dt=dtOv || dayType(date);
   const v = dialOverride ? parseInt(dialOverride,10) : parseInt(document.getElementById('todayInput').value);
   if(!(v>=1 && v<=CUR_MAX)) return {err:'先に「今日は ◯ 番ダイヤ」に番号を入れてください'};
-  const rec = otLoad()[iso];
+  const rec = dtOv ? null : otLoad()[iso];
   if(otIsLeave(rec)) return {err:(dialOverride ? 'この日' : '今日')+'は年休です。ゆっくり休んでください'};
   const pieces=[], rinji=[]; let other=false;
   if(otIsRest(rec)){
@@ -12610,7 +12623,7 @@ function navPlan(date, dialOverride){
   const forms=[], missing=[];   // 代走で入れた14番などの形の選び直し ／ 行程がまだ無い分
   let holOff=false;              // 祝日で奈良学園が休み（14番）
   pieces.forEach(function(pc){
-    if(isHol(date) && otUndecidedSlot(pc.code, pc.dial, date)){ holOff=true; off=false; return; }
+    if(!dtOv && isHol(date) && otUndecidedSlot(pc.code, pc.dial, date)){ holOff=true; off=false; return; }
     const SRC = pc.src;
     const ent = SRC.dials && SRC.dials[pc.dial] && SRC.dials[pc.dial][dt];
     if(!ent) return;
@@ -12821,7 +12834,7 @@ function navSetTitle(t){
 }
 function openNav(){
   if(!navRevOk()){ showToast('このダイヤのナビのデータがありません'); return; }
-  _navPv = null;
+  _navPv = null; _navDt = null; _navFromLive = false;
   navSetTitle('🧭 ダイヤ内容');   // 入口の名前に合わせた（2026-11-07）。中身は今日のナビのまま
   document.getElementById('navModal').classList.add('active');
   document.body.style.overflow='hidden';
@@ -12860,7 +12873,7 @@ function navNextHtml(today){
 }
 function openNavPreview(iso, dial){
   if(!navRevOk()){ showToast('このダイヤの行程のデータがありません'); return; }
-  _navPv = {iso:iso, dial:parseInt(dial,10)};
+  _navPv = {iso:iso, dial:parseInt(dial,10)}; _navDt = null; _navFromLive = false;
   clearInterval(_navTimer); _navTimer=null;
   navSetTitle('🧭 ダイヤ内容');
   beep(760,50,0);
@@ -12880,9 +12893,46 @@ function closeNav(){
   /* 下にカレンダーなどが開いたままなら、画面の固定はそのままにする */
   if(!document.querySelector('.cal-modal.active, #rvModal.active')) document.body.style.overflow='';
   clearInterval(_navTimer); _navTimer=null;
-  _navPv = null;
+  _navPv = null; _navDt = null; _navFromLive = false;
   /* ダイヤ逆引き検索くんから別のダイヤを開いていたら、元のダイヤに戻す */
   if(typeof rvNavBack!=='undefined' && rvNavBack!==null){ const b=rvNavBack; rvNavBack=null; selectDia(b); }
+}
+/* ==== ダイヤ内容の曜日の切り替え（2026-12-25 乗務員さんより） ====
+   開いた時はその日の曜日（平日・土曜・日祝）。押すと、同じ番号の別の曜日の行程を「参考」として出す。
+   ・別の曜日の時は、時間外・代走・年休の記録は見ない（その番号の行程だけ）
+   ・今日のナビ（いまどこ）から別の曜日を押したら、時刻で動かない見せ方に替える。今日の曜日を押すと今日のナビに戻る
+   ・閉じたら元に戻る（次に開いた時はその日の曜日） */
+let _navDt = null, _navFromLive = false;
+const NAV_DTW = {'平':'平日', '土':'土曜', '日祝':'日祝'};
+function navDtHtml(now, dto){
+  const real = dtBase(dayType(now)), cur = dto || real;
+  const isToday = toISO(now) === toISO(dutyDate());
+  const tag = isToday ? '今日' : 'この日';
+  return '<div class="nav-dt">' + ['平','土','日祝'].map(function(t){
+      return '<button class="'+(t===cur?'on':'')+'" onclick="navSetDt(\''+t+'\')">'+NAV_DTW[t]
+        + (t===real ? '<small>'+tag+'</small>' : '') + '</button>';
+    }).join('') + '</div>'
+    + (dto ? '<div class="nav-dt-note">👀 '+(now.getMonth()+1)+'/'+now.getDate()+'は<b>'+NAV_DTW[real]+'</b>のダイヤの日です。'
+        + '<b>'+NAV_DTW[dto]+'</b>のダイヤで出しています（参考）</div>' : '');
+}
+function navSetDt(t){
+  const now = _navPv ? new Date(_navPv.iso+'T00:00:00') : dutyDate();
+  const real = dtBase(dayType(now));
+  if(navigator.vibrate) navigator.vibrate(10);
+  if(t===real){
+    _navDt = null;
+    if(_navFromLive){ openNav(); return; }      // 今日のナビから来ていたら、今日のナビに戻す
+  }else{
+    if(!_navPv){
+      const v = parseInt((document.getElementById('todayInput')||{}).value, 10);
+      if(!(v>=1)) return;
+      _navPv = {iso:toISO(now), dial:v}; _navFromLive = true;
+      clearInterval(_navTimer); _navTimer=null;
+    }
+    _navDt = t;
+  }
+  renderNav();
+  document.getElementById('navModal').scrollTop = 0;
 }
 function navSetAlt(i){
   navStoreSet(navAltKey(_navPv ? _navPv.iso : toISO(dutyDate())), i);
@@ -12926,12 +12976,14 @@ function renderNav(){
   const now = pv ? new Date(pv.iso+'T00:00:00') : dutyDate();
   const iso=toISO(now), nm = pv ? -1 : dutyNowMin();   // 24時過ぎは 24:16 のように数える
   const dayWord = pv ? 'この日' : '今日';
-  const pl=navPlan(now, pv ? pv.dial : null);
+  const dto = (pv && _navDt) ? _navDt : null;   // 曜日を切り替えて見ている時
+  const pl=navPlan(now, pv ? pv.dial : null, dto);
   if(pl.err){ head.innerHTML=''; st.innerHTML='<div class="nav-msg">'+pl.err+'</div>'; lb.innerHTML=''; return; }
 
   const dnm = IS_MULTI ? ((ALL_DIAS.find(function(x){ return x.code===CUR_DIA; })||{}).name || '') : '';
   head.innerHTML = '<div class="nav-dial">'+(dnm ? dnm+'　' : '')+(now.getMonth()+1)+'/'+now.getDate()+'（'+dtBase(dayType(now))+'）　'
       + pl.label+navChugataHtml(pl.items)+'</div>'
+    + navDtHtml(now, dto)
     + (pl.varLabels ? kindaiNoteHtml(now, pl.varLabels)+teidaiNoteHtml(now, pl.varLabels) : '')
     + (pl.varLabels ? '<div class="nav-alt">'
         + pl.varLabels.map(function(lb,i){
@@ -12959,7 +13011,8 @@ function renderNav(){
     lb.innerHTML=''; return;
   }
   if(pl.off || !trips.length){
-    st.innerHTML='<div class="nav-msg">'+(pl.off?dayWord+'は公休です':'この日は乗務がありません')+'</div>'
+    st.innerHTML='<div class="nav-msg">'+(dto ? (pl.off ? pl.label+'は、'+NAV_DTW[dto]+'は公休です（行程がありません）' : 'この曜日は乗務がありません')
+        : (pl.off?dayWord+'は公休です':'この日は乗務がありません'))+'</div>'
       + ((pl.off && !pv && !IS_MULTI) ? navNextHtml(now) : '');   // 公休の日は明日の確認も（2026-12-13）
     lb.innerHTML=''; return;
   }
@@ -12967,7 +13020,7 @@ function renderNav(){
   if(!trips.some(function(x){ return !x.k; })){
     let m='<b>'+dayWord+'は営業の便が無い勤務です</b>（予備など）';
     /* 出退勤表の備考（例: 予備バー（営業所待機））があれば一緒に出す（2026-10-21） */
-    const nsl = (pl.dials.length===1 && DB[pl.dials[0]]) ? DB[pl.dials[0]][dayType(now)] : null;
+    const nsl = (pl.dials.length===1 && DB[pl.dials[0]]) ? DB[pl.dials[0]][dto || dayType(now)] : null;
     if(nsl && nsl.n) m+='<br><br>📌 <b>'+escapeHtml(nsl.n)+'</b>';
     if(pl.io){
       m+='<br><br>'+pl.io.in.map(function(x,i){
@@ -13002,7 +13055,8 @@ function renderNav(){
   if(pv){
     /* ダイヤ内容：出勤・退勤、最初と最後の便、経由の注意 */
     const todayIso = toISO(dutyDate());
-    h+='<div class="nav-st">📋 '+(pv.iso===todayIso ? '今日の' : '')+pl.label+'の行程です</div>';
+    h+='<div class="nav-st">📋 '+(dto ? pl.label+'の'+NAV_DTW[dto]+'の行程です（参考）'
+        : (pv.iso===todayIso ? '今日の' : '')+pl.label+'の行程です')+'</div>';
     if(pl.byRec) h+='<div class="nav-then">⏱ 時間外・代走の記録どおりに出しています（本来は '+pv.dial+'番）</div>';
     const ioRec = (pl.byRec && (!pl.io || pl.rinji.length || pl.other)) ? navIoByRec(pl.rec, now) : '';
     if(ioRec){
@@ -13169,7 +13223,7 @@ function renderNav(){
      ・系統表の「休」の行はこれに置き換える */
   const rows = pl.items.filter(function(x){ return x.k!=='休'; });
   stopsLoad();
-  const dk = String(dayType(now)).replace('u','');
+  const dk = String(dto || dayType(now)).replace('u','');
   const rowHtml = function(x){
     const past = navMin(x.a)<=nm, cur=(x===curTrip||x===nextTrip);
     const vcol=navViaColor(x), vmul=navViaMulti(x);

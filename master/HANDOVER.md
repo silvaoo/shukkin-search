@@ -1817,3 +1817,11 @@ apps.json の NEXT_REV / NEXT_JSON
 - build.py：作る前に、各リポジトリの index.html が「前回コミットした master.html（と apps.json・version.txt）から作った物」と同じか比べる。
   違えば master.html に無い行を見せて止める（`python3 build.py bump force` で上書き）。コピーしただけでまだコミット前の時は止めない。
   先に git pull しておかないと気づけないので、配布の手順は「pull → build → コピー → push」。
+
+## 2026-12-25 ダイヤ内容に「平日・土曜・日祝」の切り替え（v4.82）
+- つとむーんTさんより「平日でも土曜や日祝になると、ダイヤ内容がどうなるのか見たい」。開いた時はその日の曜日（navDtHtml の .nav-dt、紺の3つのボタン）。
+- 押すと navSetDt(t)。_navDt に曜日を入れ、navPlan(date, dial, dtOv) の dtOv で引く。別の曜日の時は記録（代走・年休・指定公休）を見ず、その番号の行程だけ（祝日の14番の休みも見ない）。
+  バス停の時刻（stopsFor の曜日）と、営業の便が無い日の備考（DB の曜日）も同じ曜日で引く。上に「◯/◯は平日のダイヤの日です。土曜のダイヤで出しています（参考）」。
+- 今日のナビ（いまどこ）から別の曜日を押したら、_navPv を作って一覧だけの見せ方に替える（_navFromLive）。その日の曜日を押すと openNav() で今日のナビに戻る。
+- openNav・openNavPreview・closeNav で _navDt を空に戻す（開き直すとその日の曜日）。その曜日の行が無い番号は「◯番は、土曜は公休です（行程がありません）」。
+
