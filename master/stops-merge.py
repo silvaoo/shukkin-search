@@ -30,6 +30,9 @@ def mins(s): h, m = s.split(':'); return int(h)*60 + int(m)
 def name(s): return ALIAS.get(s, s)
 
 problems = []
+# 公式と紙（勤務系統表）が食い違う所の直し（stops-fix.json）。乗務員は紙で走るので紙に合わせる
+FIXP = os.path.join(HERE, 'stops-fix.json')
+FIX = json.load(open(FIXP, encoding='utf-8')).get('fix', {}) if os.path.exists(FIXP) else {}
 routes, trips, srcinfo = {}, {}, []
 have_v = set()
 for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
@@ -53,7 +56,10 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
         for dk in tr['day']:
             key = '|'.join([v, dk, name(r['stops'][0]), tr['t'][0]])
             if key in trips: problems.append(f"同じ便が2回ある：{key}")
-            trips[key] = [tr['route'], tr['t']]
+            tt = list(tr['t'])
+            if key in FIX and FIX[key].get('終点'):
+                tt[-1] = FIX[key]['終点']; print('紙に合わせて直した：', key, '終点', FIX[key]['終点'])
+            trips[key] = [tr['route'], tt]
     # 所要時間の外れ（区間ごとに、その道のいつもの所要より4分以上ずれていたら知らせる）
     for rid, c in pat.items():
         allp = list(c.elements())
