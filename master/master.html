@@ -441,7 +441,6 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-st .ns { display:flex; gap:12px; padding:2px 0; font-size:calc(14px * var(--fs, 1)); color:#222; }
 .nav-st .ns b { min-width:3em; font-variant-numeric:tabular-nums; }
 .nav-st .ns.pass { color:#9a9a9a; }
-.nav-st .ns-src { margin-top:4px; font-size:calc(11px * var(--fs, 1)); color:#777; }
 .nav-row.rest.br { color:#00695c; background:#e0f5f1; box-shadow:inset 4px 0 0 #26a69a; padding-left:8px; }   /* 休憩はミントの緑。系統の緑（#43a047）とは別の青みの緑（2026-11-30） */
 .nav-row.rest.blink { animation: navRestBlink 2.4s ease-in-out infinite; }
 @keyframes navRestBlink { 0%,100% { opacity:1; } 50% { opacity:.4; } }
@@ -12433,7 +12432,7 @@ function stopsHtml(st){
     const t=st.times[i];
     return t==='-' ? '<div class="ns pass"><b>通過</b><span>'+escapeHtml(n)+'</span></div>'
                    : '<div class="ns"><b>'+t+'</b><span>'+escapeHtml(n)+'</span></div>';
-  }).join('')+'<div class="ns-src">時刻：奈良交通の時刻表より</div></div>';
+  }).join('')+'</div>';   // 出どころの一行は要らない（2026-12-25 乗務員さんより）
 }
 function navStToggle(row){
   const s=row.nextElementSibling;
