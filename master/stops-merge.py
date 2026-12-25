@@ -27,7 +27,14 @@ TRIPS = {'学園前Ａ':'shukkin-search/trips-a.json', '北大和Ｂ':'shukkin-s
 ALIAS = {'学園前駅（北）':'学園前駅（北口）', '学園前駅[北]':'学園前駅（北口）', '学園前駅［北］':'学園前駅（北口）',
          '学園前駅（南）':'学園前駅（南口）', '学園前駅[南]':'学園前駅（南口）', '学園前駅［南］':'学園前駅（南口）'}
 def mins(s): h, m = s.split(':'); return int(h)*60 + int(m)
-def name(s): return ALIAS.get(s, s)
+# 「ヶ」と「ケ」の書き分けだけが違う名前は、アプリの場所の名前（勤務系統表の書き方）にそろえる（2026-12-25 26系統の 西千代ヶ丘二丁目）
+def _norm(s): return s.replace('ヶ', 'ケ').replace('ヵ', 'カ')
+APP_NAMES = {}
+for _rel in TRIPS.values():
+    for _c, _p in json.load(open(os.path.join(TOP, _rel), encoding='utf-8'))['places'].items():
+        if isinstance(_p, dict) and _p.get('name'): APP_NAMES.setdefault(_norm(_p['name']), _p['name'])
+def name(s): return ALIAS.get(s, s)                      # 表示はこれ（公式の書き方のまま）
+def keyname(s): return APP_NAMES.get(_norm(name(s)), name(s))   # 便の見つけ方と終点の突き合わせ用（アプリの書き方）
 
 problems = []
 # 公式と紙（勤務系統表）が食い違う所の直し（stops-fix.json）。乗務員は紙で走るので紙に合わせる
@@ -54,7 +61,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
             problems.append(f"{v} {tr['route']} {tr['t'][0]}発：時刻が後戻りしている")
         pat[tr['route']][tuple(b - a for a, b in zip(ts, ts[1:]))] += 1
         for dk in tr['day']:
-            key = '|'.join([v, dk, name(r['stops'][0]), tr['t'][0]])
+            key = '|'.join([v, dk, keyname(r['stops'][0]), tr['t'][0]])
             if key in trips: problems.append(f"同じ便が2回ある：{key}")
             tt = list(tr['t'])
             if key in FIX and FIX[key].get('終点'):
@@ -88,7 +95,7 @@ for dn, rel in TRIPS.items():
                     if key not in trips:
                         problems.append(f"表に無い便：{dn}{no}番 {key}"); continue
                     rid, tt = trips[key][0], trips[key][1]
-                    if routes[rid][-1] != nm(t['t']) or tt[-1] != t.get('a'):
+                    if keyname(routes[rid][-1]) != nm(t['t']) or tt[-1] != t.get('a'):
                         problems.append(f"終点が違う：{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
 
 print(f"系統 {sorted(have_v, key=lambda s: (len(s), s))}  道 {len(routes)}  便 {len(trips)}")
