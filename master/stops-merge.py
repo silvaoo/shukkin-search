@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+バス停ごとの時刻（MUSEさんが作る stops-<系統>.json）を確かめて、アプリが読む1つのファイルにまとめる。
+  入れる所：shukkin-search/stops/src/stops-<系統>.json（MUSEさんのファイルをそのまま置く）
+  できる物：shukkin-search/stops/stops.json（アプリが読む）
+  使い方  ：cd shukkin-search/master && python3 stops-merge.py
+確かめること（仕様書 7章）：
+  1 アプリの便（全ダイヤの trips）が表に全部あるか（系統・曜日・始発・発車時刻）
+  2 始発の発車時刻と終点の到着時刻が、アプリと1分も違わないか
+  3 時刻が後戻りしていないか、t の数が stops と同じか
+  4 同じ道の便で、バス停ごとの所要時間が大きく外れていないか
+引っかかったら、まとめずに止める（-f を付けると止めずにまとめる）。
+"""
+import json, os, sys, glob, collections, datetime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOP  = os.path.dirname(os.path.dirname(HERE))          # リポジトリが並ぶ所
+SRC  = os.path.join(TOP, 'shukkin-search', 'stops', 'src')
+OUT  = os.path.join(TOP, 'shukkin-search', 'stops', 'stops.json')
+TRIPS = {'学園前Ａ':'shukkin-search/trips-a.json', '北大和Ｂ':'shukkin-search-ba/trips-ba.json', '北大和Ｃ':'shukkin-search-c/trips-c.json',
+         '生駒':'shukkin-search-ikoma/trips-ikoma.json', '予備':'shukkin-search-yobi/trips-yobi.json'}
+# 公式の書き方 → アプリの場所の名前（始発・終点の突き合わせと表示に使う）
+ALIAS = {'学園前駅（北）':'学園前駅（北口）', '学園前駅[北]':'学園前駅（北口）', '学園前駅［北］':'学園前駅（北口）',
+         '学園前駅（南）':'学園前駅（南口）', '学園前駅[南]':'学園前駅（南口）', '学園前駅［南］':'学園前駅（南口）'}
+def mins(s): h, m = s.split(':'); return int(h)*60 + int(m)
+def name(s): return ALIAS.get(s, s)
+
+problems = []
+routes, trips, srcinfo = {}, {}, []
+have_v = set()
+for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
+    S = json.load(open(path, encoding='utf-8'))
+    v = str(S['系統']); have_v.add(v)
+    srcinfo.append({'系統': v, 'ダイヤ': S.get('_ダイヤ', ''), '出典': [x.get('url', '') for x in S.get('_出典', [])]})
+    R = {r['id']: r for r in S['routes']}
+    for r in S['routes']:
+        routes[r['id']] = [name(x) for x in r['stops']]
+    pat = collections.defaultdict(collections.Counter)
+    for tr in S['trips']:
+        r = R[tr['route']]
+        if len(tr['t']) != len(r['stops']):
+            problems.append(f"{v} {tr['route']} {tr['t'][0]}発：時刻の数 {len(tr['t'])} とバス停の数 {len(r['stops'])} が違う"); continue
+        ts = [mins(x) for x in tr['t'] if x != '-']
+        if any(b < a for a, b in zip(ts, ts[1:])):
+            problems.append(f"{v} {tr['route']} {tr['t'][0]}発：時刻が後戻りしている")
+        pat[tr['route']][tuple(b - a for a, b in zip(ts, ts[1:]))] += 1
+        for dk in tr['day']:
+            key = '|'.join([v, dk, name(r['stops'][0]), tr['t'][0]])
+            if key in trips: problems.append(f"同じ便が2回ある：{key}")
+            trips[key] = [tr['route'], tr['t']] + ([tr['note']] if tr.get('note') else [])   # 3つ目は注意書き（今のアプリでは出していない）
+    # 所要時間の外れ（区間ごとに、その道のいつもの所要より4分以上ずれていたら知らせる）
+    for rid, c in pat.items():
+        allp = list(c.elements())
+        for p in set(allp):
+            for i, gap in enumerate(p):
+                usual = sorted(q[i] for q in allp)[len(allp)//2]
+                if abs(gap - usual) >= 4:
+                    problems.append(f"{v} {rid}：{routes[rid][i]}→{routes[rid][i+1]} の所要 {gap}分（いつもは{usual}分）。写し間違いでないか確かめる")
+
+# アプリの便と突き合わせ
+for dn, rel in TRIPS.items():
+    d = json.load(open(os.path.join(TOP, rel), encoding='utf-8')); P = d['places']
+    nm = lambda c: P[c]['name'] if isinstance(P.get(c), dict) and P[c].get('name') else c
+    seen = set()
+    for no, x in d['dials'].items():
+        for dk in ('平', '土', '日祝'):
+            e = x.get(dk)
+            if not isinstance(e, dict): continue
+            lists = [e.get('list', [])] + [z.get('list', []) for z in (e.get('vars') or [])] + ([e['alt'].get('list', [])] if e.get('alt') else [])
+            for L in lists:
+                for t in L:
+                    if t.get('k') or not t.get('d') or str(t.get('v')) not in have_v: continue
+                    key = '|'.join([str(t['v']), dk, nm(t['f']), t['d']])
+                    if key in seen: continue
+                    seen.add(key)
+                    if key not in trips:
+                        problems.append(f"表に無い便：{dn}{no}番 {key}"); continue
+                    rid, tt = trips[key][0], trips[key][1]
+                    if routes[rid][-1] != nm(t['t']) or tt[-1] != t.get('a'):
+                        problems.append(f"終点が違う：{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
+
+print(f"系統 {sorted(have_v, key=lambda s: (len(s), s))}  道 {len(routes)}  便 {len(trips)}")
+if problems:
+    print('★ 引っかかった所 ' + str(len(problems)) + '件'); [print('  ' + p) for p in problems]
+    if '-f' not in sys.argv: sys.exit(1)
+else:
+    print('確かめた所は全部合格')
+out = {'_説明': 'バス停ごとの時刻（stops-merge.py が src/ からまとめた物。直接直さない）',
+       '_まとめた日': datetime.date.today().isoformat(), '_出典': srcinfo, 'routes': routes, 'trips': trips}
+json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print('書いた：', OUT, os.path.getsize(OUT), 'バイト')

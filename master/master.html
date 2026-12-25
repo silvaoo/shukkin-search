@@ -422,6 +422,15 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-row.rv-hit { background:#ffe14d !important; color:#1a1a2e !important; opacity:1 !important; font-style:normal;
   border-radius:6px; box-shadow:inset 0 0 0 3px #ff5a1f !important; animation:rvHitBlink .5s ease-in-out 0s 8 alternate !important; }   /* 逆引きで見つけた便（2026-12-23） */
 @keyframes rvHitBlink { from { background:#ffe14d; } to { background:#ffffff; } }
+.nav-row.has-st { cursor:pointer; }
+.nav-row .st-b { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #9cc9ad; border-radius:6px;
+  font-size:calc(11px * var(--fs, 1)); font-weight:700; font-style:normal; color:#1e6b45; white-space:nowrap; }   /* バス停ごとの時刻がある便の印（2026-12-25） */
+.nav-st { display:none; margin:0 0 6px 4.6em; padding:6px 10px; border-left:3px solid #9cc9ad; background:#f4faf6; border-radius:0 8px 8px 0; }
+.nav-st.open { display:block; }
+.nav-st .ns { display:flex; gap:12px; padding:2px 0; font-size:calc(14px * var(--fs, 1)); color:#222; }
+.nav-st .ns b { min-width:3em; font-variant-numeric:tabular-nums; }
+.nav-st .ns.pass { color:#9a9a9a; }
+.nav-st .ns-src { margin-top:4px; font-size:calc(11px * var(--fs, 1)); color:#777; }
 .nav-row.rest.br { color:#00695c; background:#e0f5f1; box-shadow:inset 4px 0 0 #26a69a; padding-left:8px; }   /* 休憩はミントの緑。系統の緑（#43a047）とは別の青みの緑（2026-11-30） */
 .nav-row.rest.blink { animation: navRestBlink 2.4s ease-in-out infinite; }
 @keyframes navRestBlink { 0%,100% { opacity:1; } 50% { opacity:.4; } }
@@ -12114,6 +12123,46 @@ function navRefreshBtn(){
   });
 }
 /* 場所の名前。名前が分からない略号は「」で囲んでそのまま出す（勤務系統表の書き方） */
+/* ==== バス停ごとの時刻（2026-12-25〜。MUSEさんが公式の時刻表から集め、Claude が確かめてまとめた物） ====
+   ・shukkin-search/stops/stops.json を全アプリで読む（master/stops-merge.py が src/ の系統ごとのファイルからまとめる）
+   ・ダイヤ内容で、データのある便の行に「🚏 バス停 ▼」。押すと途中のバス停と時刻が開く
+   ・便の見つけ方：系統｜曜日（平・土・日祝）｜始発の場所の名前｜発車時刻
+   ・控えは {{ID}}-stops（アプリが読み直すたびに上書き。消しても次に開いた時にまた読む） */
+let STOPS=null, _stopsFetched=false;
+const STOPS_KEY='{{ID}}-stops';
+function stopsLoad(){
+  if(!STOPS){ try{ const c=localStorage.getItem(STOPS_KEY); if(c){ const j=JSON.parse(c); if(j && j.trips) STOPS=j; } }catch(e){} }
+  if(_stopsFetched) return;
+  _stopsFetched=true;
+  fetch('../shukkin-search/stops/stops.json?v='+cacheDay(), {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){
+      if(!j || !j.trips) return;
+      STOPS=j;
+      try{ localStorage.setItem(STOPS_KEY, JSON.stringify(j)); }catch(e){}
+      const m=document.getElementById('navModal');
+      if(m && m.classList.contains('active')) renderNav();
+    }).catch(function(){});
+}
+function stopsFor(x, dk){
+  if(!STOPS || x.k || !x.v) return null;
+  return STOPS.trips[[x.v, dk, navPlaceName(x.f), x.d].join('|')] || null;
+}
+function stopsHtml(st){
+  const names=(STOPS.routes||{})[st[0]]||[];
+  return '<div class="nav-st">'+names.map(function(n,i){
+    const t=st[1][i];
+    return t==='-' ? '<div class="ns pass"><b>通過</b><span>'+escapeHtml(n)+'</span></div>'
+                   : '<div class="ns"><b>'+t+'</b><span>'+escapeHtml(n)+'</span></div>';
+  }).join('')+'<div class="ns-src">時刻：奈良交通の時刻表より</div></div>';
+}
+function navStToggle(row){
+  const s=row.nextElementSibling;
+  if(!s || !s.classList.contains('nav-st')) return;
+  s.classList.toggle('open');
+  const b=row.querySelector('.st-b');
+  if(b) b.textContent = s.classList.contains('open') ? '🚏 バス停 ▲' : '🚏 バス停 ▼';
+}
 function navPlaceName(c){
   if(NAV && NAV.places && NAV.places[c]) return NAV.places[c].name;
   if(NAV_X.places[c]) return NAV_X.places[c].name;   // 代走の他のダイヤの場所
@@ -12891,14 +12940,19 @@ function renderNav(){
      ・営業所へ戻る／営業所から出る（中間解放・乗る分の間）をはさむ所は休憩ではないので、今まで通り
      ・系統表の「休」の行はこれに置き換える */
   const rows = pl.items.filter(function(x){ return x.k!=='休'; });
+  stopsLoad();
+  const dk = String(dayType(now)).replace('u','');
   const rowHtml = function(x){
     const past = navMin(x.a)<=nm, cur=(x===curTrip||x===nextTrip);
     const vcol=navViaColor(x), vmul=navViaMulti(x);
-    return '<div class="nav-row'+(past?' past':'')+(cur?' cur':'')+(x.k==='回送'?' ks':'')+(vcol?' vc-'+vcol:(vmul?' vw':''))+'">'
+    const st=stopsFor(x, dk);
+    return '<div class="nav-row'+(past?' past':'')+(cur?' cur':'')+(x.k==='回送'?' ks':'')+(vcol?' vc-'+vcol:(vmul?' vw':''))+(st?' has-st':'')+'"'
+        +(st?' onclick="navStToggle(this)"':'')+'>'
       +'<span class="tm">'+x.d+'→'+x.a+'</span>'
       +'<span>'+(x.k==='回送' ? ksName(x) : navRoute(x.f,x.t))
-        +(x.v && !x.k ? '<br><span class="vt'+(vcol?' vc-'+vcol:(vmul?' w':''))+'">'+navViaMark(x)+navViaName(x.v)+'</span>' : '')+'</span>'
-      +'</div>';
+        +(x.v && !x.k ? '<br><span class="vt'+(vcol?' vc-'+vcol:(vmul?' w':''))+'">'+navViaMark(x)+navViaName(x.v)+'</span>' : '')
+        +(st ? '<span class="st-b">🚏 バス停 ▼</span>' : '')+'</span>'
+      +'</div>'+(st ? stopsHtml(st) : '');
   };
   let lastPk=null;
   for(let i=0;i<rows.length;i++){
