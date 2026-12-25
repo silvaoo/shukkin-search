@@ -11,6 +11,7 @@
 #  使い方
 #    python3 build.py         版番号はそのまま作り直す
 #    python3 build.py bump    版番号を1つ繰り上げてから作る（更新を配るとき）
+#    配布先の index.html に master.html に無い変更があると止まる（分かった上なら force を足す）
 #
 #  版番号（sw.js の v112 など）は各リポジトリの sw.js から自動で読みます。
 #  bump を付ければこの中で繰り上げるので、
@@ -95,28 +96,88 @@ if bad:
 # apps.json の NEXT_REV / NEXT_JSON から作り、全アプリに同じものを入れる。
 # 以前は master.html に古いファイル（dia-ba.json）を決め打ちしていて、
 # 学園前で北大和Ｂ9番の代走を入れると3月改正の時刻が出ていた（2026-11-01 修正）
-other_revs = {}
-for _repo, _c in apps.items():
-    if _c.get("NEXT_REV") and _c.get("NEXT_JSON") and _c.get("ID") != "all":
-        other_revs[_c["ID"]] = {"rev": _c["NEXT_REV"],
-                                "url": "../" + _repo + "/" + re.sub(r"^\./", "", _c["NEXT_JSON"])}
-OTHER_REVS_JS = json.dumps(other_revs, ensure_ascii=False, separators=(",", ":"))
+def calc_other_revs(apps):
+    other_revs = {}
+    for _repo, _c in apps.items():
+        if _c.get("NEXT_REV") and _c.get("NEXT_JSON") and _c.get("ID") != "all":
+            other_revs[_c["ID"]] = {"rev": _c["NEXT_REV"],
+                                    "url": "../" + _repo + "/" + re.sub(r"^\./", "", _c["NEXT_JSON"])}
+    return json.dumps(other_revs, ensure_ascii=False, separators=(",", ":"))
+OTHER_REVS_JS = calc_other_revs(apps)
 
 # スペシャル検索くんで、ダイヤを切り替えたらそのダイヤのアプリの色にする（2026-11-09 乗務員さんより）。
 # apps.json の色をダイヤごとにまとめて、全アプリに同じものを入れる（使うのはスペシャルだけ）
-dia_themes = {}
-for _repo, _c in apps.items():
-    if _c.get("ID") and _c.get("ID") != "all":
-        dia_themes[_c["ID"]] = {
-            "d": {"cyan": _c["COLOR_DARK"], "green": _c["GREEN_D"], "orange": _c["ORANGE_D"],
-                  "text": _c["TEXT_D"], "border": _c["BORDER_D"]},
-            "l": {"cyan": _c["COLOR_LIGHT"], "green": _c["GREEN_L"], "orange": _c["ORANGE_L"],
-                  "text": _c["TEXT_L"], "border": _c["BORDER_L"]},
-            "x": {"on-cyan": _c["ON_CYAN"], "band-bg": _c["BAND_BG"], "band-tx": _c["BAND_TX"],
-                  "soon-a": _c["SOON_A"], "soon-b": _c["SOON_B"], "soon-tx": _c["SOON_TX"],
-                  "soon-shadow": _c["SOON_SHADOW"]},
-        }
-DIA_THEMES_JS = json.dumps(dia_themes, ensure_ascii=False, separators=(",", ":"))
+def calc_dia_themes(apps):
+    dia_themes = {}
+    for _repo, _c in apps.items():
+        if _c.get("ID") and _c.get("ID") != "all":
+            dia_themes[_c["ID"]] = {
+                "d": {"cyan": _c["COLOR_DARK"], "green": _c["GREEN_D"], "orange": _c["ORANGE_D"],
+                      "text": _c["TEXT_D"], "border": _c["BORDER_D"]},
+                "l": {"cyan": _c["COLOR_LIGHT"], "green": _c["GREEN_L"], "orange": _c["ORANGE_L"],
+                      "text": _c["TEXT_L"], "border": _c["BORDER_L"]},
+                "x": {"on-cyan": _c["ON_CYAN"], "band-bg": _c["BAND_BG"], "band-tx": _c["BAND_TX"],
+                      "soon-a": _c["SOON_A"], "soon-b": _c["SOON_B"], "soon-tx": _c["SOON_TX"],
+                      "soon-shadow": _c["SOON_SHADOW"]},
+            }
+    return json.dumps(dia_themes, ensure_ascii=False, separators=(",", ":"))
+DIA_THEMES_JS = calc_dia_themes(apps)
+
+# --- 配布先の index.html が直接直されていないか調べる ----------------
+# 2026-12-25：12/23 に系統番号クイズが各アプリの index.html だけに入っていて
+# master.html に無かったため、次の配布でクイズが全アプリから消えた（すぐ戻した）。
+# そこで、今の index.html が「前回コミットした master.html から作った物」と同じか確かめる。
+# 違えば、master.html に無い行を見せて止める（分かった上で上書きする時は force を付ける）。
+#   python3 build.py bump force
+# 先に各リポジトリで git pull しておくこと（後から pull すると、ここで気づけない）。
+import subprocess
+def git_head(path):
+    try:
+        return subprocess.run(["git", "-C", os.path.join(WORK, "shukkin-search"), "show", "HEAD:master/" + path],
+                              capture_output=True, check=True).stdout.decode("utf-8")
+    except Exception:
+        return None
+
+def fill(text, cfg):
+    for key, val in cfg.items():
+        text = text.replace("{{" + key + "}}", val)
+    return text
+
+FORCE = "force" in sys.argv[1:]
+_h_master, _h_apps, _h_ver = git_head("master.html"), git_head("apps.json"), git_head("version.txt")
+if _h_master and _h_apps and _h_ver:
+    _h_apps = json.loads(_h_apps)
+    drift = []
+    for repo, _c in _h_apps.items():
+        live = os.path.join(WORK, repo, "index.html")
+        sw = os.path.join(WORK, repo, "sw.js")
+        if not (os.path.exists(live) and os.path.exists(sw)):
+            continue
+        m = re.search(r"shukkin-v(\d+)", io.open(sw, encoding="utf-8").read())
+        cfg = dict(_c, REPO=repo, OTHER_REVS=calc_other_revs(_h_apps), DIA_THEMES=calc_dia_themes(_h_apps),
+                   SWVER="v" + (m.group(1) if m else "0"), APP_LABEL="バージョン " + _h_ver.strip())
+        now = io.open(live, encoding="utf-8").read()
+        if now == fill(_h_master, cfg):
+            continue
+        # 前回作った物をコピーしただけ（まだコミット前）なら、直接直したのではない
+        last = os.path.join(HERE, "out-" + repo, "index.html")
+        if os.path.exists(last) and io.open(last, encoding="utf-8").read() == now:
+            continue
+        exp_lines = set(fill(_h_master, cfg).split("\n"))
+        drift.append((repo, [l for l in now.split("\n") if l not in exp_lines]))
+    if drift:
+        print("!! master.html に無い変更が、配布先の index.html にあります。")
+        print("   このまま上書きすると、その変更が消えます。先に master.html へ入れてください。")
+        for repo, extra in drift:
+            print("   ", repo, ":", len(extra), "行")
+            for l in extra[:8]:
+                print("       ", l.strip()[:90])
+        if not FORCE:
+            print("   分かった上で上書きする時は： python3 build.py bump force")
+            sys.exit(1)
+        print("   force が付いているので、そのまま作ります。")
+else:
+    print("※ git から前回の master.html を読めないので、直接の変更の検査はしていません。")
 
 for repo, cfg in apps.items():
     cfg = dict(cfg)

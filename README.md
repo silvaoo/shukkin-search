@@ -84,8 +84,8 @@
 ## 6. 作り方・公開のしかた
 
 - 本体は **`shukkin-search/master/master.html`**。直すのはほとんどここ。
-- `python3 build.py bump` → `out-<リポジトリ名>/` が6つできる → 中身を各リポジトリにコピーして push。
-- `index.html` `sw.js` などの**作られたファイルは直接直さない**（次に作る時に消える）。各リポジトリで直してよいのは `logs.html`（更新履歴）とデータ・画像・PDF だけ。
+- **先に6つのリポジトリで `git pull`** → `python3 build.py bump` → `out-<リポジトリ名>/` が6つできる → 中身を各リポジトリにコピーして push。
+- `index.html` `sw.js` などの**作られたファイルは直接直さない**（次に作る時に消える。2026-12-25 に系統番号クイズが一度これで消えた）。build.py は、配布先の index.html に master.html に無い変更があると止まって、その行を見せる（分かった上なら `bump force`）。各リポジトリで直してよいのは `logs.html`（更新履歴）とデータ・画像・PDF だけ。
 - 版の数字は `master/version.txt`。
 - ビルドが止まる決まり：字の大きさは `calc(Npx * var(--fs, 1))` で書く。コードの中に全角のかっこを書かない（`\uFF08` で書く）。
 - データ：`dia-<略号>.json`（出退勤）、`trips-<略号>.json`（行程）。**北大和Ｃの `trips-c.json` は手作りなので作り直さない**。

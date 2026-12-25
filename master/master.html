@@ -3360,6 +3360,33 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           <div class="bk-warn only-single">⚠ <b>ホーム画面のアプリは消さないでください。</b>消すと、保存した内容（時間外・年休・メモ・保存したカレンダーなど）も一緒に消えて、元に戻せません。</div>
         </section>
 
+        <!-- ===== おまけ：系統番号クイズ（2026-12-23 つとむーんTさんより。本の最後のページ。トップ画面には置かない） ===== -->
+        <section class="bk-page" data-t="おまけ：系統番号クイズ" data-ic="🎯" data-ch="おまけ">
+          <style>
+            .qz-top { text-align:center; color:#6b5f52; font-size:.85em; font-weight:700; margin:0 0 8px; }
+            .qz-card { background:#fff; border:2px solid #c7b89c; border-radius:16px; text-align:center; padding:8px 8px 10px; margin-bottom:10px; }
+            .qz-from, .qz-to { font-size:1.2em; font-weight:800; line-height:1.35; }
+            .qz-arrow { color:#d7822f; font-size:1em; line-height:1.1; font-weight:800; }
+            .qz-ask { font-size:.95em; font-weight:800; color:#2b2620; margin-top:6px; }
+            .qz-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+            .qz-opt { background:#fff; border:2px solid #c7b89c; border-radius:14px; padding:8px 4px 6px; box-shadow:0 3px 0 #c7b89c; color:#2b2620; font-family:inherit; cursor:pointer; }
+            .qz-num { display:block; font-size:2.2em; font-weight:900; line-height:1.15; }
+            .qz-unit { display:block; font-size:.8em; font-weight:700; color:#6b5f52; }
+            .qz-opt.ok { background:#e3f4e8; border-color:#43a047; box-shadow:0 3px 0 #43a047; }
+            .qz-opt.ng { background:#fde7e7; border-color:#d32f2f; box-shadow:0 3px 0 #d32f2f; }
+            .qz-opt:disabled { opacity:1; cursor:default; }
+            .qz-res { text-align:center; margin:8px 0 2px; font-weight:800; font-size:1em; }
+            .qz-note { background:#f3ecdb; border-radius:10px; padding:6px 10px; font-size:.85em; line-height:1.5; margin:6px 0; }
+            .qz-main { display:block; width:100%; box-sizing:border-box; margin:10px 0 0; padding:12px; border:none; border-radius:14px; background:#3a7a66; color:#fff; font-family:inherit; font-size:1em; font-weight:800; cursor:pointer; box-shadow:0 3px 0 #2a5a4c; }
+            .qz-sub { display:block; width:100%; box-sizing:border-box; margin:8px 0 0; padding:10px; border:2px solid #c7b89c; border-radius:14px; background:#fffdf7; color:#2b2620; font-family:inherit; font-size:.95em; font-weight:700; cursor:pointer; }
+            .qz-title { text-align:center; font-size:1.15em; font-weight:800; margin:2px 0 6px; }
+            .qz-score { text-align:center; font-size:2.1em; font-weight:900; color:#c8741f; line-height:1.2; }
+            .qz-rev { border-top:1px dashed #cbbfa8; margin-top:10px; padding-top:6px; font-size:.88em; }
+            .qz-revrow { padding:5px 0; border-bottom:1px solid #e6dcc6; }
+          </style>
+          <div id="quizBox" class="quiz-box"></div>
+        </section>
+
       </div>
       <!-- めくるボタン（画面の下に付いてくる） -->
       <div class="bk-nav">
@@ -10797,6 +10824,207 @@ function bkGo(d){
     if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) bkGo(dx<0 ? 1 : -1);
   }, {passive:true});
 })();
+/* ==== おまけ：系統番号クイズ（2026-12-23。取扱説明書の最後のページ） ====
+   trips（発着と系統）から問題を作る。系統は「◯系統」と「文」を使う。
+   同じ発着の組は1回のクイズに1度だけ。選択肢は、正解と発着を1つも共有しない系統だけ
+   （22と26は同じ発着を走るので、同じ問題の選択肢には並ばない）。
+   発着を走る系統が2つ以上ある時は、その1つを正解にし、一言解説で全部を書く。 */
+const QZ_N = 10, QZ_PTS = 10;
+let QZ = null;              // 今のクイズ { qs, i, picks }
+let QZ_POOL = null;         // 読み込んだ発着の一覧
+
+function qzShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function qzPairKey(f,t){ return [f,t].sort().join('｜'); }   // 向きを外した発着の組
+function qzIsRoute(r){ return r==='文' || /^\d+系統$/.test(r); }
+function qzNum(r){ return r==='文' ? '文' : r.replace('系統',''); }   // 大きく出す数字・文字
+
+/* 行程（trips）を読む。RV_TRIPS が空なら、控え→読み直しの順に用意する */
+function qzLoad(cb){
+  if(QZ_POOL && QZ_POOL.length){ cb(); return; }
+  ALL_DIAS.forEach(function(d){
+    if(RV_TRIPS[d.code]) return;
+    try{ const c=localStorage.getItem(NAV_KEY+'-'+d.code); if(c){ const j=JSON.parse(c); if(j && j.dials) RV_TRIPS[d.code]=j; } }catch(e){}
+  });
+  Promise.all(ALL_DIAS.map(function(d){
+    return fetch('../'+d.repo+'/trips-'+d.code+'.json?v='+cacheDay(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || !j.dials) return;
+        RV_TRIPS[d.code]=j;
+        try{ localStorage.setItem(NAV_KEY+'-'+d.code, JSON.stringify(j)); }catch(e){}
+      }).catch(function(){});
+  })).then(function(){
+    QZ_POOL = qzPool();
+    cb();
+  });
+}
+
+/* 行程から「発着・系統」の一覧を作る */
+function qzPool(){
+  const pool=[];
+  ALL_DIAS.forEach(function(dia){
+    const J=RV_TRIPS[dia.code];
+    if(!J || !J.dials) return;
+    const P=J.places||{}, V=J.vias||{};
+    const nm=function(c){ return (P[c] && P[c].name) || c || ''; };
+    Object.keys(J.dials).forEach(function(no){
+      ['平','土','日祝'].forEach(function(dt){
+        const ent=J.dials[no] && J.dials[no][dt];
+        if(!ent) return;
+        const vs = ent.vars || [ent].concat(ent.alt ? [ent.alt] : []);
+        vs.forEach(function(v){
+          if(!v || v.nodata) return;
+          (v.list || []).forEach(function(t){
+            if(t.k || !t.d || !t.f || !t.t || !t.v) return;
+            const lab=String(V[t.v] || t.v), r=lab.split(' ')[0];
+            if(!qzIsRoute(r)) return;
+            const f=nm(t.f), to=nm(t.t);
+            if(!f || !to || f===to) return;
+            pool.push({f:f, t:to, r:r, label:lab});
+          });
+        });
+      });
+    });
+  });
+  return pool;
+}
+
+/* 問題を作る。選択肢は互いに発着を共有しない系統だけ（22と26が同じ問題に並ばない） */
+function qzBuild(pool){
+  const routesOf={}, pairsOf={};
+  pool.forEach(function(x){
+    const k=qzPairKey(x.f,x.t);
+    (routesOf[k]=routesOf[k] || {})[x.r]=true;
+    (pairsOf[x.r]=pairsOf[x.r] || {})[k]=true;
+  });
+  const routes=Object.keys(pairsOf);
+  const cands=qzShuffle(pool.slice());
+  const used={}, qs=[];
+  cands.forEach(function(x){
+    if(qs.length>=QZ_N) return;
+    const k=qzPairKey(x.f,x.t);
+    if(used[k]) return;
+    const opts=[x.r];
+    qzShuffle(routes.slice()).forEach(function(r){
+      if(opts.length>=4 || opts.indexOf(r)>=0) return;
+      const clash=opts.some(function(o){
+        return Object.keys(pairsOf[o]).some(function(p){ return !!pairsOf[r][p]; });
+      });
+      if(!clash) opts.push(r);
+    });
+    if(opts.length<4) return;
+    used[k]=true;
+    const all=Object.keys(routesOf[k]);
+    qs.push({f:x.f, t:x.t, ans:x.r, label:x.label, all:all, opts:qzShuffle(opts)});
+  });
+  return qs;
+}
+
+function qzBox(html){ const b=document.getElementById('quizBox'); if(b) b.innerHTML=html; }
+function qzScore(){
+  let s=0;
+  if(!QZ) return 0;
+  QZ.qs.forEach(function(q,i){ if(QZ.picks[i]===q.ans) s+=QZ_PTS; });
+  return s;
+}
+function qzTitle(s){
+  return s>=100 ? '系統の神さま' : s>=90 ? '系統マスター' : s>=70 ? 'ベテラン乗務員' : s>=50 ? '一人前の乗務員' : s>=30 ? '見習い乗務員' : 'これから！毎日ちょっとずつ';
+}
+function qzMain(label, js){ return '<button class="qz-main" onclick="'+js+'">'+label+'</button>'; }
+function qzSub(label, js){ return '<button class="qz-sub" onclick="'+js+'">'+label+'</button>'; }
+
+function qzIntro(){
+  qzBox('<div class="qz-title">🎯 系統番号クイズ</div>'
+    +'<div class="qz-note">「学園前駅（南口）→ 赤膚山」のような発着を見て、系統番号を4択で当てます。全10問、1問10点。方向（行き・帰り）はランダムです。</div>'
+    +qzMain('クイズを始める','qzStart()'));
+}
+
+function qzStart(){
+  qzBox('<div class="qz-top">読み込み中…</div>');
+  qzLoad(function(){
+    const qs=qzBuild(QZ_POOL || []);
+    if(qs.length<QZ_N){
+      qzBox('<div class="qz-note">データが足りなくて、今は10問作れません。電波のよい所で、もう一度押してください。</div>'+qzSub('最初に戻る','qzIntro()'));
+      return;
+    }
+    QZ={qs:qs, i:0, picks:[]};
+    qzShowQ();
+  });
+}
+
+function qzHead(){
+  return '<div class="qz-top">第'+(QZ.i+1)+'問 / '+QZ_N+'問 ｜ 合計 '+qzScore()+' 点</div>';
+}
+function qzCard(q){
+  return '<div class="qz-card"><div class="qz-from">'+escapeHtml(q.f)+'</div>'
+    +'<div class="qz-arrow">↓</div><div class="qz-to">'+escapeHtml(q.t)+'</div>'
+    +'<div class="qz-ask">この区間は何系統？</div></div>';
+}
+function qzOpt(o, idx, cls, dis){
+  return '<button class="qz-opt '+(cls||'')+'"'+(dis?' disabled':' onclick="qzPick('+idx+')"')+'>'
+    +'<span class="qz-num">'+escapeHtml(qzNum(o))+'</span><span class="qz-unit">系統</span></button>';
+}
+
+function qzShowQ(){
+  const q=QZ.qs[QZ.i];
+  let h=qzHead()+qzCard(q)+'<div class="qz-grid">';
+  q.opts.forEach(function(o,idx){ h+=qzOpt(o, idx, '', false); });
+  qzBox(h+'</div>');
+}
+
+function qzPick(idx){
+  const q=QZ.qs[QZ.i];
+  if(QZ.picks[QZ.i]!==undefined) return;          // 1問に1回だけ
+  beep(640,40,0);   // 選んだ時の音（ポッ）
+  const picked=q.opts[idx], ok=(picked===q.ans);
+  QZ.picks[QZ.i]=picked;
+  qzSound(ok);
+  let h=qzHead()+qzCard(q)+'<div class="qz-grid">';
+  q.opts.forEach(function(o){
+    const cls=(o===q.ans) ? 'ok' : (o===picked ? 'ng' : '');
+    h+=qzOpt(o, -1, cls, true);
+  });
+  h+='</div>';
+  h+='<div class="qz-res">'+(ok
+      ? '<span style="color:#2e7d32">⭕ 正解！ +'+QZ_PTS+'点</span>'
+      : '<span style="color:#c62828">❌ 不正解（選んだのは '+escapeHtml(qzNum(picked))+'系統）</span>')+'</div>';
+  const note = q.all.length>1
+    ? 'この区間は '+q.all.map(function(r){ return escapeHtml(qzNum(r))+'系統'; }).join('・')+' が走ります。この問題では「'+escapeHtml(qzNum(q.ans))+'系統」だけを出しています。'
+    : 'この区間を走るのは「'+escapeHtml(q.label)+'」だけです。';
+  h+='<div class="qz-note">💡 '+note+'</div>';
+  h+=(QZ.i+1<QZ_N) ? qzMain('次の問題へ','qzNext()') : qzMain('結果を見る','qzResult()');
+  qzBox(h);
+}
+
+/* 正解は明るい2音の上昇、不正解は低い2音の下降（音は beep と同じ仕組みで鳴らす） */
+function qzSound(ok){
+  try{
+    if(ok){ beep(760,110,0.08); beep(990,170,0.2); }
+    else { beep(230,200,0.08); beep(170,260,0.24); }
+  }catch(e){}
+}
+function qzNext(){ QZ.i++; qzShowQ(); }
+
+function qzResult(){
+  const sc=qzScore();
+  let correct=0;
+  QZ.qs.forEach(function(q,i){ if(QZ.picks[i]===q.ans) correct++; });
+  let h='<div class="qz-title">結果発表</div>'
+    +'<div class="qz-score">'+sc+'<span style="font-size:.45em;color:#6b5f52"> 点 / 100点</span></div>'
+    +'<div class="qz-title" style="color:#2b5d4f">称号：'+qzTitle(sc)+'</div>'
+    +'<div class="qz-top">正解 '+correct+' / '+QZ_N+'問</div>'
+    +'<div class="qz-rev"><b>全問の振り返り</b>';
+  QZ.qs.forEach(function(q,i){
+    const p=QZ.picks[i], ok=(p===q.ans);
+    h+='<div class="qz-revrow">'+(i+1)+'. '+escapeHtml(q.f)+' → '+escapeHtml(q.t)+'<br>'
+      +(ok ? '⭕' : '❌')+' 正解：'+escapeHtml(qzNum(q.ans))+'系統'+(ok ? '' : '（あなた：'+escapeHtml(qzNum(p))+'系統）')+'</div>';
+  });
+  h+='</div>'+qzMain('もう一度（新しい問題）','qzStart()')+qzSub('最初の画面へ','qzIntro()');
+  qzBox(h);
+}
+
+qzIntro();
+
 function closeGuide(){
   document.getElementById('guideModal').classList.remove('active');
   document.body.style.overflow='';
