@@ -77,6 +77,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
                     problems.append(f"{v} {rid}：{routes[rid][i]}→{routes[rid][i+1]} の所要 {gap}分（いつもは{usual}分）。写し間違いでないか確かめる")
 
 # アプリの便と突き合わせ
+autofix = []
 for dn, rel in TRIPS.items():
     d = json.load(open(os.path.join(TOP, rel), encoding='utf-8')); P = d['places']
     nm = lambda c: P[c]['name'] if isinstance(P.get(c), dict) and P[c].get('name') else c
@@ -95,10 +96,19 @@ for dn, rel in TRIPS.items():
                     if key not in trips:
                         problems.append(f"表に無い便：{dn}{no}番 {key}"); continue
                     rid, tt = trips[key][0], trips[key][1]
+                    # 決まり（2026-12-26 つとむーんTさんと決めた）：終点の名前が同じで、着く時刻が1分だけ違う時は、
+                    # 紙（勤務系統表＝アプリの時刻）に合わせて自動で直す。直した便は毎回知らせる。2分以上は止めて紙で確かめる
+                    if keyname(routes[rid][-1]) == nm(t['t']) and t.get('a') and tt[-1] != t['a'] and abs(mins(tt[-1]) - mins(t['a'])) == 1:
+                        prev = [x for x in tt[:-1] if x != '-']
+                        if not prev or mins(prev[-1]) <= mins(t['a']):
+                            autofix.append(f"{dn}{no}番 {key}  終点 {routes[rid][-1]} 表 {tt[-1]} → 紙 {t['a']}")
+                            tt[-1] = t['a']
                     if keyname(routes[rid][-1]) != nm(t['t']) or tt[-1] != t.get('a'):
                         problems.append(f"終点が違う：{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
 
 print(f"系統 {sorted(have_v, key=lambda s: (len(s), s))}  道 {len(routes)}  便 {len(trips)}")
+if autofix:
+    print('☆ 終点が1分だけ違ったので紙（アプリ）に合わせた ' + str(len(autofix)) + '便'); [print('  ' + a) for a in autofix]
 if problems:
     print('★ 引っかかった所 ' + str(len(problems)) + '件'); [print('  ' + p) for p in problems]
     if '-f' not in sys.argv: sys.exit(1)
