@@ -34,7 +34,11 @@ for _rel in TRIPS.values():
     for _c, _p in json.load(open(os.path.join(TOP, _rel), encoding='utf-8'))['places'].items():
         if isinstance(_p, dict) and _p.get('name'): APP_NAMES.setdefault(_norm(_p['name']), _p['name'])
 def name(s): return ALIAS.get(s, s)                      # 表示はこれ（公式の書き方のまま）
-def keyname(s): return APP_NAMES.get(_norm(name(s)), name(s))   # 便の見つけ方と終点の突き合わせ用（アプリの書き方）
+# 公式とアプリ（勤務系統表）で名前そのものが違う所（表示は公式のまま。便の見つけ方だけアプリの名前に読み替える）
+KEY_ALIAS = {'奈良帝塚山ヒルズ': '帝塚山ヒルズ'}      # 2026-12-26 回10 の44系統
+def keyname(s):                                         # 便の見つけ方と終点の突き合わせ用（アプリの書き方）
+    s = KEY_ALIAS.get(name(s), name(s))
+    return APP_NAMES.get(_norm(s), s)
 
 problems = []
 # 公式と紙（勤務系統表）が食い違う所の直し（stops-fix.json）。乗務員は紙で走るので紙に合わせる
