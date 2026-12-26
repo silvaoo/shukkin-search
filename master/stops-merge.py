@@ -62,6 +62,7 @@ FIXP = os.path.join(HERE, 'stops-fix.json')
 FIX = json.load(open(FIXP, encoding='utf-8')).get('fix', {}) if os.path.exists(FIXP) else {}
 HOLD = json.load(open(FIXP, encoding='utf-8')).get('hold', {}) if os.path.exists(FIXP) else {}   # 出さずにおく系統
 OKSEG = json.load(open(FIXP, encoding='utf-8')).get('ok_segment', {}) if os.path.exists(FIXP) else {}   # 確かめ済みの所要の外れ
+OKEND = json.load(open(FIXP, encoding='utf-8')).get('ok_end', {}) if os.path.exists(FIXP) else {}       # 終点の時刻が紙と違っても公式のまま出す便
 routes, trips, srcinfo = {}, {}, []
 have_v = set()
 for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
@@ -113,6 +114,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
 
 # アプリの便と突き合わせ
 autofix = []
+okend = []
 held = set()
 sliced = []
 def slice_find(v, dk, f, d, to, a):
@@ -164,7 +166,9 @@ for dn, rel in TRIPS.items():
                         if not prev or mins(prev[-1]) <= mins(t['a']):
                             autofix.append(f"{dn}{no}番 {key}  終点 {routes[rid][-1]} 表 {tt[-1]} → 紙 {t['a']}")
                             tt[-1] = t['a']
-                    if eqname(keyname(routes[rid][-1])) != eqname(nm(t['t'])) or tt[-1] != t.get('a'):
+                    if (eqname(keyname(routes[rid][-1])) != eqname(nm(t['t'])) or tt[-1] != t.get('a')) and key in OKEND:
+                        okend.append(f"{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
+                    elif eqname(keyname(routes[rid][-1])) != eqname(nm(t['t'])) or tt[-1] != t.get('a'):
                         held.add(key)     # この便だけ出さずにおく（ほかの便は出す。2026-12-26）
                         problems.append(f"終点が違う：{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
 
@@ -173,6 +177,8 @@ if sliced:
     print('◇ 途中のバス停から受け持つ便（前の便の途中から切り出した） ' + str(len(sliced)) + '便'); [print('  ' + a) for a in sliced]
 if autofix:
     print('☆ 終点が1分だけ違ったので紙（アプリ）に合わせた ' + str(len(autofix)) + '便'); [print('  ' + a) for a in autofix]
+if okend:
+    print('◎ 終点の時刻は紙と違うが、公式のまま出す（stops-fix.json の ok_end） ' + str(len(okend)) + '便'); [print('  ' + a) for a in okend]
 # 終点が合わない便は、その便だけ出さない（紙で確かめて stops-fix.json に書けば出る）。
 # それ以外の引っかかり（時刻の数・後戻り・所要の外れ・表に無い便など）は今まで通り止める（-f で無理に進める）
 # 表に無い便も止めない（その便はバス停が出ないだけ。2026-12-26）
