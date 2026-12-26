@@ -198,7 +198,7 @@ yomi = json.load(open(YOMI_F, encoding='utf-8'))['yomi'] if os.path.exists(YOMI_
 def ynorm(s):
     s = re.sub(r'\uFF08(乗車|降車)のみ\uFF09', '', s)
     s = re.sub(r'[\uFF08\uFF09()\[\]\uFF3B\uFF3D\s\u3000]', '', s).replace('ヶ', 'ケ').replace('ヵ', 'カ')
-    return ''.join(chr(ord(c) - 0x60) if '\u30A1' <= c <= '\u30F4' else chr(ord(c) - 0xFEE0) if '\uFF10' <= c <= '\uFF19' else c for c in s)
+    return ''.join(chr(ord(c) - 0x60) if '\u30A1' <= c <= '\u30F4' else chr(ord(c) - 0xFEE0) if ('\uFF10' <= c <= '\uFF19' or '\uFF21' <= c <= '\uFF3A' or '\uFF41' <= c <= '\uFF5A') else c for c in s).lower()
 _yk = {ynorm(k) for k in yomi}
 _noy = sorted({n for b in by_v.values() for r in b['routes'].values() for n in r if ynorm(n) not in _yk})
 if _noy:
