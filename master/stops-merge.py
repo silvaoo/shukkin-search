@@ -82,6 +82,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
 
 # アプリの便と突き合わせ
 autofix = []
+held = set()
 for dn, rel in TRIPS.items():
     d = json.load(open(os.path.join(TOP, rel), encoding='utf-8')); P = d['places']
     nm = lambda c: P[c]['name'] if isinstance(P.get(c), dict) and P[c].get('name') else c
@@ -108,14 +109,23 @@ for dn, rel in TRIPS.items():
                             autofix.append(f"{dn}{no}番 {key}  終点 {routes[rid][-1]} 表 {tt[-1]} → 紙 {t['a']}")
                             tt[-1] = t['a']
                     if keyname(routes[rid][-1]) != nm(t['t']) or tt[-1] != t.get('a'):
+                        held.add(key)     # この便だけ出さずにおく（ほかの便は出す。2026-12-26）
                         problems.append(f"終点が違う：{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
 
 print(f"系統 {sorted(have_v, key=lambda s: (len(s), s))}  道 {len(routes)}  便 {len(trips)}")
 if autofix:
     print('☆ 終点が1分だけ違ったので紙（アプリ）に合わせた ' + str(len(autofix)) + '便'); [print('  ' + a) for a in autofix]
+# 終点が合わない便は、その便だけ出さない（紙で確かめて stops-fix.json に書けば出る）。
+# それ以外の引っかかり（時刻の数・後戻り・所要の外れ・表に無い便など）は今まで通り止める（-f で無理に進める）
+hold_only = [p for p in problems if p.startswith('終点が違う：')]
+blocking  = [p for p in problems if not p.startswith('終点が違う：')]
 if problems:
     print('★ 引っかかった所 ' + str(len(problems)) + '件'); [print('  ' + p) for p in problems]
-    if '-f' not in sys.argv: sys.exit(1)
+    if held:
+        print('  → 終点が合わない ' + str(len(held)) + '便は、その便だけ出さずにおく（ほかは出す）')
+        if '-f' not in sys.argv:
+            for k in held: trips.pop(k, None)
+    if blocking and '-f' not in sys.argv: sys.exit(1)
 else:
     print('確かめた所は全部合格')
 # 系統ごとに書き出す

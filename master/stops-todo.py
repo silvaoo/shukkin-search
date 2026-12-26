@@ -14,7 +14,11 @@ import json, os, sys, glob, collections, datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP  = os.path.dirname(os.path.dirname(HERE))
 SRC  = os.path.join(TOP, 'shukkin-search', 'stops', 'src')
-OUT  = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'stops-todo.md')
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+OUT  = ARGS[0] if ARGS else os.path.join(HERE, 'stops-todo.md')
+START = int(next((a.split('=')[1] for a in sys.argv[1:] if a.startswith('--start=')), '1'))   # 最初の回の番号（済んだ回の続きから数える時）
+# 第3段階はダイヤの順に進める（2026-12-26 つとむーんTさん：生駒から。予備の残りは全部生駒の系統）
+DIA_ORDER = ['生駒', '北大和Ｃ', '北大和Ｂ', '予備']
 TRIPS = {'学園前Ａ':'shukkin-search/trips-a.json', '北大和Ｂ':'shukkin-search-ba/trips-ba.json', '北大和Ｃ':'shukkin-search-c/trips-c.json',
          '生駒':'shukkin-search-ikoma/trips-ikoma.json', '予備':'shukkin-search-yobi/trips-yobi.json'}
 DAYS = ('平', '土', '日祝')
@@ -62,7 +66,8 @@ for (v, dk, f, dep), (to, arr, dset) in trips.items(): dias_of[v] |= dset
 def todo_count(v): return sum(len(by_v[v][dk]) for dk in DAYS if (v, dk) not in done)
 def all_count(v):  return sum(len(by_v[v][dk]) for dk in DAYS)
 stage2 = sorted([v for v in by_v if in_a[v]], key=lambda v: (-in_a[v], vkey(v)))
-stage3 = sorted([v for v in by_v if not in_a[v]], key=lambda v: (-all_count(v), vkey(v)))
+def dia_of(v): return next((dn for dn in DIA_ORDER if dn in dias_of[v]), '予備')
+stage3 = sorted([v for v in by_v if not in_a[v]], key=lambda v: (DIA_ORDER.index(dia_of(v)), -all_count(v), vkey(v)))
 
 # 回に分ける（済の系統は外す）
 def batches(vs):
@@ -75,7 +80,25 @@ def batches(vs):
         cur.append(v); n += c
     if cur: out.append(cur)
     return out
-b2, b3 = batches(stage2), batches(stage3)
+b2 = batches(stage2)
+b3, b3dia = [], []
+for dn in DIA_ORDER:
+    for b in batches([v for v in stage3 if dia_of(v) == dn]):
+        b3.append(b); b3dia.append(dn)
+# 小さすぎる回（60本未満）は、1つ前の回にまとめる
+k = 1
+while k < len(b3):
+    if sum(todo_count(v) for v in b3[k]) < 60:
+        b3[k-1] += b3[k]; del b3[k]; del b3dia[k]
+    else:
+        k += 1
+b3dia = ['・'.join(dict.fromkeys(dia_of(v) for v in b)) for b in b3]
+def bname(i):        # i は 0 から
+    return f'回{START + i}'
+def bstage(i, long=False):
+    if i < len(b2): return '第2段階：学園前Ａで走る系統' if long else '第2段階'
+    dn = b3dia[i - len(b2)]
+    return f'第3段階：{dn}ダイヤ' if long else f'第3段階・{dn}'
 
 def section_name(v):
     pairs = collections.Counter()
@@ -97,11 +120,15 @@ w('# バス停ごとの時刻 — これから集める系統と便の一覧（M
 w('')
 w(f'作った日：{today}（Claude が `master/stops-todo.py` でアプリのデータから作成）')
 w('決まり・データの形は「仕様書_バス停ごとの時刻データ」のとおりです。この一覧は、その第2段階・第3段階の作業表です。')
+if START > 1:
+    w(f'**{today} 作り直し**：回{START - 1}までは済み（または作業中）です。この表は回{START}からの続きです。'
+      '第3段階は**ダイヤの順（' + '→'.join(DIA_ORDER[:3]) + '）**に並べ直しました（予備の残りの系統は生駒の系統なので、生駒が済むと予備もそろいます）。')
 w('')
 w('## 進め方')
 w('')
-w('1. **回1から順に**集めてください。1回分できたら、つとむーんTさん経由で Claude に渡してください（途中まででもかまいません）。')
+w(f'1. **回{START}から順に**集めて、GitHub の `shukkin-search` の **`stops/src/` だけ**に置いてください（ほかのファイルは触らない）。置いたら、つとむーんTさん経由で「回◯入れたで」と Claude に知らせてください。')
 w('2. Claude が機械で確かめ（仕様書7章）、合格した系統からダイヤ内容に出します。引っかかった所は一覧にして返します。')
+w('2-2. 時刻表を日付で見る時は、**12/30〜1/3（年末年始ダイヤ）を避けて**ください。NAVITIME との照らし合わせは、10便に1便ほどで十分です。')
 w('3. **1つの系統につき1ファイル**（`stops-<系統>.json`）。**平日・土曜・日祝をまとめて1ファイル**にしてください（同じ時刻表のページに載っているので）。')
 w('4. 下の便は「アプリに入っている便」＝**最低限そろっていてほしい便**です。時刻表にあるほかの便（よその営業所の便など）も入れてかまいません。')
 w('5. 始発の発車時刻と終点の到着時刻が、下の時刻と**1分でも違ったら**、公式のとおりに書いて、`_わからない` にその便を書いてください（アプリの側が間違っているかもしれないので、こちらで確かめます）。')
@@ -121,19 +148,17 @@ w('## 一覧（回ごと）')
 w('')
 w('| 回 | 系統 | 本数 |')
 w('|---|---|---|')
-for i, b in enumerate(b2 + b3, 1):
-    stage = '第2段階' if i <= len(b2) else '第3段階'
-    w(f'| 回{i}（{stage}） | ' + '・'.join(b) + f' | {sum(todo_count(v) for v in b)} |')
+for i, b in enumerate(b2 + b3):
+    w(f'| {bname(i)}（{bstage(i)}） | ' + '・'.join(b) + f' | {sum(todo_count(v) for v in b)} |')
 dn_done = sorted({v for (v, dk) in done}, key=vkey)
 if dn_done:
     w('| 済 | ' + '・'.join(dn_done) + ' | |')
 w('')
 
-for i, b in enumerate(b2 + b3, 1):
-    stage = '第2段階：学園前Ａで走る系統' if i <= len(b2) else '第3段階：ほかのダイヤの系統'
+for i, b in enumerate(b2 + b3):
     w('---')
     w('')
-    w(f'## 回{i}（{stage}）')
+    w(f'## {bname(i)}（{bstage(i, True)}）')
     w('')
     for v in b:
         cnt = '・'.join(f'{DAYNAME[dk]}{len(by_v[v][dk])}本' + ('（済）' if (v, dk) in done else '') for dk in DAYS if by_v[v][dk])
@@ -155,5 +180,5 @@ for i, b in enumerate(b2 + b3, 1):
 open(OUT, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 print('書いた：', OUT, os.path.getsize(OUT), 'バイト')
 print('第2段階', len(b2), '回 ／ 第3段階', len(b3), '回 ／ これから', total_todo, '本')
-for i, b in enumerate(b2 + b3, 1):
-    print(f'  回{i}', '・'.join(b), sum(todo_count(v) for v in b))
+for i, b in enumerate(b2 + b3):
+    print(f'  {bname(i)}', '・'.join(b), sum(todo_count(v) for v in b))
