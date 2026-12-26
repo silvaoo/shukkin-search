@@ -63,6 +63,7 @@ FIX = json.load(open(FIXP, encoding='utf-8')).get('fix', {}) if os.path.exists(F
 HOLD = json.load(open(FIXP, encoding='utf-8')).get('hold', {}) if os.path.exists(FIXP) else {}   # 出さずにおく系統
 OKSEG = json.load(open(FIXP, encoding='utf-8')).get('ok_segment', {}) if os.path.exists(FIXP) else {}   # 確かめ済みの所要の外れ
 OKEND = json.load(open(FIXP, encoding='utf-8')).get('ok_end', {}) if os.path.exists(FIXP) else {}       # 終点の時刻が紙と違っても公式のまま出す便
+SETF = json.load(open(FIXP, encoding='utf-8')).get('set', {}) if os.path.exists(FIXP) else {}           # 紙（勤務系統表）のとおりに置く便（道筋ごと。2026-12-27）
 routes, trips, srcinfo = {}, {}, []
 have_v = set()
 for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
@@ -73,6 +74,20 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
     src_ = S.get('_出典', [])                       # 書き方がまちまちでも読む（文・文の並び・{url:…}の並び）
     src_ = [src_] if isinstance(src_, str) else src_
     srcinfo.append({'系統': v, 'ダイヤ': S.get('_ダイヤ', ''), '出典': [x.get('url', '') if isinstance(x, dict) else str(x)[:200] for x in src_]})
+    # 紙のとおりに置く便（stops-fix.json の set）。同じ便（曜日・始発・発車）が公式の方にあれば、その曜日を外して置き換える
+    _n = 0
+    for skey, sv in SETF.items():
+        sv_, sdk, sst, sdep = skey.split('|')
+        if sv_ != v: continue
+        Rm = {r['id']: r for r in S['routes']}
+        for tr in S['trips']:
+            if sdk in tr['day'] and tr['t'][0] == sdep and keyname(Rm[tr['route']]['stops'][0]) == sst:
+                tr['day'] = [x for x in tr['day'] if x != sdk]
+        S['trips'] = [tr for tr in S['trips'] if tr['day']]
+        _n += 1; rid = f'{v}紙{_n}'
+        S['routes'].append({'id': rid, 'stops': sv['停留所']})
+        S['trips'].append({'route': rid, 'day': [sdk], 't': sv['時刻'], 'note': sv.get('出典', '紙')})
+        print('紙のとおりに置いた：', skey, '（' + sv['停留所'][0] + '→' + sv['停留所'][-1] + ' ' + sv['時刻'][-1] + '着）')
     R = {r['id']: r for r in S['routes']}
     # 系統番号の無い便（「_」）はファイルが何枚もあり、道筋の名前（_a など）がぶつかるので、ファイル名を付けて分ける
     stem = os.path.basename(path)[len('stops-'):-len('.json')]
