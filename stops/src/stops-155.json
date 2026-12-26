@@ -2,7 +2,7 @@
  "系統": "155",
  "_ダイヤ": "2026-03-14改正",
  "_出典": "奈良交通公式「奈良バスなびweb」区間時刻表 https://navi.narakotsu.co.jp/result_timetable/?stop1=356&stop2=2610&date=2026-12-25 （stop1/stop2とdateを入れ替えて両方向×平日2026-12-25・土曜2026-12-26・日祝2026-12-27の計6ページ）／途中停留所の時刻表PDF（例 https://navi.narakotsu.co.jp/pdf/gene28/00111_011_ja.pdf 三松橋・学研北生駒駅方面）／富雄駅西口は区間時刻表 https://navi.narakotsu.co.jp/result_timetable/?stop1=1662&stop2=356&date=2026-12-25 ／経由地ページで停留所の並びを確認。取得日2026-12-26。平日50便・土曜39便・日祝36便、計125便。",
- "_照合": "NAVITIME https://www.navitime.co.jp/diagram/bus/00031886/00009719/1/ （平日2026-12-28・土曜2026-12-26）で9便抜き取り照合し全て一致。",
+ "_照合": "NAVITIME https://www.navitime.co.jp/diagram/bus/00031886/00009719/1/ （平日2026-12-28・土曜2026-12-26）で9便抜き取り照合し全て一致。2026-12-26に全便の経由地ページを1便ずつ開いて確かめ直し、全便一致（変更なし）。",
  "_わからない": [],
  "routes": [
   {
