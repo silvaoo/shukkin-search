@@ -2233,6 +2233,8 @@ body.light .roster-open.rv-open{ border-color:#1e6b45; color:#1e6b45; background
 .rv-odir .ot-part{ flex:1; }
 .rv-other{ margin-top:2px; font-size:calc(14px * var(--fs, 1)); color:var(--text); }
 .rv-other b{ color:var(--cyan); }
+.rv-nogo{ color:#ff9a3c; line-height:1.7; }
+body.light #rvModal .rv-nogo{ color:#b45309; }
 .rv-restmsg{ margin-top:18px; padding-top:12px; border-top:1px dashed var(--border); }
 .rv-pct-note{ margin-top:4px; font-size:calc(11px * var(--fs, 1)); color:var(--dim); }
 .rv-card.near .rv-tag{ background:transparent; color:var(--dim); border:1px solid var(--border); }
@@ -3162,7 +3164,8 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして扱います（「営業所」と打てば出ます）。休憩所など、時刻表に無い場所も打てば出ます。</div>
-          <div class="bk-pt">💡 結果には<b>「該当率 ○%」</b>が付きます。言われた時刻とのずれだけで出した<b>目安</b>で（ぴったりほど高い。合わせて100%）、降りたバス停や系統で絞ると上がります。</div>
+          <div class="bk-pt">💡 <b>乗り継いだ</b>時は、1本ずつ分けて探します（例：富雄駅→学研北生駒駅で乗り継いで西向橋 → 「富雄駅と学研北生駒駅」「学研北生駒駅と西向橋」の2回）。忘れ物なら、忘れたバスの方だけで探せば十分です。</div>
+          <div class="bk-pt">💡 結果には<b>「該当率 ○%」</b>が付きます。言われた時刻とのずれだけで出した<b>目安</b>で（ぴったりほど高い。1台だけでも覚え違いの分を残すので、ぴったり1台で80%）、もう1つのバス停や系統で絞ると上がります。</div>
           <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。走っている便の時は、その便の<b>バス停の一覧も開いて、探したバス停の行も点滅</b>します。閉じると結果に戻ります。</div>
           <div class="bk-pt">💡 閉じると入れたものは消えます。次の案件は、まっさらから調べられます。</div>
         </section>
@@ -4429,6 +4432,12 @@ function rvStopsArrived(){
     rvShow();
   }, 250);
 }
+/* 取れなかった系統があれば、開いている間は10秒ごとに取り直す（電波の悪い所で1つだけ残ることがあった。2026-12-27） */
+setInterval(function(){
+  const m=document.getElementById('rvModal');
+  if(!m || !m.classList.contains('active') || typeof STOPS_IDX==='undefined' || !STOPS_IDX) return;
+  const ld=rvStopsHave(); if(ld[1] && ld[0]<ld[1]) rvEnsureStops();
+}, 10000);
 /* その日の便に、バス停ごとの時刻を付ける（無い便は st:null）。日付・データが同じ間は作り直さない */
 const _rvDay={key:'', list:[]};
 function rvStopTrips(d){
@@ -4534,12 +4543,22 @@ function rvInHtml(id, val, ph){
     +(val ? '<button class="rv-clr" onclick="rvClear(\''+id+'\')" aria-label="消す">✕</button>' : '')
     +'<div class="rv-sug" id="'+id+'Sug"></div></div>';
 }
+let _rvDT=null;
 function rvType(el){
   const box=document.getElementById(el.id+'Sug');
   if(!box) return;
+  /* もう1つのバス停を打ち直したら、選んであった物は外し、打った字で結果も出し直す
+     （2026-12-27 乗務員さんより：打っただけで選んでいないと、関係ない便が該当率付きで出ていた） */
+  if(el.id==='rvDestIn'){
+    if(rvDest && el.value!==rvDest) rvDest='';
+    clearTimeout(_rvDT); _rvDT=setTimeout(rvShow, 350);
+  }
   const list=rvStopCands(el.value, el.id==='rvDestIn');
   box.innerHTML=list.map(function(n){ return '<button onclick="rvPick(\''+el.id+'\', this.textContent)">'+escapeHtml(n)+'</button>'; }).join('')
-    +(rvNorm(el.value) && !list.length ? '<div class="rv-nosug">見つかりません。ほかの書き方（漢字・かな）でも試してください</div>' : '');
+    +(rvNorm(el.value) && !list.length ? '<div class="rv-nosug">'+(el.id==='rvDestIn' && rvStopCands(el.value, false).length
+        /* バス停はあるが、②のバス停とつながる便が無い（覚え違い・向き違いかも） */
+        ? '「'+escapeHtml(rvBase(rvStop))+'」を通るバスの'+(rvOdir==='before' ? '乗った所' : '降りた所・行き先')+'に、このバス停はありません'
+        : '見つかりません。ほかの書き方（漢字・かな）でも試してください')+'</div>' : '');
 }
 function rvPickFirst(el){
   const list=rvStopCands(el.value, el.id==='rvDestIn');
@@ -4825,10 +4844,11 @@ function rvCard(r, kind, big){
     +'</div>';
 }
 /* 該当率（目安）：言われた時刻とのずれが小さいほど高い。ずれの広がりは「前後○分」の半分とみる（前後10分なら5分）。
-   出ている便と、少し離れた便を合わせて100%になるように割る（2026-12-26 乗務員さんの案） */
+   出ている便と、少し離れた便と、「どれでもない」の分を合わせて100%になるように割る（2026-12-26 乗務員さんの案） */
 function rvPct(list){
   const sg=Math.max(2, rvWin/2);
-  let sum=0;
+  /* 「どれでもない（覚え違い）」の分も残しておく。1台だけでも100%にはせず、ぴったり1台で80%、ずれるほど下がる（2026-12-27） */
+  let sum=0.25;
   list.forEach(function(x){ x.w=Math.exp(-(x.gap*x.gap)/(2*sg*sg)); sum+=x.w; });
   list.forEach(function(x){ x.pct = sum>0 ? Math.max(1, Math.round(100*x.w/sum)) : null; });
 }
@@ -4838,6 +4858,23 @@ function rvShow(){
   const tm=rvTime();
   if(rvMode==='stop'){
     if(!rvStop || tm==null){ out.innerHTML='<div class="rv-hint">バス停を選んで時刻を合わせると、ここに出ます</div>'; return; }
+    /* もう1つのバス停が、打ってあるのに選ばれていない時 */
+    const dIn=document.getElementById('rvDestIn'), dTxt=(dIn && !rvDest) ? dIn.value.trim() : '';
+    if(rvNorm(dTxt)){
+      const c=rvStopCands(dTxt, true), Y=rvYomi(), q=rvNorm(dTxt), qk=rvKana(dTxt);
+      const ex=c.find(function(n){ const k=rvNorm(n); return k===q || (Y[k]||[]).indexOf(qk)>=0; }) || (c.length===1 ? c[0] : null);
+      if(ex){ rvDest=ex; }   // ぴったり合う（または1つだけ）なら、選んだのと同じに扱う
+      else if(c.length){ out.innerHTML='<div class="rv-msg">もう1つのバス停を、入れた欄のすぐ下の候補から選んでください（選ぶと絞って出します）</div>'; return; }
+      else{
+        const bf=rvOdir==='before', A=escapeHtml(rvBase(rvStop)), B=escapeHtml(dTxt);
+        rvOdir = bf ? 'after' : 'before'; const rev=rvStopCands(dTxt, true).length; rvOdir = bf ? 'before' : 'after';
+        out.innerHTML='<div class="rv-msg rv-nogo">⚠ この日、'+(bf ? '「'+B+'」から「'+A+'」へ来る' : '「'+A+'」から「'+B+'」へ行く')+'バスはありません。'
+          +(rev ? '<br>向きが逆ならあります（'+(bf ? '「↪ 降りた所・行き先」' : '「↩ 乗った所」')+'を押してください）。' : '')
+          +'<br>覚え違いかもしれません。もう1つのバス停を消すと、「'+A+'」だけで探せます。'
+          +'<br>乗り継いだ時は、乗り継いだバス停で区切って、1本ずつ探してください。</div>';
+        return;
+      }
+    }
     const r0=rvSearch(tm);
     /* 休憩・待機していたバスは、走っている便の下に別の枠で出す（大きい駅だと休んでいるバスが多く、走っている便が埋もれるので） */
     const rests=r0.hit.filter(function(x){ return x.rest; }).sort(function(a,b){ return a.s-b.s; });
@@ -12627,12 +12664,12 @@ function stopsGetV(v){
     fetch('../shukkin-search/stops/v/'+encodeURIComponent(v)+'.json?h='+want)
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(j){
-        if(!j || !j.trips) return;
+        if(!j || !j.trips){ setTimeout(function(){ delete _stopsReq[v+'/'+want]; }, 8000); return; }   // 取れなかったら、8秒あとに取り直せるように
         const o={h:want, d:j};
         STOPS_V[v]=o;
         try{ localStorage.setItem(STOPS_V_KEY+v, JSON.stringify(o)); }catch(e){}
         stopsRefresh();
-      }).catch(function(){});
+      }).catch(function(){ setTimeout(function(){ delete _stopsReq[v+'/'+want]; }, 8000); });
   }
   /* 一覧から消えた系統（データを取り下げた時）は出さない */
   if(STOPS_IDX && !want) return null;
