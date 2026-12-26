@@ -28,14 +28,18 @@ ALIAS = {'学園前駅（北）':'学園前駅（北口）', '学園前駅[北]'
          '学園前駅（南）':'学園前駅（南口）', '学園前駅[南]':'学園前駅（南口）', '学園前駅［南］':'学園前駅（南口）'}
 def mins(s): h, m = s.split(':'); return int(h)*60 + int(m)
 # 「ヶ」と「ケ」の書き分けだけが違う名前は、アプリの場所の名前（勤務系統表の書き方）にそろえる（2026-12-25 26系統の 西千代ヶ丘二丁目）
-def _norm(s): return s.replace('ヶ', 'ケ').replace('ヵ', 'カ')
+def _norm(s):
+    # 「ヶ／ケ」の書き分けと、かっこの有る無し（公式「生駒駅南口」・アプリ「生駒駅（南口）」。2026-12-26 回12〜）は同じ名前とみる
+    for a in '（）()[]［］ 　': s = s.replace(a, '')
+    return s.replace('ヶ', 'ケ').replace('ヵ', 'カ')
 APP_NAMES = {}
 for _rel in TRIPS.values():
     for _c, _p in json.load(open(os.path.join(TOP, _rel), encoding='utf-8'))['places'].items():
         if isinstance(_p, dict) and _p.get('name'): APP_NAMES.setdefault(_norm(_p['name']), _p['name'])
 def name(s): return ALIAS.get(s, s)                      # 表示はこれ（公式の書き方のまま）
 # 公式とアプリ（勤務系統表）で名前そのものが違う所（表示は公式のまま。便の見つけ方だけアプリの名前に読み替える）
-KEY_ALIAS = {'奈良帝塚山ヒルズ': '帝塚山ヒルズ'}      # 2026-12-26 回10 の44系統
+KEY_ALIAS = {'奈良帝塚山ヒルズ': '帝塚山ヒルズ',     # 2026-12-26 回10 の44系統
+             'ひかりが丘': 'ひかりが丘住宅'}        # 2026-12-26 回15 の168系統（時刻はぴったり同じ）
 def keyname(s):                                         # 便の見つけ方と終点の突き合わせ用（アプリの書き方）
     s = KEY_ALIAS.get(name(s), name(s))
     return APP_NAMES.get(_norm(s), s)
@@ -44,10 +48,13 @@ problems = []
 # 公式と紙（勤務系統表）が食い違う所の直し（stops-fix.json）。乗務員は紙で走るので紙に合わせる
 FIXP = os.path.join(HERE, 'stops-fix.json')
 FIX = json.load(open(FIXP, encoding='utf-8')).get('fix', {}) if os.path.exists(FIXP) else {}
+HOLD = json.load(open(FIXP, encoding='utf-8')).get('hold', {}) if os.path.exists(FIXP) else {}   # 出さずにおく系統
 routes, trips, srcinfo = {}, {}, []
 have_v = set()
 for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
     S = json.load(open(path, encoding='utf-8'))
+    if str(S.get('系統')) in HOLD:
+        print('保留（出さない）：', S.get('系統'), '系統 …', HOLD[str(S.get('系統'))][:40]); continue
     v = str(S['系統']); have_v.add(v)
     src_ = S.get('_出典', [])                       # 書き方がまちまちでも読む（文・文の並び・{url:…}の並び）
     src_ = [src_] if isinstance(src_, str) else src_
