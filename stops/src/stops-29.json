@@ -9,7 +9,8 @@
   "平日28便・土曜23便・日祝23便、計74便。土曜と日祝は全便同じ時刻。"
  ],
  "_照合": [
-  "NAVITIME https://www.navitime.co.jp/diagram/bus/00030913/00009697/1/ および https://www.navitime.co.jp/diagram/bus/00032701/00009992/0/ で10便（平6・土4、両方向）の途中・終点時刻を照合、全便一致。"
+  "NAVITIME https://www.navitime.co.jp/diagram/bus/00030913/00009697/1/ および https://www.navitime.co.jp/diagram/bus/00032701/00009992/0/ で10便（平6・土4、両方向）の途中・終点時刻を照合、全便一致。",
+  "2026-12-26に全便の経由地ページを1便ずつ開いて確かめ直し、全便一致（変更なし）。"
  ],
  "_わからない": [],
  "routes": [
