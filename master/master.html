@@ -436,11 +436,12 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-row.has-st { cursor:pointer; }
 .nav-row .st-b { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #9cc9ad; border-radius:6px;
   font-size:calc(11px * var(--fs, 1)); font-weight:700; font-style:normal; color:#1e6b45; white-space:nowrap; }   /* バス停ごとの時刻がある便の印（2026-12-25） */
-.nav-st { display:none; margin:0 0 6px 4.6em; padding:6px 10px; border-left:3px solid #9cc9ad; background:#f4faf6; border-radius:0 8px 8px 0; }
-.nav-st.open { display:block; }
-.nav-st .ns { display:flex; gap:12px; padding:2px 0; font-size:calc(14px * var(--fs, 1)); color:#222; }
-.nav-st .ns b { min-width:3em; font-variant-numeric:tabular-nums; }
-.nav-st .ns.pass { color:#9a9a9a; }
+/* バス停の一覧（2026-12-26 .nav-st から改名。.nav-st は状態表示の行の名前で、重なって状態の行が消えていた） */
+.nav-stops { display:none; margin:0 0 6px 4.6em; padding:6px 10px; border-left:3px solid #9cc9ad; background:#f4faf6; border-radius:0 8px 8px 0; }
+.nav-stops.open { display:block; }
+.nav-stops .ns { display:flex; gap:12px; padding:2px 0; font-size:calc(14px * var(--fs, 1)); color:#222; }
+.nav-stops .ns b { min-width:3em; font-variant-numeric:tabular-nums; }
+.nav-stops .ns.pass { color:#9a9a9a; }
 .nav-row.rest.br { color:#00695c; background:#e0f5f1; box-shadow:inset 4px 0 0 #26a69a; padding-left:8px; }   /* 休憩はミントの緑。系統の緑（#43a047）とは別の青みの緑（2026-11-30） */
 .nav-row.rest.blink { animation: navRestBlink 2.4s ease-in-out infinite; }
 @keyframes navRestBlink { 0%,100% { opacity:1; } 50% { opacity:.4; } }
@@ -12428,7 +12429,7 @@ function stopsFor(x, dk){
   return {names:names, times:e[1].map(function(o){ return o<0 ? '-' : stopsHm(d0+o); })};
 }
 function stopsHtml(st){
-  return '<div class="nav-st">'+st.names.map(function(n,i){
+  return '<div class="nav-stops">'+st.names.map(function(n,i){
     const t=st.times[i];
     return t==='-' ? '<div class="ns pass"><b>通過</b><span>'+escapeHtml(n)+'</span></div>'
                    : '<div class="ns"><b>'+t+'</b><span>'+escapeHtml(n)+'</span></div>';
@@ -12436,7 +12437,7 @@ function stopsHtml(st){
 }
 function navStToggle(row){
   const s=row.nextElementSibling;
-  if(!s || !s.classList.contains('nav-st')) return;
+  if(!s || !s.classList.contains('nav-stops')) return;
   s.classList.toggle('open');
   const b=row.querySelector('.st-b');
   if(b) b.textContent = s.classList.contains('open') ? '🚏 バス停 ▲' : '🚏 バス停 ▼';
@@ -12447,7 +12448,7 @@ function navKeepState(lb){
   [].forEach.call(lb.querySelectorAll('.nav-row'), function(r){
     const t=((r.querySelector('.tm')||{}).textContent||'');
     const n=r.nextElementSibling;
-    if(n && n.classList.contains('nav-st') && n.classList.contains('open')) k.open[t]=1;
+    if(n && n.classList.contains('nav-stops') && n.classList.contains('open')) k.open[t]=1;
     if(r.classList.contains('rv-hit')) k.hit[t]=1;
   });
   return k;
