@@ -39,7 +39,8 @@ for _rel in TRIPS.values():
 def name(s): return ALIAS.get(s, s)                      # 表示はこれ（公式の書き方のまま）
 # 公式とアプリ（勤務系統表）で名前そのものが違う所（表示は公式のまま。便の見つけ方だけアプリの名前に読み替える）
 KEY_ALIAS = {'奈良帝塚山ヒルズ': '帝塚山ヒルズ',     # 2026-12-26 回10 の44系統
-             'ひかりが丘': 'ひかりが丘住宅'}        # 2026-12-26 回15 の168系統（時刻はぴったり同じ）
+             'ひかりが丘': 'ひかりが丘住宅',        # 2026-12-26 回15 の168系統（時刻はぴったり同じ）
+             'あすか野センター': 'あすかのセンター'}  # 2026-12-26 回16 の64系統
 def keyname(s):                                         # 便の見つけ方と終点の突き合わせ用（アプリの書き方）
     s = KEY_ALIAS.get(name(s), name(s))
     return APP_NAMES.get(_norm(s), s)
@@ -90,6 +91,20 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
 # アプリの便と突き合わせ
 autofix = []
 held = set()
+sliced = []
+def slice_find(v, dk, f, d, to, a):
+    """同じ系統・曜日の便のうち、途中に「f を d に通る」所がある便を探し、そこから先（to に a で着く所まで）を切り出す"""
+    for k2, (rid, tt) in list(trips.items()):
+        v2, dk2 = k2.split('|')[:2]
+        if v2 != v or dk2 != dk: continue
+        names = routes[rid]
+        for i in range(1, len(names)):
+            if tt[i] != d or keyname(names[i]) != f: continue
+            j = next((j for j in range(i + 1, len(names)) if keyname(names[j]) == to and tt[j] == a), len(names) - 1)
+            nid = f'{rid}:{i}-{j}'
+            routes[nid] = names[i:j + 1]
+            return [nid, tt[i:j + 1]]
+    return None
 for dn, rel in TRIPS.items():
     d = json.load(open(os.path.join(TOP, rel), encoding='utf-8')); P = d['places']
     nm = lambda c: P[c]['name'] if isinstance(P.get(c), dict) and P[c].get('name') else c
@@ -106,7 +121,12 @@ for dn, rel in TRIPS.items():
                     if key in seen: continue
                     seen.add(key)
                     if key not in trips:
-                        problems.append(f"表に無い便：{dn}{no}番 {key}"); continue
+                        # 途中のバス停から受け持つ便（交代など。2026-12-26 168系統 西白庭台二丁目7:13発＝ひかりが丘7:06発の途中）
+                        hit = slice_find(str(t['v']), dk, nm(t['f']), t['d'], nm(t['t']), t.get('a'))
+                        if hit:
+                            trips[key] = hit; sliced.append(f"{dn}{no}番 {key} → {hit[0].split(':')[0]} の途中から")
+                        else:
+                            problems.append(f"表に無い便：{dn}{no}番 {key}"); continue
                     rid, tt = trips[key][0], trips[key][1]
                     # 決まり（2026-12-26 つとむーんTさんと決めた）：終点の名前が同じで、着く時刻が1分だけ違う時は、
                     # 紙（勤務系統表＝アプリの時刻）に合わせて自動で直す。直した便は毎回知らせる。2分以上は止めて紙で確かめる
@@ -120,6 +140,8 @@ for dn, rel in TRIPS.items():
                         problems.append(f"終点が違う：{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
 
 print(f"系統 {sorted(have_v, key=lambda s: (len(s), s))}  道 {len(routes)}  便 {len(trips)}")
+if sliced:
+    print('◇ 途中のバス停から受け持つ便（前の便の途中から切り出した） ' + str(len(sliced)) + '便'); [print('  ' + a) for a in sliced]
 if autofix:
     print('☆ 終点が1分だけ違ったので紙（アプリ）に合わせた ' + str(len(autofix)) + '便'); [print('  ' + a) for a in autofix]
 # 終点が合わない便は、その便だけ出さない（紙で確かめて stops-fix.json に書けば出る）。
