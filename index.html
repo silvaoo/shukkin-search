@@ -2233,11 +2233,17 @@ body.light .roster-open.rv-open{ border-color:#1e6b45; color:#1e6b45; background
 .rv-odir .ot-part{ flex:1; }
 .rv-other{ margin-top:2px; font-size:calc(14px * var(--fs, 1)); color:var(--text); }
 .rv-other b{ color:var(--cyan); }
+.rv-basis{ margin:4px 0 10px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); font-size:calc(14px * var(--fs, 1)); line-height:1.6; color:var(--text); }
+.rv-basis b{ color:var(--cyan); }
+.rv-reset{ display:block; margin:10px 0 0 auto; padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:transparent; color:var(--dim); font-size:calc(13px * var(--fs, 1)); cursor:pointer; }
 .rv-go{ display:block; width:100%; margin:16px 0 4px; padding:14px 10px; border:none; border-radius:12px; cursor:pointer;
   font-size:calc(18px * var(--fs, 1)); font-weight:bold; color:#fff; background:linear-gradient(135deg,#ff9a1f,#ff6a00); box-shadow:0 2px 10px rgba(255,120,0,.35); }
 .rv-go.done{ background:transparent; color:var(--dim); border:1px solid var(--border); box-shadow:none; font-size:calc(15px * var(--fs, 1)); }
 .rv-nogo{ color:#ff9a3c; line-height:1.7; }
 body.light #rvModal .rv-nogo{ color:#b45309; }
+body.light #rvModal .rv-basis{ color:#2a2a2a; border-color:#d6d2c4; background:#fffdf6; }
+body.light #rvModal .rv-basis b{ color:#0b4f9c; }
+body.light #rvModal .rv-reset{ color:#5f5b52; border-color:#d6d2c4; }
 body.light #rvModal .rv-go.done{ color:#5f5b52; border-color:#d6d2c4; }
 .rv-restmsg{ margin-top:18px; padding-top:12px; border-top:1px dashed var(--border); }
 .rv-pct-note{ margin-top:4px; font-size:calc(11px * var(--fs, 1)); color:var(--dim); }
@@ -3169,6 +3175,7 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして扱います（「営業所」と打てば出ます）。休憩所など、時刻表に無い場所も打てば出ます。</div>
+          <div class="bk-pt">💡 結果の一番上に、何を基準に探したか（例：「🏁 降りた時刻 8:40（学園前駅）を基準に、前後10分」）が出ます。お客さんの話と合っているか確かめてください。次の電話の時は、日付の下の<b>「🧹 新しい問い合わせ」</b>を押すと全部消えて、日付・時刻も今に戻ります。</div>
           <div class="bk-pt">💡 <b>乗り継いだ</b>時は、1本ずつ分けて探します（例：富雄駅→学研北生駒駅で乗り継いで西向橋 → 「富雄駅と学研北生駒駅」「学研北生駒駅と西向橋」の2回）。忘れ物なら、忘れたバスの方だけで探せば十分です。</div>
           <div class="bk-pt">💡 結果には<b>「該当率 ○%」</b>が付きます。言われた時刻とのずれだけで出した<b>目安</b>で（ぴったりほど高い。1台だけでも覚え違いの分を残すので、ぴったり1台で80%）、もう1つのバス停や系統で絞ると上がります。</div>
           <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。走っている便の時は、その便の<b>バス停の一覧も開いて、探したバス停の行も点滅</b>します。閉じると結果に戻ります。</div>
@@ -3228,6 +3235,7 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
             <li>便の右の<b>「🚏 バス停 ▼」</b>を押すと、その便の<b>途中のバス停と時刻</b>が開く（もう一度押すと閉じる）</li>
           </ol>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-pt">💡 学研北生駒駅で15分以上止まる時は、営業所に入って休むので、休憩の場所は「営業所」と出ます。</div>
           <div class="bk-pt">💡 バス停の時刻は、時刻表サイトから集めた時刻です。紙のダイヤ表と違う所は紙に合わせています。止まらずに通過するバス停は「通過」と薄い字で出ます。スクール便など、時刻表に載っていない便には「🚏 バス停」のボタンが出ません。</div>
           <div class="bk-pt">💡 色の付いた便は、経由に注意する便です（急行など）。明日以降の日も、各日のボタンから前もって見られます。</div>
           <div class="bk-pt">💡 上の<b>「平日・土曜・日祝」</b>を押すと、同じ番号がほかの曜日だとどうなるかを見られます（参考）。開いた時はその日の曜日です。</div>
@@ -4294,6 +4302,14 @@ function rvOpen(){
   rvLoad();
   if(typeof stopsLoad==='function'){ stopsLoad(); rvEnsureStops(); }
 }
+/* 🧹 新しい問い合わせ：入れた物を全部消して、日付・時刻を今に戻す（2026-12-27 乗務員さんより「電話が続いた時に1回で空にしたい」） */
+function rvReset(){
+  rvIso = toISO(new Date());
+  rvStop = ''; rvDest = ''; rvRoute = ''; rvRest = ''; rvWin = 10; rvOdir = 'after'; rvGoSig = ''; rvTmode = 'board';
+  const nw = new Date(); rvHv = nw.getHours(); rvMv = nw.getMinutes();
+  rvBuild();
+  const m=document.getElementById('rvModal'); if(m) try{ m.scrollTo({top:0, behavior:'smooth'}); }catch(e){ m.scrollTop=0; }
+}
 function rvClose(){
   document.getElementById('rvModal').classList.remove('active');
   document.body.style.overflow='';
@@ -4749,6 +4765,7 @@ function rvBuild(){
   };
   let h='<div class="rv-lb">① いつ</div>'
     +'<button class="rv-date" onclick="rvPickDate()">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）<small>'+rvDayWord(d)+'のダイヤ</small></button>'
+    +(rvMode==='stop' && (rvStop || rvDest || rvRoute || rvGoSig) ? '<button class="rv-reset" onclick="rvReset()">🧹 新しい問い合わせ（全部消す）</button>' : '')
     ;
   if(!have){
     h+='<div class="rv-msg" style="margin-top:14px">⏳ 5つのダイヤの行程を読み込んでいます…</div>';
@@ -4933,11 +4950,19 @@ function rvShow(){
       }
     }
     const r0=rvSearch(tm);
+    /* 何を基準に探したかを一番上に（乗った・降りたの押し間違いに気づけるように。2026-12-27） */
+    const RB=rvRoles();
+    const basis = RB ? '<div class="rv-basis">🔎 '
+      + ((rvStop && rvDest) ? (RB.m==='alight' ? '🏁 降りた時刻 ' : '🚏 乗った・見かけた時刻 ') : '🕐 ')
+      + '<b>'+navHm(tm)+'</b>（'+escapeHtml(rvBase(RB.anchor))+'）を基準に、前後'+rvWin+'分で探しました'
+      + ((rvStop && rvDest) ? '<br>'+(RB.m==='alight' ? '乗った所：'+escapeHtml(rvBase(rvStop)) : '降りた所・行き先：'+escapeHtml(rvBase(rvDest))) : '')
+      + (rvRoute ? '<br>系統：'+escapeHtml(rvRoute) : '')
+      + '</div>' : '';
     /* 休憩・待機していたバスは、走っている便の下に別の枠で出す（大きい駅だと休んでいるバスが多く、走っている便が埋もれるので） */
     const rests=r0.hit.filter(function(x){ return x.rest; }).sort(function(a,b){ return a.s-b.s; });
     const r={hit:r0.hit.filter(function(x){ return !x.rest; }), near:r0.near};
     rvPct(r.hit.concat(r.near));
-    let h='';
+    let h=basis;
     if(r.hit.length===1) h+=rvCard(r.hit[0],'hit',true);
     else if(r.hit.length>1){
       h+='<div class="rv-msg">前後'+rvWin+'分に'+r.hit.length+'台あります。時刻の近い順です。'
@@ -6688,7 +6713,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v412';
+const APP_VERSION   = 'v413';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -13544,7 +13569,9 @@ function renderNav(){
          +'<div class="nav-next"><small>'+navPlaceName(nextTrip.f)+'へ移動　'+navRoute(gapMove.from, nextTrip.f)+'　'+navHm(gapMove.arriveBy)+'ごろ着（目安）</small></div>';
         place = '';
       }else{
-        h+='<div class="nav-st">☕ いま '+navPlaceName(place)+(restMark?'で休憩':'に着いているはず')+'</div>';
+        const gp = nextTrip ? navMin(nextTrip.d)-navMin(prev.a) : 0;
+        const rp = navRestPlace(place, gp);
+        h+='<div class="nav-st">☕ いま '+rp+((restMark || rp!==navPlaceName(place))?'で休憩':'に着いているはず')+'</div>';
       }
     }
     if(nextTrip){
@@ -13658,7 +13685,12 @@ function renderNav(){
     const rpast = navMin(y.d) <= nm;
     L+='<div class="nav-row rest br'+(rpast?' past':' blink')+'"><span class="tm">'+x.a+'→'+y.d+'</span>'
       +'<span>☕ '+(moved ? '休憩（回送込）' : '休憩')+'<small>'+gap+'分</small>'
-      +'<br><small style="margin-left:0">'+(moved ? path.map(navPlaceName).join(' → ') : navPlaceName(y.f))+'</small></span></div>';   // 例：富雄駅 → 富雄UT場 → 富雄駅
+      +'<br><small style="margin-left:0">'+(moved ? path.map(function(c, ix){
+          /* 回送の前後で、学研北生駒駅に15分以上いる所も「営業所」（最初＝着いてから回送で出るまで、最後＝回送で着いてから発車まで） */
+          if(ix===0) return navRestPlace(c, (i+1<j && rows[i+1].d) ? navMin(rows[i+1].d)-navMin(x.a) : gap);   // 回送の行が無い時は、間の時間まるごと
+          if(ix===path.length-1 && j-1>i && rows[j-1].a) return navRestPlace(c, navMin(y.d)-navMin(rows[j-1].a));
+          return navPlaceName(c);
+        }).join(' → ') : navRestPlace(y.f, gap))+'</small></span></div>';   // 例：富雄駅 → 富雄UT場 → 富雄駅
     i=j-1;   // 間の回送の行は休憩（回送込）にまとめたので出さない
   }
   const keep=navKeepState(lb);
@@ -13666,6 +13698,11 @@ function renderNav(){
   navApplyState(lb, keep);
 }
 
+/* 休憩の場所の出し方。学研北生駒駅で15分以上止まる時は、営業所に入って休む（逆引きと同じ決まり。2026-12-27 乗務員さんより） */
+function navRestPlace(code, gap){
+  const n=navPlaceName(code);
+  return (n==='学研北生駒駅' && gap>=15) ? '営業所' : n;
+}
 /* 画面の向きや大きさが変わったら測り直す */
 window.addEventListener('resize', function(){ rcFit(); });
 
