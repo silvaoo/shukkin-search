@@ -42,7 +42,13 @@ KEY_ALIAS = {'奈良帝塚山ヒルズ': '帝塚山ヒルズ',     # 2026-12-26 
              'ひかりが丘': 'ひかりが丘住宅',        # 2026-12-26 回15 の168系統（時刻はぴったり同じ）
              'あすか野センター': 'あすかのセンター',  # 2026-12-26 回16 の64系統
              '学園緑ヶ丘一丁目': '緑ヶ丘',          # 2026-12-26 回20 の33系統（北大和Ｂのアプリは「緑ヶ丘」。時刻はぴったり同じ）
-             'ふれあいセンター前': 'ふれあいセンター'}  # 2026-12-26 ふれあい（生駒市の時刻表）
+             'ふれあいセンター前': 'ふれあいセンター',  # 2026-12-26 ふれあい（生駒市の時刻表）
+             '青葉公園': '青葉公園前',              # 2026-12-26 回21 の31系統（北大和Ｂのアプリは「青葉公園前」）
+             '高山学校前': '高山学校',              # 2026-12-26 回21 の141系統（北大和Ｂのアプリは「高山学校」）
+             '轉輪王教会': '轉輪王',                # 2026-12-26 回21 の31・32系統（アプリは「轉輪王」）
+             '光台七丁目': '光台7丁目',             # 2026-12-26 京都けいはんな線（予備18番）
+             '京都駅八条口': '京都駅',
+             '学研けいはんなプラザ': 'けいはんなプラザ'}
 # アプリの中で、ダイヤによって同じ場所の書き方が違う所（2026-12-26 76系統：予備・Ｃ「さつき台休憩所」、生駒「さつき台住宅」）
 APP_EQUIV = {'さつき台休憩所': 'さつき台住宅'}
 def eqname(s): return APP_EQUIV.get(s, s)
@@ -67,8 +73,13 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
     src_ = [src_] if isinstance(src_, str) else src_
     srcinfo.append({'系統': v, 'ダイヤ': S.get('_ダイヤ', ''), '出典': [x.get('url', '') if isinstance(x, dict) else str(x)[:200] for x in src_]})
     R = {r['id']: r for r in S['routes']}
+    # 系統番号の無い便（「_」）はファイルが何枚もあり、道筋の名前（_a など）がぶつかるので、ファイル名を付けて分ける
+    stem = os.path.basename(path)[len('stops-'):-len('.json')]
+    RID = {r['id']: (stem + ':' + r['id'] if v == '_' else r['id']) for r in S['routes']}
     for r in S['routes']:
-        routes[r['id']] = [name(x) for x in r['stops']]
+        if RID[r['id']] in routes:
+            problems.append(f"{v} 道筋の名前 {r['id']} がほかのファイルとぶつかっている（{os.path.basename(path)}）")
+        routes[RID[r['id']]] = [name(x) for x in r['stops']]
     pat = collections.defaultdict(collections.Counter)
     for tr in S['trips']:
         r = R[tr['route']]
@@ -77,7 +88,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
         ts = [mins(x) for x in tr['t'] if x != '-']
         if any(b < a for a, b in zip(ts, ts[1:])):
             problems.append(f"{v} {tr['route']} {tr['t'][0]}発：時刻が後戻りしている")
-        pat[tr['route']][tuple(b - a for a, b in zip(ts, ts[1:]))] += 1
+        pat[RID[tr['route']]][tuple(b - a for a, b in zip(ts, ts[1:]))] += 1
         for dk in tr['day']:
             key = '|'.join([v, dk, keyname(r['stops'][0]), tr['t'][0]])
             if key in trips: problems.append(f"同じ便が2回ある：{key}")
@@ -89,7 +100,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
                     problems.append(f"stops-fix.json の {key}：時刻の数 {len(FIX[key]['時刻'])} がバス停の数 {len(tt)} と違う")
             if key in FIX and FIX[key].get('終点'):
                 tt[-1] = FIX[key]['終点']; print('紙に合わせて直した：', key, '終点', FIX[key]['終点'])
-            trips[key] = [tr['route'], tt]
+            trips[key] = [RID[tr['route']], tt]
     # 所要時間の外れ（区間ごとに、その道のいつもの所要より4分以上ずれていたら知らせる）
     for rid, c in pat.items():
         allp = list(c.elements())
