@@ -3225,8 +3225,10 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>番号の横の<b>銀色の「ダイヤ内容」</b>を押す</li>
             <li>出勤・退勤、最初の便、<b>便の一覧</b>（発車・到着・行き先・系統）が出る</li>
             <li>今日なら<b>「出勤まであと何分」</b>も出る</li>
+            <li>便の右の<b>「🚏 バス停 ▼」</b>を押すと、その便の<b>途中のバス停と時刻</b>が開く（もう一度押すと閉じる）</li>
           </ol>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
+          <div class="bk-pt">💡 バス停の時刻は、時刻表サイトから集めた時刻です。紙のダイヤ表と違う所は紙に合わせています。止まらずに通過するバス停は「通過」と薄い字で出ます。スクール便など、時刻表に載っていない便には「🚏 バス停」のボタンが出ません。</div>
           <div class="bk-pt">💡 色の付いた便は、経由に注意する便です（急行など）。明日以降の日も、各日のボタンから前もって見られます。</div>
           <div class="bk-pt">💡 上の<b>「平日・土曜・日祝」</b>を押すと、同じ番号がほかの曜日だとどうなるかを見られます（参考）。開いた時はその日の曜日です。</div>
           <div class="bk-pt only-single">💡 代走や公出を入れた日は、実際に乗る便に替わります。別のダイヤに替わる所には<b>「🔄 ここから ◯番」</b>と出ます。</div>
