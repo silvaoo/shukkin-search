@@ -2233,8 +2233,12 @@ body.light .roster-open.rv-open{ border-color:#1e6b45; color:#1e6b45; background
 .rv-odir .ot-part{ flex:1; }
 .rv-other{ margin-top:2px; font-size:calc(14px * var(--fs, 1)); color:var(--text); }
 .rv-other b{ color:var(--cyan); }
+.rv-go{ display:block; width:100%; margin:16px 0 4px; padding:14px 10px; border:none; border-radius:12px; cursor:pointer;
+  font-size:calc(18px * var(--fs, 1)); font-weight:bold; color:#fff; background:linear-gradient(135deg,#ff9a1f,#ff6a00); box-shadow:0 2px 10px rgba(255,120,0,.35); }
+.rv-go.done{ background:transparent; color:var(--dim); border:1px solid var(--border); box-shadow:none; font-size:calc(15px * var(--fs, 1)); }
 .rv-nogo{ color:#ff9a3c; line-height:1.7; }
 body.light #rvModal .rv-nogo{ color:#b45309; }
+body.light #rvModal .rv-go.done{ color:#5f5b52; border-color:#d6d2c4; }
 .rv-restmsg{ margin-top:18px; padding-top:12px; border-top:1px dashed var(--border); }
 .rv-pct-note{ margin-top:4px; font-size:calc(11px * var(--fs, 1)); color:var(--dim); }
 .rv-card.near .rv-tag{ background:transparent; color:var(--dim); border:1px solid var(--border); }
@@ -3160,7 +3164,8 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>トップの<b>「🔍 ダイヤ逆引き検索くん」</b>を押す</li>
             <li><b>① いつ</b>：最初は今日です。押すと日付を変えられます（平日・土曜・日祝は自動）</li>
             <li><b>② 時刻を覚えているバス停・場所</b>：乗った所でも降りた所でも、<b>時刻を覚えている方</b>を打つ。2文字ほど打つと候補が出るので、押して選ぶ（例：「西登」→ 西登美ヶ丘一丁目など）。<b>ひらがなのまま</b>でも出ます（例：「にしと」「みつがらす」）。<b>もう1つ分かるバス停</b>（時刻は覚えていなくてよい）や<b>系統</b>を入れると、さらに絞れます。そのバス停が<b>「↪ 降りた所・行き先」</b>か<b>「↩ 乗った所」</b>かを押して選びます。カードに、そのバス停を通る時刻も出ます<br>例：乗った時刻を覚えている → ②に乗ったバス停、もう1つに降りたバス停（↪）。降りた時刻を覚えている → ②に降りたバス停、もう1つに乗ったバス停（↩）</li>
-            <li><b>③</b> 時刻をダイヤルで合わせる（最初は今の時刻）。そのバス停を<b>前後10分</b>に通るバスが、時刻の近い順に出ます（幅は5〜30分に変えられます）。その時刻に<b>そこで休憩・待機していたバス</b>は、その下に「☕ 休憩・待機していたバス」としてまとめて出ます</li>
+            <li><b>③</b> 時刻をダイヤルで合わせる（最初は今の時刻）</li>
+            <li><b>④</b> 分かっていることを全部入れたら<b>「🔍 この内容で探す」</b>を押す。そのバス停を<b>前後10分</b>に通るバスが、時刻の近い順に出ます（幅は5〜30分に変えられます）。押したあとに何か変えたら、もう一度押します。その時刻に<b>そこで休憩・待機していたバス</b>は、その下に「☕ 休憩・待機していたバス」としてまとめて出ます</li>
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして扱います（「営業所」と打てば出ます）。休憩所など、時刻表に無い場所も打てば出ます。</div>
@@ -4238,13 +4243,35 @@ const RV_NEAR = 15;
 let rvMode = 'stop';            // 'stop'＝バス停と時刻から（2026-12-26 から1つだけ。休憩・待機もこの中で一緒に出す。'rest' の道は残してあるが画面からは選べない）
 let rvIso = '', rvStop = '', rvDest = '', rvRoute = '', rvRest = '', rvWin = 10;
 let rvOdir = 'after';            // もう1つのバス停は 'after'＝降りた所・行き先（後） ／ 'before'＝乗った所（前）
+/* 「🔍 この内容で探す」を押した時の条件。押すまで（押したあと条件を変えたら、もう一度押すまで）結果は出さない
+   （2026-12-27 乗務員さんより：入れている途中で、今の時刻のまま結果が出てしまう。分かることを全部入れてから探す方が絞れる） */
+let rvGoSig = '';
+function rvSig(){
+  const dIn=document.getElementById('rvDestIn');
+  return [rvIso, rvNorm(rvStop), rvNorm(rvDest || (dIn ? dIn.value : '')), rvOdir, rvRoute, rvTime(), rvWin].join('|');
+}
+function rvGoSearch(){
+  try{ if(document.activeElement) document.activeElement.blur(); }catch(e){}   // キーボードを閉じる
+  rvGoSig=rvSig(); rvShow();
+  setTimeout(function(){
+    const m=document.getElementById('rvModal'), out=document.getElementById('rvOut');
+    if(!m || !out) return;
+    const dy=out.getBoundingClientRect().top - window.innerHeight*0.25;
+    try{ m.scrollBy({top:dy, behavior:'smooth'}); }catch(e){ m.scrollTop+=dy; }
+  }, 80);
+}
+function rvGoBtn(done){
+  const b=document.getElementById('rvGoBtn'); if(!b) return;
+  b.classList.toggle('done', !!done);
+  b.innerHTML = done ? '✓ この内容で探しました' : '🔍 この内容で探す';
+}
 let rvHv = 0, rvMv = 0;          // ダイヤルの時・分
 const RV_TRIPS = {};            // code → 行程
 let rvFetched = false;
 
 function rvOpen(){
   rvIso = toISO(new Date());
-  rvMode = 'stop'; rvStop = ''; rvDest = ''; rvRoute = ''; rvRest = ''; rvWin = 10; rvOdir = 'after';   // 次の案件は空から
+  rvMode = 'stop'; rvStop = ''; rvDest = ''; rvRoute = ''; rvRest = ''; rvWin = 10; rvOdir = 'after'; rvGoSig = '';   // 次の案件は空から
   const nw = new Date(); rvHv = nw.getHours(); rvMv = nw.getMinutes();                 // 時刻は今
   document.getElementById('rvModal').classList.add('active');
   document.body.style.overflow='hidden';
@@ -4734,7 +4761,8 @@ function rvBuild(){
       +'<button class="rv-wnow" onclick="rvWheelNow()">🕐 今の時刻に戻す</button>'
       +(rvMode==='stop' ? '<div class="rv-win">前後 <select onchange="rvWin=parseInt(this.value,10); rvShow(); rvAutoScroll()">'
           +[5,10,20,30].map(function(n){ return '<option value="'+n+'"'+(n===rvWin?' selected':'')+'>'+n+'分</option>'; }).join('')
-          +'</select> で探す</div>' : '')
+          +'</select> で探す</div>'
+          +'<button class="rv-go" id="rvGoBtn" onclick="rvGoSearch()">🔍 この内容で探す</button>' : '')
       +'<div class="rv-out" id="rvOut"></div>';
   }
   box.innerHTML=h;
@@ -4857,7 +4885,14 @@ function rvShow(){
   if(!out) return;
   const tm=rvTime();
   if(rvMode==='stop'){
-    if(!rvStop || tm==null){ out.innerHTML='<div class="rv-hint">バス停を選んで時刻を合わせると、ここに出ます</div>'; return; }
+    if(!rvStop || tm==null){ rvGoBtn(false); out.innerHTML='<div class="rv-hint">バス停を選んで時刻を合わせ、「🔍 この内容で探す」を押すと、ここに出ます</div>'; return; }
+    if(rvSig()!==rvGoSig){
+      rvGoBtn(false);
+      out.innerHTML='<div class="rv-hint">'+(rvGoSig ? '条件を変えました。「🔍 この内容で探す」をもう一度押してください'
+        : '分かっていることを全部入れてから、「🔍 この内容で探す」を押してください（もう1つのバス停や系統も入れると、よく絞れます）')+'</div>';
+      return;
+    }
+    rvGoBtn(true);
     /* もう1つのバス停が、打ってあるのに選ばれていない時 */
     const dIn=document.getElementById('rvDestIn'), dTxt=(dIn && !rvDest) ? dIn.value.trim() : '';
     if(rvNorm(dTxt)){
