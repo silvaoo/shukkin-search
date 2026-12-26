@@ -14,7 +14,7 @@
   4 同じ道の便で、バス停ごとの所要時間が大きく外れていないか
 引っかかったら、まとめずに止める（-f を付けると止めずにまとめる）。
 """
-import json, os, sys, glob, collections, datetime, hashlib
+import json, os, sys, glob, collections, datetime, hashlib, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP  = os.path.dirname(os.path.dirname(HERE))          # リポジトリが並ぶ所
@@ -192,8 +192,20 @@ for v, body in sorted(by_v.items(), key=lambda kv: (len(kv[0]), kv[0])):
     open(os.path.join(vdir, v + '.json'), 'w', encoding='utf-8').write(txt)
     index[v] = hashlib.md5(txt.encode('utf-8')).hexdigest()[:8]
     total += len(txt.encode('utf-8'))
+# 読みがな（逆引きでひらがなで打っても出るように）。読みの無いバス停は一覧で知らせる（止めはしない）
+YOMI_F = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stops-yomi.json')
+yomi = json.load(open(YOMI_F, encoding='utf-8'))['yomi'] if os.path.exists(YOMI_F) else {}
+def ynorm(s):
+    s = re.sub(r'\uFF08(乗車|降車)のみ\uFF09', '', s)
+    s = re.sub(r'[\uFF08\uFF09()\[\]\uFF3B\uFF3D\s\u3000]', '', s).replace('ヶ', 'ケ').replace('ヵ', 'カ')
+    return ''.join(chr(ord(c) - 0x60) if '\u30A1' <= c <= '\u30F4' else chr(ord(c) - 0xFEE0) if '\uFF10' <= c <= '\uFF19' else c for c in s)
+_yk = {ynorm(k) for k in yomi}
+_noy = sorted({n for b in by_v.values() for r in b['routes'].values() for n in r if ynorm(n) not in _yk})
+if _noy:
+    print('★ 読みがなの無いバス停（stops-yomi.json に足してください。ひらがなで探すと出ません）：')
+    for n in _noy: print('   ', n)
 json.dump({'_説明': 'バス停ごとの時刻の系統の一覧（stops-merge.py が作る。直接直さない）。値は中身の版（変わったら読み直す）',
-           '_まとめた日': datetime.date.today().isoformat(), '_出典': srcinfo, 'v': index},
+           '_まとめた日': datetime.date.today().isoformat(), '_出典': srcinfo, 'v': index, 'yomi': yomi},
           open(os.path.join(STOPS_DIR, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 if os.path.exists(OLD_OUT): os.remove(OLD_OUT)
 print('書いた： stops/index.json と stops/v/ に', len(index), '系統、合わせて', total, 'バイト')
