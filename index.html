@@ -2227,6 +2227,9 @@ body.light .roster-open.rv-open{ border-color:#1e6b45; color:#1e6b45; background
 .rv-card.run{ border-color:var(--border); }
 .rv-tag{ display:inline-block; font-size:calc(12px * var(--fs, 1)); font-weight:bold; padding:2px 8px; border-radius:6px;
   background:var(--note); color:#231402; margin-bottom:6px; }
+.rv-pct{ display:inline-block; margin:0 0 6px 6px; font-size:calc(12px * var(--fs, 1)); font-weight:bold; padding:1px 8px; border-radius:6px;
+  color:#ff9a3c; border:1px solid #ff9a3c; }
+.rv-pct-note{ margin-top:4px; font-size:calc(11px * var(--fs, 1)); color:var(--dim); }
 .rv-card.near .rv-tag{ background:transparent; color:var(--dim); border:1px solid var(--border); }
 .rv-no{ font-size:calc(20px * var(--fs, 1)); font-weight:800; color:var(--note);
   display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
@@ -2261,6 +2264,8 @@ body.light #rvModal .rv-card{ background:#ffffff; border-color:#1e6b45; }
 body.light #rvModal .rv-card.run{ border-color:#d6d2c4; }
 body.light #rvModal .rv-card.near{ border-color:#c9c4b6; }
 body.light #rvModal .rv-tag{ background:#1e6b45; color:#fff; }
+body.light #rvModal .rv-pct{ color:#b45309; border-color:#b45309; }
+body.light #rvModal .rv-pct-note{ color:#5f5b52; }
 body.light #rvModal .rv-card.near .rv-tag{ background:transparent; color:#5f5b52; border-color:#c9c4b6; }
 body.light #rvModal .rv-no{ color:#1e6b45; }
 body.light #rvModal .rv-card.near .rv-no{ color:#2a2a2a; }
@@ -3153,6 +3158,7 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして探します。</div>
+          <div class="bk-pt">💡 「バス停と時刻から」の結果には<b>「該当率 ○%」</b>が付きます。言われた時刻とのずれだけで出した<b>目安</b>で（ぴったりほど高い。合わせて100%）、降りたバス停や系統で絞ると上がります。</div>
           <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。<b>バス停と時刻から</b>探した時は、その便の<b>バス停の一覧も開いて、探したバス停の行も点滅</b>します。閉じると結果に戻ります。</div>
           <div class="bk-pt">💡 閉じると入れたものは消えます。次の案件は、まっさらから調べられます。</div>
         </section>
@@ -4761,7 +4767,7 @@ function rvCard(r, kind, big){
   const tag = ag===0 ? '🚏 ぴったり' : (kind==='near'?'近い・':'')+'言われた時刻の'+ag+'分'+(g>0?'あと':'まえ');
   const hm=function(m){ return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2); };
   return '<div class="rv-card'+(kind==='near'?' near':'')+(big?' big':'')+'">'
-    +'<div class="rv-tag">'+tag+'</div>'
+    +'<div class="rv-tag">'+tag+'</div>'+(r.pct!=null ? '<span class="rv-pct">該当率 '+r.pct+'%</span>' : '')
     +'<div class="rv-no"><span>'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</span>'+rvNavBtn(r)+'</div>'
     +'<div class="rv-run">🚏 '+escapeHtml(rvBase(r.at.name))+'を <b>'+hm(r.at.m)+'</b> に'
       +(r.at.est ? (r.at.i===0 ? '発車（始発）' : '到着（終点）') : (r.at.i===0 ? '発車（始発）' : (r.st && r.at.i===r.st.n.length-1) ? '到着（終点）' : '通る'))+'</div>'
@@ -4770,6 +4776,14 @@ function rvCard(r, kind, big){
     +(r.note ? '<div class="rv-form">形：'+escapeHtml(r.note)+'の日の便</div>' : '')
     +'</div>';
 }
+/* 該当率（目安）：言われた時刻とのずれが小さいほど高い。ずれの広がりは「前後○分」の半分とみる（前後10分なら5分）。
+   出ている便と、少し離れた便を合わせて100%になるように割る（2026-12-26 乗務員さんの案） */
+function rvPct(list){
+  const sg=Math.max(2, rvWin/2);
+  let sum=0;
+  list.forEach(function(x){ x.w=Math.exp(-(x.gap*x.gap)/(2*sg*sg)); sum+=x.w; });
+  list.forEach(function(x){ x.pct = sum>0 ? Math.max(1, Math.round(100*x.w/sum)) : null; });
+}
 function rvShow(){
   const out=document.getElementById('rvOut');
   if(!out) return;
@@ -4777,11 +4791,13 @@ function rvShow(){
   if(rvMode==='stop'){
     if(!rvStop || tm==null){ out.innerHTML='<div class="rv-hint">バス停を選んで時刻を合わせると、ここに出ます</div>'; return; }
     const r=rvSearch(tm);
+    rvPct(r.hit.concat(r.near));
     let h='';
     if(r.hit.length===1) h+=rvCard(r.hit[0],'hit',true);
     else if(r.hit.length>1){
       h+='<div class="rv-msg">前後'+rvWin+'分に'+r.hit.length+'台あります。時刻の近い順です。'
-        +(rvDest||rvRoute ? '' : '降りたバス停・行き先・系統が分かれば、さらに絞れます')+'</div>'
+        +(rvDest||rvRoute ? '' : '降りたバス停・行き先・系統が分かれば、さらに絞れます')
+        +'<div class="rv-pct-note">該当率は、言われた時刻とのずれだけで出した目安です</div></div>'
         +r.hit.slice(0,30).map(function(x){ return rvCard(x,'hit',false); }).join('');
     }else if(r.near.length){
       h+='<div class="rv-msg">前後'+rvWin+'分にはありません。少し離れた時刻のバスです</div>'
@@ -6523,7 +6539,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v407';
+const APP_VERSION   = 'v408';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
