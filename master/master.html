@@ -2229,6 +2229,11 @@ body.light .roster-open.rv-open{ border-color:#1e6b45; color:#1e6b45; background
   background:var(--note); color:#231402; margin-bottom:6px; }
 .rv-pct{ display:inline-block; margin:0 0 6px 6px; font-size:calc(12px * var(--fs, 1)); font-weight:bold; padding:1px 8px; border-radius:6px;
   color:#ff9a3c; border:1px solid #ff9a3c; }
+.rv-odir{ display:flex; gap:8px; margin:4px 0 8px; }
+.rv-odir .ot-part{ flex:1; }
+.rv-other{ margin-top:2px; font-size:calc(14px * var(--fs, 1)); color:var(--text); }
+.rv-other b{ color:var(--cyan); }
+.rv-restmsg{ margin-top:18px; padding-top:12px; border-top:1px dashed var(--border); }
 .rv-pct-note{ margin-top:4px; font-size:calc(11px * var(--fs, 1)); color:var(--dim); }
 .rv-card.near .rv-tag{ background:transparent; color:var(--dim); border:1px solid var(--border); }
 .rv-no{ font-size:calc(20px * var(--fs, 1)); font-weight:800; color:var(--note);
@@ -2271,6 +2276,8 @@ body.light #rvModal .rv-no{ color:#1e6b45; }
 body.light #rvModal .rv-card.near .rv-no{ color:#2a2a2a; }
 body.light #rvModal .rv-run{ color:#2a2a2a; }
 body.light #rvModal .rv-run b{ color:#0b4f9c; }
+body.light #rvModal .rv-other{ color:#2a2a2a; }
+body.light #rvModal .rv-other b{ color:#0b4f9c; }
 body.light #rvModal .rv-sub{ color:#5f5b52; }
 body.light #rvModal .rv-form{ color:#8a5a00; }
 body.light #rvModal .rv-nav{ border-color:#1e6b45; color:#1e6b45; background:#fff; }
@@ -3150,16 +3157,13 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
           <ol class="bk-steps">
             <li>トップの<b>「🔍 ダイヤ逆引き検索くん」</b>を押す</li>
             <li><b>① いつ</b>：最初は今日です。押すと日付を変えられます（平日・土曜・日祝は自動）</li>
-            <li><b>② どれに当てはめる？</b>：2つから選ぶ<br>
-              🚏 <b>バス停と時刻から</b>：乗った・降りた・見かけたバス停と、その時刻で<br>
-              ☕ <b>休憩・待機していた場所から</b>：バスが止まっていた場所と時刻で</li>
-            <li><b>③ バス停</b>：2文字ほど打つと候補が出るので、押して選ぶ（例：「西登」→ 西登美ヶ丘一丁目など）。<b>ひらがなのまま</b>でも出ます（例：「にしと」「みつがらす」）。<b>降りたバス停・行き先</b>や<b>系統</b>が分かれば、さらに絞れます</li>
-            <li><b>④</b> 時刻をダイヤルで合わせる（最初は今の時刻）。そのバス停を<b>前後10分</b>に通るバスが、時刻の近い順に出ます（幅は5〜30分に変えられます）</li>
+            <li><b>② 時刻を覚えているバス停・場所</b>：乗った所でも降りた所でも、<b>時刻を覚えている方</b>を打つ。2文字ほど打つと候補が出るので、押して選ぶ（例：「西登」→ 西登美ヶ丘一丁目など）。<b>ひらがなのまま</b>でも出ます（例：「にしと」「みつがらす」）。<b>もう1つ分かるバス停</b>（時刻は覚えていなくてよい）や<b>系統</b>を入れると、さらに絞れます。そのバス停が<b>「↪ 降りた所・行き先」</b>か<b>「↩ 乗った所」</b>かを押して選びます。カードに、そのバス停を通る時刻も出ます<br>例：乗った時刻を覚えている → ②に乗ったバス停、もう1つに降りたバス停（↪）。降りた時刻を覚えている → ②に降りたバス停、もう1つに乗ったバス停（↩）</li>
+            <li><b>③</b> 時刻をダイヤルで合わせる（最初は今の時刻）。そのバス停を<b>前後10分</b>に通るバスが、時刻の近い順に出ます（幅は5〜30分に変えられます）。その時刻に<b>そこで休憩・待機していたバス</b>は、その下に「☕ 休憩・待機していたバス」としてまとめて出ます</li>
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
-          <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして探します。</div>
-          <div class="bk-pt">💡 「バス停と時刻から」の結果には<b>「該当率 ○%」</b>が付きます。言われた時刻とのずれだけで出した<b>目安</b>で（ぴったりほど高い。合わせて100%）、降りたバス停や系統で絞ると上がります。</div>
-          <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。<b>バス停と時刻から</b>探した時は、その便の<b>バス停の一覧も開いて、探したバス停の行も点滅</b>します。閉じると結果に戻ります。</div>
+          <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして扱います（「営業所」と打てば出ます）。休憩所など、時刻表に無い場所も打てば出ます。</div>
+          <div class="bk-pt">💡 結果には<b>「該当率 ○%」</b>が付きます。言われた時刻とのずれだけで出した<b>目安</b>で（ぴったりほど高い。合わせて100%）、降りたバス停や系統で絞ると上がります。</div>
+          <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。走っている便の時は、その便の<b>バス停の一覧も開いて、探したバス停の行も点滅</b>します。閉じると結果に戻ります。</div>
           <div class="bk-pt">💡 閉じると入れたものは消えます。次の案件は、まっさらから調べられます。</div>
         </section>
 
@@ -4228,15 +4232,16 @@ const RV_NEAR = 15;
    ・降りたバス停・行き先（分かれば）：乗ったバス停より後で、そこを通る便だけにする。系統（分かれば）でも絞れる
    ・バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探し、「バス停の時刻なし」と書き添える
    ・名前の書き方の違い（「生駒駅南口」と「生駒駅（南口）」、ヶとケ、「（乗車のみ）」）は同じバス停とみる（rvNorm） */
-let rvMode = 'stop';            // 'stop'＝バス停と時刻から ／ 'rest'＝休憩・待機
+let rvMode = 'stop';            // 'stop'＝バス停と時刻から（2026-12-26 から1つだけ。休憩・待機もこの中で一緒に出す。'rest' の道は残してあるが画面からは選べない）
 let rvIso = '', rvStop = '', rvDest = '', rvRoute = '', rvRest = '', rvWin = 10;
+let rvOdir = 'after';            // もう1つのバス停は 'after'＝降りた所・行き先（後） ／ 'before'＝乗った所（前）
 let rvHv = 0, rvMv = 0;          // ダイヤルの時・分
 const RV_TRIPS = {};            // code → 行程
 let rvFetched = false;
 
 function rvOpen(){
   rvIso = toISO(new Date());
-  rvMode = 'stop'; rvStop = ''; rvDest = ''; rvRoute = ''; rvRest = ''; rvWin = 10;   // 次の案件は空から
+  rvMode = 'stop'; rvStop = ''; rvDest = ''; rvRoute = ''; rvRest = ''; rvWin = 10; rvOdir = 'after';   // 次の案件は空から
   const nw = new Date(); rvHv = nw.getHours(); rvMv = nw.getMinutes();                 // 時刻は今
   document.getElementById('rvModal').classList.add('active');
   document.body.style.overflow='hidden';
@@ -4457,12 +4462,35 @@ function rvAt(r, key, T){
   }
   return best;
 }
-/* その便が、i 番目のバス停より後で dkey（降りたバス停・行き先）を通るか */
-function rvGoes(r, i, dkey){
-  if(r.st){ for(let j=i+1;j<r.st.k.length;j++){ if(r.st.k[j]===dkey) return true; } return false; }
-  return i===0 && rvNorm(r.t)===dkey;
+/* その便が、i 番目のバス停の前後で dkey（もう1つ分かるバス停）を通るか。前なら「乗った所」、後なら「降りた所・行き先」。
+   時刻を覚えているのが乗った所でも降りた所でも、もう片方を入れれば絞れる（2026-12-26 乗務員さんより） */
+function rvOther(r, i, dkey){
+  if(r.st){
+    let best=null;
+    r.st.k.forEach(function(k,j){
+      if(j===i || k!==dkey || r.st.t[j]==null) return;
+      if(rvOdir==='before' ? j>i : j<i) return;   // 乗った所なら前、降りた所なら後だけ
+      if(best===null || Math.abs(j-i)<Math.abs(best.j-i)) best={j:j, name:r.st.n[j], m:r.st.t[j], before:j<i};
+    });
+    return best;
+  }
+  if(rvOdir!=='before' && i===0 && rvNorm(r.t)===dkey) return {name:r.t, m:r.as, before:false};
+  if(rvOdir==='before' && i===-1 && rvNorm(r.f)===dkey) return {name:r.f, m:r.ds, before:true};
+  return null;
+}
+function rvGoes(r, i, dkey){ return !!rvOther(r, i, dkey);
 }
 /* バス停の候補。打った文字を含む物を、頭から合う物を先に、その日に通る便の多い順。after は「乗ったバス停より後」 */
+let _rvRestPl={k:'', v:[]};
+function rvRestPlaces(d){
+  const k=toISO(d)+'|'+Object.keys(RV_TRIPS).length;
+  if(_rvRestPl.k!==k){
+    const S={};
+    rvStopsOn(d).forEach(function(r){ r.places.forEach(function(p){ S[p]=1; }); });
+    _rvRestPl={k:k, v:Object.keys(S)};
+  }
+  return _rvRestPl.v;
+}
 function rvStopCands(q, after){
   const qn=rvNorm(q), qk=rvKana(q), Y=rvYomi();
   if(!qn) return [];
@@ -4482,13 +4510,19 @@ function rvStopCands(q, after){
     if(!disp[k] || b.length>disp[k].length) disp[k]=b;
   };
   rvStopTrips(rvDate()).forEach(function(r){
-    if(after){
-      if(r.st){ let seen=false; r.st.k.forEach(function(k,i){ if(seen) add(r.st.n[i]); if(k===skey) seen=true; }); }
-      else if(rvNorm(r.f)===skey) add(r.t);
+    if(after){   // もう1つのバス停：降りた所なら後の、乗った所なら前のバス停
+      const bf = rvOdir==='before';
+      if(r.st){
+        const ix=r.st.k.indexOf(skey);
+        if(ix>=0) r.st.k.forEach(function(k,i){ if(k!==skey && (bf ? i<ix : i>ix)) add(r.st.n[i]); });
+      }
+      else if(!bf && rvNorm(r.f)===skey) add(r.t);
+      else if(bf && rvNorm(r.t)===skey) add(r.f);
       return;
     }
     if(r.st) r.st.n.forEach(add); else { add(r.f); add(r.t); }
   });
+  if(!after) rvRestPlaces(rvDate()).forEach(add);   // 営業所・休憩所など、休憩・待機だけの場所も選べる
   return Object.keys(c).sort(function(a,b){
     return pre[a]-pre[b] || c[b]-c[a];
   }).slice(0,12).map(function(k){ return disp[k]; });
@@ -4579,6 +4613,8 @@ function rvWheelNow(){
 }
 function rvTime(){ return rvHv*60 + rvMv; }
 function rvSetMode(m){ rvMode=m; rvBuild(); }
+/* もう1つのバス停が、降りた所（後）か乗った所（前）か。入れたバス停はそのままにして探し直す */
+function rvSetOdir(d){ rvOdir=d; rvBuild(); rvAutoScroll(); }
 /* 主な駅。一覧の最初に「主な駅」としてまとめる（その場面の一覧にある所だけ） */
 const RV_QUICK = ['学園前駅（北口）','学園前駅（南口）','生駒駅（南口）','生駒駅（北口）','学研北生駒駅','富雄駅','東生駒駅','学研奈良登美ケ丘駅','営業所'];
 /* 結果のダイヤ内容を開く。いったんそのダイヤに切り替え、閉じたら元のダイヤに戻す（closeNav から） */
@@ -4651,21 +4687,21 @@ function rvBuild(){
   };
   let h='<div class="rv-lb">① いつ</div>'
     +'<button class="rv-date" onclick="rvPickDate()">'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）<small>'+rvDayWord(d)+'のダイヤ</small></button>'
-    +'<div class="rv-lb">② どれに当てはめる？</div>'
-    +'<div class="rv-modes">'
-      +'<button class="ot-part'+(rvMode==='stop'?' on':'')+'" onclick="rvSetMode(\'stop\')">🚏 バス停と時刻から（乗った・降りた・見かけた）</button>'
-      +'<button class="ot-part'+(rvMode==='rest'?' on':'')+'" onclick="rvSetMode(\'rest\')">☕ 休憩・待機していた場所から</button>'
-    +'</div>';
+    ;
   if(!have){
     h+='<div class="rv-msg" style="margin-top:14px">⏳ 5つのダイヤの行程を読み込んでいます…</div>';
   }else if(rvMode==='stop'){
     const ld=rvStopsHave();
-    h+='<div class="rv-hint">乗った・降りた・見かけたバス停と、その時刻で探します。降りたバス停や行き先、系統が分かれば、さらに絞れます</div>'
+    h+='<div class="rv-hint">時刻を覚えているバス停（乗った所・降りた所・見かけた所・止まっていた所）と、その時刻で探します。そこで休憩・待機していたバスも一緒に出ます。もう1つのバス停や系統が分かれば、さらに絞れます</div>'
       +'<div class="rv-hint" id="rvLoadNote">'+((ld[1] && ld[0]<ld[1]) ? '⏳ バス停の時刻を読み込んでいます（'+ld[0]+'/'+ld[1]+'）' : '')+'</div>'
-      +'<div class="rv-lb">③ バス停</div>'
-      +rvInHtml('rvStopIn', rvStop, '例：学園前駅・西登美（2文字ほど打つ）')
-      +(rvStop ? '<div class="rv-lb">降りたバス停・行き先（分かれば）</div>'
-          +rvInHtml('rvDestIn', rvDest, '分からなければ空のまま')
+      +'<div class="rv-lb">② 時刻を覚えているバス停・場所</div>'
+      +rvInHtml('rvStopIn', rvStop, '例：学園前駅・西登美・営業所（2文字ほど打つ）')
+      +(rvStop ? '<div class="rv-lb">もう1つ分かるバス停（分かれば。時刻は分からなくてよい）</div>'
+          +'<div class="rv-odir">'
+            +'<button class="ot-part'+(rvOdir!=='before'?' on':'')+'" onclick="rvSetOdir(\'after\')">↪ 降りた所・行き先</button>'
+            +'<button class="ot-part'+(rvOdir==='before'?' on':'')+'" onclick="rvSetOdir(\'before\')">↩ 乗った所</button>'
+          +'</div>'
+          +rvInHtml('rvDestIn', rvDest, rvOdir==='before' ? '乗ったバス停（空のままでも探せます）' : '降りたバス停・行き先（空のままでも探せます）')
           +'<div class="rv-lb">系統（分かれば）</div>'
           +'<select class="ot-in rv-sel" onchange="rvRoute=this.value; rvShow(); rvAutoScroll()">'+rvRouteOpts()+'</select>' : '');
   }else if(rvMode==='rest'){
@@ -4674,7 +4710,7 @@ function rvBuild(){
       +'<select class="ot-in rv-sel" onchange="rvRest=this.value; rvBuild(); rvAutoScroll()">'+opt(rvStopNames(), rvRest, '場所を選んでください')+'</select>';
   }
   if(have){
-    h+='<div class="rv-lb">④ '+(rvMode==='rest'?'時刻（見た時刻）':'そのバス停にいた時刻')+'</div>'
+    h+='<div class="rv-lb">③ '+(rvMode==='rest'?'時刻（見た時刻）':'そのバス停にいた時刻')+'</div>'
       +'<div class="rv-wheel">'+rvWheelHtml('rvWh',24,rvHv)+'<span class="rv-wsep">:</span>'+rvWheelHtml('rvWm',60,rvMv)+'<div class="rv-wband"></div></div>'
       +'<button class="rv-wnow" onclick="rvWheelNow()">🕐 今の時刻に戻す</button>'
       +(rvMode==='stop' ? '<div class="rv-win">前後 <select onchange="rvWin=parseInt(this.value,10); rvShow(); rvAutoScroll()">'
@@ -4725,13 +4761,23 @@ function rvSearch(tm){
       if(rvRoute && r.v!==rvRoute) return;
       const at=rvAt(r, key, T);
       if(!at) return;
-      if(dkey && !rvGoes(r, at.i, dkey)) return;
-      const o=Object.assign({iso:xi, T:T, gap:at.m-T, at:at}, r);
+      let oth=null;
+      if(dkey){ oth=rvOther(r, at.i, dkey); if(!oth) return; }
+      const o=Object.assign({iso:xi, T:T, gap:at.m-T, at:at, other:oth}, r);
       if(Math.abs(o.gap)<=rvWin) hit.push(o);
       else if(Math.abs(o.gap)<=rvWin+20) near.push(o);
     });
+    /* その時刻に、そのバス停・場所で休憩・待機していたバス（2026-12-26 休憩・待機の探し方をここへまとめた）。
+       降りたバス停・系統で絞っている時は出さない（休んでいるバスは、どこへも行っていないので） */
+    if(dkey || rvRoute) return;
+    rvStopsOn(x.d).forEach(function(r){
+      if(!r.places.some(function(p){ return rvNorm(p)===key; })) return;
+      if(!(r.s<=T && T<=r.e)) return;
+      hit.push(Object.assign({iso:xi, T:T, gap:0, rest:1}, r));
+    });
   });
-  const by=function(a,b){ return rvMode==='rest' ? a.s-b.s : Math.abs(a.gap)-Math.abs(b.gap) || a.at.m-b.at.m; };   // 時刻の近い順
+  const tmOf=function(x){ return x.at ? x.at.m : x.s; };
+  const by=function(a,b){ return rvMode==='rest' ? a.s-b.s : Math.abs(a.gap)-Math.abs(b.gap) || tmOf(a)-tmOf(b); };   // 時刻の近い順
   near.sort(function(a,b){ return Math.abs(a.gap)-Math.abs(b.gap) || by(a,b); });
   return {hit:hit.sort(by), near:near};
 }
@@ -4741,7 +4787,8 @@ function rvLeg(w, l){
     +(l.v ? '（'+escapeHtml(l.v)+'）' : '')+'</div>';
 }
 function rvNavBtn(r){
-  const d = rvMode==='rest' ? r.sa : r.d, a = rvMode==='rest' ? r.ed : r.a;
+  const isRest = r.rest || rvMode==='rest';
+  const d = isRest ? r.sa : r.d, a = isRest ? r.ed : r.a;
   /* バス停と時刻から探した時は、そのバス停と時刻も渡す（ダイヤ内容でバス停の行も点滅させる） */
   const sa = (rvMode==='stop' && r.at && !r.at.est) ? ',\''+escapeHtml(rvBase(r.at.name)).replace(/'/g,'')+'\','+r.at.m : '';
   return '<button class="rv-nav" onclick="rvOpenNav(\''+r.code+'\',\''+escapeHtml(r.no)+'\',\''+r.iso+'\',\''+d+'\',\''+a+'\','+(r.T!=null ? r.T : 'null')+sa+')">🧭 ダイヤ内容</button>';
@@ -4753,7 +4800,7 @@ function rvRestCard(r, kind, big){
     tag = '近い・'+(r.gap>0 ? '言われた時刻の'+g+'分あとに着いた' : '言われた時刻の'+g+'分まえに出た');
   }
   return '<div class="rv-card'+(kind==='near'?' near':'')+(big?' big':'')+'">'
-    +'<div class="rv-tag">'+tag+'</div>'
+    +'<div class="rv-tag">'+tag+'</div>'+(r.pct!=null ? '<span class="rv-pct">該当率 '+r.pct+'%</span>' : '')
     +'<div class="rv-no"><span>'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</span>'+rvNavBtn(r)+'</div>'
     +'<div class="rv-run">'+(r.kind==='休憩'?'☕ ':'🅿️ ')+escapeHtml(r.place)+'で'+r.kind+' <b>'+r.sa+'</b>〜<b>'+r.ed+'</b></div>'
     +rvLeg('前', r.prev)+rvLeg('次', r.next)
@@ -4762,7 +4809,7 @@ function rvRestCard(r, kind, big){
 }
 /* バス停の場面のカード：そのバス停を通る時刻を大きく、便（始発→終点・系統）を下に */
 function rvCard(r, kind, big){
-  if(rvMode==='rest') return rvRestCard(r, kind, big);
+  if(rvMode==='rest' || r.rest) return rvRestCard(r, kind, big);
   const g=r.gap, ag=Math.abs(g);
   const tag = ag===0 ? '🚏 ぴったり' : (kind==='near'?'近い・':'')+'言われた時刻の'+ag+'分'+(g>0?'あと':'まえ');
   const hm=function(m){ return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2); };
@@ -4771,6 +4818,7 @@ function rvCard(r, kind, big){
     +'<div class="rv-no"><span>'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</span>'+rvNavBtn(r)+'</div>'
     +'<div class="rv-run">🚏 '+escapeHtml(rvBase(r.at.name))+'を <b>'+hm(r.at.m)+'</b> に'
       +(r.at.est ? (r.at.i===0 ? '発車（始発）' : '到着（終点）') : (r.at.i===0 ? '発車（始発）' : (r.st && r.at.i===r.st.n.length-1) ? '到着（終点）' : '通る'))+'</div>'
+    +(r.other ? '<div class="rv-other">'+(r.other.before ? '↩ 乗った所：' : '↪ 降りた所：')+escapeHtml(rvBase(r.other.name))+' <b>'+hm(r.other.m)+'</b></div>' : '')
     +'<div class="rv-sub">'+escapeHtml(r.f)+' '+r.d+'発 → '+escapeHtml(r.t)+' '+r.a+'着／'+(r.v ? escapeHtml(r.vn||r.v) : '系統なし')+'</div>'
     +(r.at.est ? '<div class="rv-form">この便はバス停の時刻がまだ無いので、始発・終点の時刻で探しました</div>' : '')
     +(r.note ? '<div class="rv-form">形：'+escapeHtml(r.note)+'の日の便</div>' : '')
@@ -4790,20 +4838,27 @@ function rvShow(){
   const tm=rvTime();
   if(rvMode==='stop'){
     if(!rvStop || tm==null){ out.innerHTML='<div class="rv-hint">バス停を選んで時刻を合わせると、ここに出ます</div>'; return; }
-    const r=rvSearch(tm);
+    const r0=rvSearch(tm);
+    /* 休憩・待機していたバスは、走っている便の下に別の枠で出す（大きい駅だと休んでいるバスが多く、走っている便が埋もれるので） */
+    const rests=r0.hit.filter(function(x){ return x.rest; }).sort(function(a,b){ return a.s-b.s; });
+    const r={hit:r0.hit.filter(function(x){ return !x.rest; }), near:r0.near};
     rvPct(r.hit.concat(r.near));
     let h='';
     if(r.hit.length===1) h+=rvCard(r.hit[0],'hit',true);
     else if(r.hit.length>1){
       h+='<div class="rv-msg">前後'+rvWin+'分に'+r.hit.length+'台あります。時刻の近い順です。'
-        +(rvDest||rvRoute ? '' : '降りたバス停・行き先・系統が分かれば、さらに絞れます')
+        +(rvDest||rvRoute ? '' : 'もう1つのバス停や系統が分かれば、さらに絞れます')
         +'<div class="rv-pct-note">該当率は、言われた時刻とのずれだけで出した目安です</div></div>'
         +r.hit.slice(0,30).map(function(x){ return rvCard(x,'hit',false); }).join('');
     }else if(r.near.length){
       h+='<div class="rv-msg">前後'+rvWin+'分にはありません。少し離れた時刻のバスです</div>'
         +r.near.slice(0,8).map(function(x){ return rvCard(x,'near',false); }).join('');
-    }else{
+    }else if(!rests.length){
       h+='<div class="rv-msg">このバス停を、その時刻の前後'+(rvWin+20)+'分に通るバスはありません。日付・バス停・時刻を確かめてください</div>';
+    }
+    if(rests.length){
+      h+='<div class="rv-msg rv-restmsg">☕ その時刻に、ここで休憩・待機していたバス（'+rests.length+'台）。前の便・次の便で見分けてください</div>'
+        +rests.map(function(x){ return rvCard(x,'hit',false); }).join('');
     }
     out.innerHTML=h;
     return;
