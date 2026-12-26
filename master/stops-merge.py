@@ -41,6 +41,9 @@ def name(s): return ALIAS.get(s, s)                      # 表示はこれ（公
 KEY_ALIAS = {'奈良帝塚山ヒルズ': '帝塚山ヒルズ',     # 2026-12-26 回10 の44系統
              'ひかりが丘': 'ひかりが丘住宅',        # 2026-12-26 回15 の168系統（時刻はぴったり同じ）
              'あすか野センター': 'あすかのセンター'}  # 2026-12-26 回16 の64系統
+# アプリの中で、ダイヤによって同じ場所の書き方が違う所（2026-12-26 76系統：予備・Ｃ「さつき台休憩所」、生駒「さつき台住宅」）
+APP_EQUIV = {'さつき台休憩所': 'さつき台住宅'}
+def eqname(s): return APP_EQUIV.get(s, s)
 def keyname(s):                                         # 便の見つけ方と終点の突き合わせ用（アプリの書き方）
     s = KEY_ALIAS.get(name(s), name(s))
     return APP_NAMES.get(_norm(s), s)
@@ -50,6 +53,7 @@ problems = []
 FIXP = os.path.join(HERE, 'stops-fix.json')
 FIX = json.load(open(FIXP, encoding='utf-8')).get('fix', {}) if os.path.exists(FIXP) else {}
 HOLD = json.load(open(FIXP, encoding='utf-8')).get('hold', {}) if os.path.exists(FIXP) else {}   # 出さずにおく系統
+OKSEG = json.load(open(FIXP, encoding='utf-8')).get('ok_segment', {}) if os.path.exists(FIXP) else {}   # 確かめ済みの所要の外れ
 routes, trips, srcinfo = {}, {}, []
 have_v = set()
 for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
@@ -91,6 +95,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
             for i, gap in enumerate(p):
                 usual = sorted(q[i] for q in allp)[len(allp)//2]
                 if abs(gap - usual) >= 4:
+                    if f"{v}|{routes[rid][i]}→{routes[rid][i+1]}" in OKSEG: continue   # 確かめ済み（stops-fix.json の ok_segment）
                     problems.append(f"{v} {rid}：{routes[rid][i]}→{routes[rid][i+1]} の所要 {gap}分（いつもは{usual}分）。写し間違いでないか確かめる")
 
 # アプリの便と突き合わせ
@@ -125,6 +130,9 @@ for dn, rel in TRIPS.items():
                     key = '|'.join([str(t['v']), dk, nm(t['f']), t['d']])
                     if key in seen: continue
                     seen.add(key)
+                    if key not in trips and eqname(nm(t['f'])) != nm(t['f']):
+                        k2 = '|'.join([str(t['v']), dk, eqname(nm(t['f'])), t['d']])
+                        if k2 in trips: trips[key] = trips[k2]      # アプリのそのダイヤの書き方でも引けるようにする
                     if key not in trips:
                         # 途中のバス停から受け持つ便（交代など。2026-12-26 168系統 西白庭台二丁目7:13発＝ひかりが丘7:06発の途中）
                         hit = slice_find(str(t['v']), dk, nm(t['f']), t['d'], nm(t['t']), t.get('a'))
@@ -135,12 +143,12 @@ for dn, rel in TRIPS.items():
                     rid, tt = trips[key][0], trips[key][1]
                     # 決まり（2026-12-26 つとむーんTさんと決めた）：終点の名前が同じで、着く時刻が1分だけ違う時は、
                     # 紙（勤務系統表＝アプリの時刻）に合わせて自動で直す。直した便は毎回知らせる。2分以上は止めて紙で確かめる
-                    if keyname(routes[rid][-1]) == nm(t['t']) and t.get('a') and tt[-1] != t['a'] and abs(mins(tt[-1]) - mins(t['a'])) == 1:
+                    if eqname(keyname(routes[rid][-1])) == eqname(nm(t['t'])) and t.get('a') and tt[-1] != t['a'] and abs(mins(tt[-1]) - mins(t['a'])) == 1:
                         prev = [x for x in tt[:-1] if x != '-']
                         if not prev or mins(prev[-1]) <= mins(t['a']):
                             autofix.append(f"{dn}{no}番 {key}  終点 {routes[rid][-1]} 表 {tt[-1]} → 紙 {t['a']}")
                             tt[-1] = t['a']
-                    if keyname(routes[rid][-1]) != nm(t['t']) or tt[-1] != t.get('a'):
+                    if eqname(keyname(routes[rid][-1])) != eqname(nm(t['t'])) or tt[-1] != t.get('a'):
                         held.add(key)     # この便だけ出さずにおく（ほかの便は出す。2026-12-26）
                         problems.append(f"終点が違う：{dn}{no}番 {key}  アプリ {nm(t['t'])} {t.get('a')} ／ 表 {routes[rid][-1]} {tt[-1]}")
 
@@ -151,8 +159,9 @@ if autofix:
     print('☆ 終点が1分だけ違ったので紙（アプリ）に合わせた ' + str(len(autofix)) + '便'); [print('  ' + a) for a in autofix]
 # 終点が合わない便は、その便だけ出さない（紙で確かめて stops-fix.json に書けば出る）。
 # それ以外の引っかかり（時刻の数・後戻り・所要の外れ・表に無い便など）は今まで通り止める（-f で無理に進める）
-hold_only = [p for p in problems if p.startswith('終点が違う：')]
-blocking  = [p for p in problems if not p.startswith('終点が違う：')]
+# 表に無い便も止めない（その便はバス停が出ないだけ。2026-12-26）
+hold_only = [p for p in problems if p.startswith(('終点が違う：', '表に無い便：'))]
+blocking  = [p for p in problems if not p.startswith(('終点が違う：', '表に無い便：'))]
 if problems:
     print('★ 引っかかった所 ' + str(len(problems)) + '件'); [print('  ' + p) for p in problems]
     if held:
