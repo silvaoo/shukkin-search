@@ -12419,8 +12419,9 @@ function stopsRefresh(){
 function stopsHm(m){ return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2); }
 /* その便のバス停と時刻 {names, times}。無ければ null */
 function stopsFor(x, dk){
-  if(x.k || !x.v) return null;
-  const S = stopsGetV(String(x.v));
+  if(x.k) return null;
+  /* 系統番号の無い便（ふれあい・京都けいはんな線など）は「_」の組で引く。系統の名前は出さず、バス停のボタンだけ出る（2026-12-26） */
+  const S = stopsGetV(x.v ? String(x.v) : '_');
   if(!S) return null;
   const e = S.trips[[dk, navPlaceName(x.f), x.d].join('|')];
   if(!e) return null;

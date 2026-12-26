@@ -41,7 +41,8 @@ def name(s): return ALIAS.get(s, s)                      # 表示はこれ（公
 KEY_ALIAS = {'奈良帝塚山ヒルズ': '帝塚山ヒルズ',     # 2026-12-26 回10 の44系統
              'ひかりが丘': 'ひかりが丘住宅',        # 2026-12-26 回15 の168系統（時刻はぴったり同じ）
              'あすか野センター': 'あすかのセンター',  # 2026-12-26 回16 の64系統
-             '学園緑ヶ丘一丁目': '緑ヶ丘'}          # 2026-12-26 回20 の33系統（北大和Ｂのアプリは「緑ヶ丘」。時刻はぴったり同じ）
+             '学園緑ヶ丘一丁目': '緑ヶ丘',          # 2026-12-26 回20 の33系統（北大和Ｂのアプリは「緑ヶ丘」。時刻はぴったり同じ）
+             'ふれあいセンター前': 'ふれあいセンター'}  # 2026-12-26 ふれあい（生駒市の時刻表）
 # アプリの中で、ダイヤによって同じ場所の書き方が違う所（2026-12-26 76系統：予備・Ｃ「さつき台休憩所」、生駒「さつき台住宅」）
 APP_EQUIV = {'さつき台休憩所': 'さつき台住宅'}
 def eqname(s): return APP_EQUIV.get(s, s)
@@ -127,20 +128,23 @@ for dn, rel in TRIPS.items():
             lists = [e.get('list', [])] + [z.get('list', []) for z in (e.get('vars') or [])] + ([e['alt'].get('list', [])] if e.get('alt') else [])
             for L in lists:
                 for t in L:
-                    if t.get('k') or not t.get('d') or str(t.get('v')) not in have_v: continue
-                    key = '|'.join([str(t['v']), dk, nm(t['f']), t['d']])
+                    # 系統番号の無い便は「_」の組で見る（ふれあい・京都けいはんな線など。アプリは系統の名前を出さず、バス停のボタンだけ出す）
+                    tv = str(t['v']) if t.get('v') else '_'
+                    if t.get('k') or not t.get('d') or tv not in have_v: continue
+                    key = '|'.join([tv, dk, nm(t['f']), t['d']])
                     if key in seen: continue
                     seen.add(key)
                     if key not in trips and eqname(nm(t['f'])) != nm(t['f']):
-                        k2 = '|'.join([str(t['v']), dk, eqname(nm(t['f'])), t['d']])
+                        k2 = '|'.join([tv, dk, eqname(nm(t['f'])), t['d']])
                         if k2 in trips: trips[key] = trips[k2]      # アプリのそのダイヤの書き方でも引けるようにする
                     if key not in trips:
                         # 途中のバス停から受け持つ便（交代など。2026-12-26 168系統 西白庭台二丁目7:13発＝ひかりが丘7:06発の途中）
-                        hit = slice_find(str(t['v']), dk, nm(t['f']), t['d'], nm(t['t']), t.get('a'))
+                        hit = slice_find(tv, dk, nm(t['f']), t['d'], nm(t['t']), t.get('a'))
                         if hit:
                             trips[key] = hit; sliced.append(f"{dn}{no}番 {key} → {hit[0].split(':')[0]} の途中から")
                         else:
-                            problems.append(f"表に無い便：{dn}{no}番 {key}"); continue
+                            if tv != '_': problems.append(f"表に無い便：{dn}{no}番 {key}")   # 系統番号の無い便（競輪など）は、入れていない物が多いので知らせない
+                            continue
                     rid, tt = trips[key][0], trips[key][1]
                     # 決まり（2026-12-26 つとむーんTさんと決めた）：終点の名前が同じで、着く時刻が1分だけ違う時は、
                     # 紙（勤務系統表＝アプリの時刻）に合わせて自動で直す。直した便は毎回知らせる。2分以上は止めて紙で確かめる
