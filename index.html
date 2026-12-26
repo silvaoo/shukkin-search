@@ -442,6 +442,9 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-stops .ns { display:flex; gap:12px; padding:2px 0; font-size:calc(14px * var(--fs, 1)); color:#222; }
 .nav-stops .ns b { min-width:3em; font-variant-numeric:tabular-nums; }
 .nav-stops .ns.pass { color:#9a9a9a; }
+/* 逆引きで探したバス停の行（2026-12-26 乗務員さんより「入れた時刻をバス停にも点滅させたい」）。便の行と同じ黄色の点滅 */
+.nav-stops .ns.rv-hit-st { background:#ffe14d; color:#1a1a2e; font-weight:700; margin:0 -6px; padding:2px 6px; border-radius:6px;
+  box-shadow:inset 0 0 0 2px #ff5a1f; animation:rvHitBlink .5s ease-in-out 0s 8 alternate; }
 .nav-row.rest.br { color:#00695c; background:#e0f5f1; box-shadow:inset 4px 0 0 #26a69a; padding-left:8px; }   /* 休憩はミントの緑。系統の緑（#43a047）とは別の青みの緑（2026-11-30） */
 .nav-row.rest.blink { animation: navRestBlink 2.4s ease-in-out infinite; }
 @keyframes navRestBlink { 0%,100% { opacity:1; } 50% { opacity:.4; } }
@@ -3150,7 +3153,7 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして探します。</div>
-          <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。閉じると結果に戻ります。</div>
+          <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。<b>バス停と時刻から</b>探した時は、その便の<b>バス停の一覧も開いて、探したバス停の行も点滅</b>します。閉じると結果に戻ります。</div>
           <div class="bk-pt">💡 閉じると入れたものは消えます。次の案件は、まっさらから調べられます。</div>
         </section>
 
@@ -4574,7 +4577,7 @@ function rvSetMode(m){ rvMode=m; rvBuild(); }
 const RV_QUICK = ['学園前駅（北口）','学園前駅（南口）','生駒駅（南口）','生駒駅（北口）','学研北生駒駅','富雄駅','東生駒駅','学研奈良登美ケ丘駅','営業所'];
 /* 結果のダイヤ内容を開く。いったんそのダイヤに切り替え、閉じたら元のダイヤに戻す（closeNav から） */
 let rvNavBack = null;
-function rvOpenNav(code, no, iso, d, a, T){
+function rvOpenNav(code, no, iso, d, a, T, sn, sm){
   if(!ALL_DB[code]){ showToast('このダイヤのデータを読み込めていません'); return; }
   if(CUR_DIA!==code){
     if(rvNavBack===null) rvNavBack = CUR_DIA;
@@ -4582,11 +4585,28 @@ function rvOpenNav(code, no, iso, d, a, T){
   }
   if(RV_TRIPS[code] && !(NAV && NAV.meta && NAV.meta.code===code)) NAV = RV_TRIPS[code];
   openNavPreview(iso, no);
-  if(d) setTimeout(function(){ rvMarkNav(d, a, T); }, 60);
+  rvPendSt = null;
+  if(d) setTimeout(function(){ rvMarkNav(d, a, T, sn, sm); }, 60);
 }
 /* ダイヤ内容の中の、見つけた便の行を目立たせて、そこまで送る。
    行の時刻がぴったり合えばその行。無ければ探した時刻を含む行、それも無ければ d より後の最初の行 */
-function rvMarkNav(d, a, T){
+/* 逆引きで探したバス停（便の行の「発→着」・バス停の名前・時刻）。バス停の時刻がまだ届いていない時は、届いて出し直した時に印を付ける */
+let rvPendSt = null;
+function rvMarkStop(row, sn, sm){
+  const box=row.nextElementSibling;
+  if(!box || !box.classList.contains('nav-stops')) return null;
+  if(!box.classList.contains('open')) navStToggle(row);
+  const key=rvNorm(sn), ns=[].slice.call(box.querySelectorAll('.ns:not(.pass)')).filter(function(e){
+    return rvNorm((e.querySelector('span')||{}).textContent||'')===key; });
+  if(!ns.length) return null;
+  /* 同じバス停を2回通る便（ぐるっと回る系統）は、時刻の合う方 */
+  const tm=function(e){ const m=navMin(((e.querySelector('b')||{}).textContent||'').trim()); return m==null ? null : m%1440; };
+  const hit=ns.find(function(e){ return sm!=null && tm(e)===sm%1440; }) || ns[0];
+  [].forEach.call(box.querySelectorAll('.rv-hit-st'), function(e){ e.classList.remove('rv-hit-st'); });
+  hit.classList.add('rv-hit-st');
+  return hit;
+}
+function rvMarkNav(d, a, T, sn, sm){
   const rows=[].slice.call(document.querySelectorAll('#navModal .nav-row'));
   if(!rows.length) return;
   const tm=function(r){ return ((r.querySelector('.tm')||{}).textContent||'').trim(); };
@@ -4596,7 +4616,13 @@ function rvMarkNav(d, a, T){
   if(!hit){ const dm=navMin(d); hit=rows.find(function(r){ const s=span(r); return s[0]!=null && s[0]>=dm; }); }
   if(!hit) return;
   hit.classList.add('rv-hit');
-  setTimeout(function(){ try{ hit.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){ hit.scrollIntoView(); } }, 120);
+  let go=hit;
+  if(sn){
+    const st=rvMarkStop(hit, sn, sm);
+    if(st) go=st;
+    else rvPendSt={t:tm(hit), sn:sn, sm:sm};   // バス停の時刻がまだ無い（届いたら印を付ける）
+  }
+  setTimeout(function(){ try{ go.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){ go.scrollIntoView(); } }, 120);
 }
 function rvPickDate(){
   dpOpen(rvIso, '📅 どの日ですか？', function(iso){ rvIso=iso; rvBuild(); });
@@ -4710,7 +4736,9 @@ function rvLeg(w, l){
 }
 function rvNavBtn(r){
   const d = rvMode==='rest' ? r.sa : r.d, a = rvMode==='rest' ? r.ed : r.a;
-  return '<button class="rv-nav" onclick="rvOpenNav(\''+r.code+'\',\''+escapeHtml(r.no)+'\',\''+r.iso+'\',\''+d+'\',\''+a+'\','+(r.T!=null ? r.T : 'null')+')">🧭 ダイヤ内容</button>';
+  /* バス停と時刻から探した時は、そのバス停と時刻も渡す（ダイヤ内容でバス停の行も点滅させる） */
+  const sa = (rvMode==='stop' && r.at && !r.at.est) ? ',\''+escapeHtml(rvBase(r.at.name)).replace(/'/g,'')+'\','+r.at.m : '';
+  return '<button class="rv-nav" onclick="rvOpenNav(\''+r.code+'\',\''+escapeHtml(r.no)+'\',\''+r.iso+'\',\''+d+'\',\''+a+'\','+(r.T!=null ? r.T : 'null')+sa+')">🧭 ダイヤ内容</button>';
 }
 function rvRestCard(r, kind, big){
   let tag = kind==='hit' ? 'その時刻に'+r.kind+'していた' : '';
@@ -6495,7 +6523,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v406';
+const APP_VERSION   = 'v407';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -12573,11 +12601,12 @@ function navStToggle(row){
 }
 /* ダイヤ内容を出し直しても（15秒ごと・データが届いた時）、開いたバス停と逆引きの印を残す。行は「発→着」の時刻で見分ける */
 function navKeepState(lb){
-  const k={open:{}, hit:{}};
+  const k={open:{}, hit:{}, st:{}};
   [].forEach.call(lb.querySelectorAll('.nav-row'), function(r){
     const t=((r.querySelector('.tm')||{}).textContent||'');
     const n=r.nextElementSibling;
     if(n && n.classList.contains('nav-stops') && n.classList.contains('open')) k.open[t]=1;
+    if(n && n.classList.contains('nav-stops')){ const h=n.querySelector('.rv-hit-st'); if(h) k.st[t]=[].indexOf.call(n.children, h); }
     if(r.classList.contains('rv-hit')) k.hit[t]=1;
   });
   return k;
@@ -12587,6 +12616,14 @@ function navApplyState(lb, k){
     const t=((r.querySelector('.tm')||{}).textContent||'');
     if(k.hit[t]) r.classList.add('rv-hit');
     if(k.open[t] && r.classList.contains('has-st')) navStToggle(r);
+    const n=r.nextElementSibling;
+    if(k.st && k.st[t]!=null && n && n.classList.contains('nav-stops') && n.children[k.st[t]]) n.children[k.st[t]].classList.add('rv-hit-st');
+    /* 逆引きで探したバス停の時刻が、あとから届いた時 */
+    if(typeof rvPendSt!=='undefined' && rvPendSt && rvPendSt.t===t.trim() && r.classList.contains('has-st')){
+      const p=rvPendSt; rvPendSt=null;
+      const st=rvMarkStop(r, p.sn, p.sm);
+      if(st) setTimeout(function(){ try{ st.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){} }, 120);
+    }
   });
 }
 function navPlaceName(c){
