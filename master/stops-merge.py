@@ -76,6 +76,11 @@ for path in sorted(glob.glob(os.path.join(SRC, 'stops-*.json'))):
             key = '|'.join([v, dk, keyname(r['stops'][0]), tr['t'][0]])
             if key in trips: problems.append(f"同じ便が2回ある：{key}")
             tt = list(tr['t'])
+            if key in FIX and FIX[key].get('時刻'):            # 紙に全部のバス停が載っている便は、時刻を丸ごと紙にする
+                if len(FIX[key]['時刻']) == len(tt):
+                    tt = list(FIX[key]['時刻']); print('紙に合わせて直した：', key, '全部のバス停')
+                else:
+                    problems.append(f"stops-fix.json の {key}：時刻の数 {len(FIX[key]['時刻'])} がバス停の数 {len(tt)} と違う")
             if key in FIX and FIX[key].get('終点'):
                 tt[-1] = FIX[key]['終点']; print('紙に合わせて直した：', key, '終点', FIX[key]['終点'])
             trips[key] = [tr['route'], tt]
