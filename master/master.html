@@ -2239,6 +2239,8 @@ body.light .roster-open.rv-open{ border-color:#1e6b45; color:#1e6b45; background
   font-size:calc(15px * var(--fs, 1)); font-family:'Noto Sans JP',sans-serif; cursor:pointer; text-align:left; }
 .rv-nosug{ font-size:calc(12.5px * var(--fs, 1)); color:var(--dim); }
 .rv-win{ text-align:center; margin-top:10px; font-size:calc(14px * var(--fs, 1)); color:var(--dim); }
+.rv-trow{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 14px; margin-top:8px; }
+.rv-trow .rv-wnow, .rv-trow .rv-win{ margin:0; }
 .rv-win select{ font-size:calc(16px * var(--fs, 1)); padding:5px 10px; border-radius:8px; border:1px solid var(--border);
   background:var(--bg-card2); color:var(--text); font-family:'Noto Sans JP',sans-serif; }
 .rv-modes .ot-part{ text-align:left; padding:12px 14px; }
@@ -4557,8 +4559,6 @@ function rvStopsArrived(){
     if(!m || !m.classList.contains('active')) return;
     rvEnsureStops();
     if(rvMode!=='stop') return;
-    const ld=rvStopsHave(), note=document.getElementById('rvLoadNote');
-    if(note) note.innerHTML = (ld[1] && ld[0]<ld[1]) ? '⏳ バス停の時刻を読み込んでいます（'+ld[0]+'/'+ld[1]+'）' : '';
     rvShow();
   }, 250);
 }
@@ -4842,10 +4842,9 @@ function rvBuild(){
   if(!have){
     h+='<div class="rv-msg" style="margin-top:14px">⏳ 5つのダイヤの行程を読み込んでいます…</div>';
   }else if(rvMode==='stop'){
-    const ld=rvStopsHave();
-    /* 上の説明は出さない（2026-12-27 乗務員さんより「誰も読まない」。②③の文言で分かるようにした） */
-    h+='<div class="rv-hint" id="rvLoadNote">'+((ld[1] && ld[0]<ld[1]) ? '⏳ バス停の時刻を読み込んでいます（'+ld[0]+'/'+ld[1]+'）' : '')+'</div>'
-      +'<div class="rv-lb">② 乗った駅・バス停・バスがいた所</div>'
+    /* 上の説明と「バス停の時刻を読み込んでいます（○/○）」は出さない（2026-12-27 乗務員さんより「誰も読まない」「1画面に収めたい」。
+       読み込みは裏で続き、届いたら結果を出し直す） */
+    h+='<div class="rv-lb">② 乗った駅・バス停・バスがいた所</div>'
       +rvInHtml('rvStopIn', rvStop, '例：学園前駅・西登美・富雄UT場')
       +'<div class="rv-lb">降りた駅・バス停・行き先（分かれば）</div>'
       +rvInHtml('rvDestIn', rvDest, '空のままでも探せます')
@@ -4863,11 +4862,13 @@ function rvBuild(){
           +'<button class="ot-part'+(rvTmode==='alight'?' on':'')+'" onclick="rvSetTmode(\'alight\')">🏁 降りた時刻</button>'
         +'</div>' : '')
       +'<div class="rv-wheel">'+rvWheelHtml('rvWh',24,rvHv)+'<span class="rv-wsep">:</span>'+rvWheelHtml('rvWm',60,rvMv)+'<div class="rv-wband"></div></div>'
-      +'<button class="rv-wnow" onclick="rvWheelNow()">🕐 今の時刻に戻す</button>'
+      /* 「今の時刻」と「前後○分」は1行に並べる（2026-12-27 1画面に収めるため。狭い画面では折り返す） */
+      +'<div class="rv-trow"><button class="rv-wnow" onclick="rvWheelNow()">🕐 今の時刻</button>'
       +(rvMode==='stop' ? '<div class="rv-win">前後 <select onchange="rvWin=parseInt(this.value,10); rvShow(); rvAutoScroll()">'
           +[5,10,20,30].map(function(n){ return '<option value="'+n+'"'+(n===rvWin?' selected':'')+'>'+n+'分</option>'; }).join('')
-          +'</select> で探す</div>'
-          +'<button class="rv-go" id="rvGoBtn" onclick="rvGoSearch()">🔍 この内容で探す</button>' : '')
+          +'</select> で探す</div>' : '')
+      +'</div>'
+      +(rvMode==='stop' ? '<button class="rv-go" id="rvGoBtn" onclick="rvGoSearch()">🔍 この内容で探す</button>' : '')
       +'<div class="rv-out" id="rvOut"></div>';
   }
   box.innerHTML=h;
