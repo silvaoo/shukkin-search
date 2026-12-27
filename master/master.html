@@ -721,6 +721,29 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn {
 }
 .ml-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .ml-head h2 { font-size: calc(15px * var(--fs, 1)); color: var(--cyan); font-weight: 800; margin: 0; }
+/* ==== 機種変更の引き継ぎ（LINEのKeepメモで送る。2026-12-27） ==== */
+.ho-open{ display:block; width:100%; margin:16px 0 4px; padding:11px 10px; border-radius:10px; border:1px dashed var(--cyan);
+  background:transparent; color:var(--cyan); font-size:calc(14px * var(--fs, 1)); font-weight:800; cursor:pointer; font-family:inherit; }
+.ho-open small{ display:block; font-size:calc(11px * var(--fs, 1)); font-weight:400; color:var(--dim); margin-top:2px; }
+.ho-lead{ font-size:calc(14px * var(--fs, 1)); line-height:1.7; color:var(--text); margin:0 0 12px; }
+.ho-step{ border:1px solid var(--border); border-radius:12px; padding:12px; margin:0 0 12px; background:var(--bg-card2); }
+.ho-h{ font-size:calc(15px * var(--fs, 1)); font-weight:800; color:var(--cyan); margin-bottom:6px; }
+.ho-sum{ font-size:calc(13px * var(--fs, 1)); line-height:1.7; color:var(--text); margin-bottom:8px; }
+.ho-btn{ display:block; width:100%; padding:13px 10px; border:none; border-radius:12px; cursor:pointer; font-family:inherit;
+  font-size:calc(17px * var(--fs, 1)); font-weight:800; color:#fff; background:linear-gradient(135deg,#06c755,#04a647); }
+.ho-btn.rcv{ background:linear-gradient(135deg,#ff9a1f,#ff6a00); }
+.ho-sub{ display:block; margin:8px auto 0; padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:transparent;
+  color:var(--dim); font-size:calc(13px * var(--fs, 1)); cursor:pointer; font-family:inherit; }
+.ho-small{ font-size:calc(12px * var(--fs, 1)); line-height:1.6; color:var(--dim); margin:6px 0 0; }
+.ho-paste{ width:100%; min-height:90px; margin-top:8px; padding:8px; border-radius:8px; border:1px solid var(--border);
+  background:var(--bg-card); color:var(--text); font-size:calc(16px * var(--fs, 1)); box-sizing:border-box; }
+.ho-ok{ margin-top:10px; padding:10px; border-radius:10px; border:1px solid #06c755; font-size:calc(14px * var(--fs, 1)); line-height:1.7; color:var(--text); }
+.ho-ng{ margin-top:10px; padding:10px; border-radius:10px; border:1px solid #ff6a00; font-size:calc(14px * var(--fs, 1)); line-height:1.7; color:#ff9a3c; }
+.ho-chk{ display:block; margin-top:6px; font-size:calc(13px * var(--fs, 1)); color:var(--text); }
+.ho-chk input{ width:18px; height:18px; vertical-align:-3px; margin-right:4px; }
+.ho-note{ font-size:calc(12px * var(--fs, 1)); line-height:1.7; color:var(--dim); }
+body.light .ho-ng{ color:#b45309; }
+
 .ml-tabs { display: flex; gap: 4px; margin-bottom: 14px; }
 .ml-tab {
   /* 字が途中で2行に割れないよう、短い名前を1行で（2026-12-13） */
@@ -2911,6 +2934,39 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
     <div class="ml-pane" id="mlPaneDate"></div>
     <div class="ml-pane" id="mlPaneDial"></div>
     <div class="ml-pane" id="mlPaneCal"></div>
+    <button class="ho-open" onclick="hoOpen()">📲 機種変更の引き継ぎ<small>時間外・年休・メモなどを、LINEのKeepメモで新しい機種へ</small></button>
+  </div>
+</div>
+
+<!-- 機種変更の引き継ぎ（2026-12-27）。LINEのKeepメモに送って、新しい機種で貼り付ける。インターネット上には預けない -->
+<div id="hoModal" class="memolist-modal" onclick="if(event.target===this)hoClose()">
+  <div class="ml-box">
+    <div class="ml-head">
+      <h2>📲 機種変更の引き継ぎ</h2>
+      <button class="guide-close" onclick="hoClose()">✕ 閉じる</button>
+    </div>
+    <p class="ho-lead">時間外・年休・メモ・保存したカレンダー・設定を、LINEの<b>Keepメモ</b>を使って新しい機種へ移します。インターネット上の置き場には預けません。</p>
+    <div class="ho-step">
+      <div class="ho-h">① 古い機種で</div>
+      <div class="ho-sum" id="hoSum"></div>
+      <button class="ho-btn" onclick="hoSend()">📤 LINEで送る</button>
+      <div class="ho-small">共有の画面が出たら<b>LINE</b>を選び、自分の<b>Keepメモ</b>に送ってください。</div>
+      <button class="ho-sub" onclick="hoCopy()">📋 コピーだけする（LINEが出ない時）</button>
+    </div>
+    <div class="ho-step">
+      <div class="ho-h">② 新しい機種で</div>
+      <div class="ho-small" style="margin:0 0 8px">先に、LINEのKeepメモで、送ったメッセージを<b>長押し →「コピー」</b>してから押してください。</div>
+      <button class="ho-btn rcv" onclick="hoRecv()">📥 貼り付けて受け取る</button>
+      <div id="hoPasteBox" style="display:none">
+        <div class="ho-small">貼り付けがうまくいかない時は、下の枠を長押しして「ペースト」を押し、「受け取る」を押してください。</div>
+        <textarea id="hoPaste" class="ho-paste" placeholder="ここを長押しして「ペースト」"></textarea>
+        <button class="ho-sub" onclick="hoRecvText(document.getElementById('hoPaste').value)">受け取る</button>
+      </div>
+      <div id="hoRes"></div>
+    </div>
+    <div class="ho-note">⚠ 受け取ると、新しい機種に入っている時間外・メモなどは、送られてきた内容に<b>置き換わります</b>。<br>
+      ⚠ メモに付けた写真は送れません。通知を受け取る設定は、新しい機種でもう一度オンにしてください。<br>
+      ⚠ 送ったメッセージには時間外やメモの中身が入っています。<b>自分のKeepメモ</b>に送り、ほかの人には送らないでください。受け取ったあとは消してかまいません。</div>
   </div>
 </div>
 
@@ -3392,6 +3448,19 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li><b>「A−」「A＋」</b>で文字を小さく・大きく（70%〜130%）</li>
           </ol>
           <div class="bk-pt">💡 外の明るい所では「☀️ 昼」、夜の運転前は「🌙 夜」が見やすいです。</div>
+        </section>
+
+        <section class="bk-page" data-only="single" data-t="機種変更の引き継ぎ" data-ic="📲" data-ch="もっと便利に">
+          <div class="bk-lead">スマホを替える時、時間外・年休・メモ・保存したカレンダー・設定を、LINEのKeepメモで新しい機種へ移せます。</div>
+          <ol class="bk-steps">
+            <li><b>古い機種</b>：マイページの一番下の<b>「📲 機種変更の引き継ぎ」</b>→<b>「📤 LINEで送る」</b>。共有の画面でLINEを選び、<b>自分のKeepメモ</b>に送る</li>
+            <li><b>新しい機種</b>：アプリを入れておく。LINEのKeepメモで、送ったメッセージを<b>長押し →「コピー」</b></li>
+            <li>新しい機種のアプリで、マイページ →「📲 機種変更の引き継ぎ」→<b>「📥 貼り付けて受け取る」</b>。中身を確かめて<b>「✅ この内容で受け取る」</b></li>
+          </ol>
+          <div class="bk-pt">💡 インターネット上の置き場には預けません。LINEの自分のKeepメモを通るだけです。受け取ったあとは、そのメッセージを消してかまいません。</div>
+          <div class="bk-pt">💡 学園前Ａ・生駒など、アプリごとに引き継ぎます（送った時と同じダイヤのアプリで受け取る）。</div>
+          <div class="bk-pt">💡 保存したカレンダーが多いとメッセージが長くなるので、LINEで送れない時は「保存したカレンダーも送る」を外してください。</div>
+          <div class="bk-warn">⚠ メモに付けた写真は送れません。通知を受け取る設定は、新しい機種でもう一度オンにしてください。送ったメッセージには時間外やメモの中身が入っているので、ほかの人には送らないでください。</div>
         </section>
 
         <section class="bk-page" data-t="友だちに紹介" data-ic="📤" data-ch="もっと便利に">
@@ -7462,6 +7531,245 @@ function closeMemoList(){
   document.getElementById('memoListModal').classList.remove('active');
   document.body.style.overflow='';
 }
+/* ==================================================================
+   ==== 機種変更の引き継ぎ（2026-12-27 乗務員さんより） ====
+   古い機種：この機種のデータ（このアプリの分）を1つの文にまとめ、スマホの共有の画面でLINEの Keepメモへ送る。
+   新しい機種：そのメッセージを長押しでコピーして「貼り付けて受け取る」。中身を見せて、確かめてから入れる。
+   ・インターネット上の置き場には預けない（Firebase などは使わない。2026-12-27 作者と決めた）。
+   ・送らないもの：ダイヤ・行程・バス停の時刻の控え（開けば読み直す）、通知の登録（機種ごとに違う）、
+     メモの写真（大きすぎて文にできない）、その日だけの覚え（ダイヤ内容の着いた・切り替え）。
+   ・文は「NSK1.<アプリの記号>.<長さ>.<中身>」。中身は JSON を縮めて（deflate）英数字にしたもの。縮められない古い機種は縮めずに送る。
+     長さを付けてあるので、途中までしかコピーできていない時は分かる。
+   ・新しいデータの置き場を足した時は、送らない物なら HO_SKIP に足す（足さなければ自動で送られる）。
+   ================================================================== */
+const HO_PRE = '{{ID}}-';
+const HO_SKIP = ['dia-','trips','client-id','push-','notify-synced','notify-on','notify-enabled','last-notified',
+  'memoimgs-','other-dias','nav-arr-','nav-alt-','xt-pick-','ptr-sound','sel-dia'];
+function hoOpen(){
+  hoRenderSum();
+  const pb=document.getElementById('hoPasteBox'); if(pb) pb.style.display='none';
+  const rs=document.getElementById('hoRes'); if(rs) rs.innerHTML='';
+  document.getElementById('hoModal').classList.add('active');
+}
+function hoClose(){ document.getElementById('hoModal').classList.remove('active'); }
+/* この機種の、送るデータを集める（キーは頭の「{{ID}}-」を外した名前） */
+function hoCollect(){
+  const o={};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(!k || k.indexOf(HO_PRE)!==0) continue;
+    const s=k.slice(HO_PRE.length);
+    if(HO_SKIP.some(function(p){ return s.indexOf(p)===0; })) continue;
+    o[s]=localStorage.getItem(k);
+  }
+  return o;
+}
+/* 保存したカレンダーを縮める（2026-12-27）。1日ごとに「その番号の平・土・日祝の時刻（rec）」を丸ごと持っていて重いので、
+   同じ rec は表（T）に1回だけ置いて番号で指す。月・日・曜日は日付から出せるので省く（省いた行は z:1）。受け取る時に元どおりにする */
+const HO_WD='日月火水木金土';
+function hoCalsPack(str){
+  let arr; try{ arr=JSON.parse(str); }catch(e){ return null; }
+  if(!Array.isArray(arr)) return null;
+  const T=[], idx={};
+  const c=arr.map(function(cal){
+    return Object.assign({}, cal, {rows:(cal.rows||[]).map(function(r){
+      const x=Object.assign({}, r);
+      if(x.iso && !('z' in x)){
+        const p=x.iso.split('-').map(Number), dd=new Date(p[0], p[1]-1, p[2]);
+        if(x.m===p[1] && x.d===p[2] && x.dw===HO_WD[dd.getDay()]){ delete x.m; delete x.d; delete x.dw; x.z=1; }
+      }
+      if('rec' in x && !('r_' in x)){
+        const k=JSON.stringify(x.rec);
+        if(!(k in idx)){ idx[k]=T.length; T.push(x.rec); }
+        x.r_=idx[k]; delete x.rec;
+      }
+      return x;
+    })});
+  });
+  return JSON.stringify({T:T, c:c});
+}
+function hoCalsUnpack(str){
+  const o=JSON.parse(str);
+  return JSON.stringify(o.c.map(function(cal){
+    return Object.assign({}, cal, {rows:(cal.rows||[]).map(function(x){
+      const r=Object.assign({}, x);
+      if(r.z===1 && r.iso){
+        const p=r.iso.split('-').map(Number), dd=new Date(p[0], p[1]-1, p[2]);
+        r.m=p[1]; r.d=p[2]; r.dw=HO_WD[dd.getDay()]; delete r.z;
+      }
+      if('r_' in r){ r.rec=o.T[r.r_]; delete r.r_; }
+      return r;
+    })});
+  }));
+}
+/* 送る形にする。cals=false の時は、保存したカレンダーを送らない */
+function hoForSend(o, cals){
+  const t=Object.assign({}, o);
+  delete t['saved-cals'];
+  if(cals && o['saved-cals']){ const z=hoCalsPack(o['saved-cals']); if(z) t['__cals1']=z; else t['saved-cals']=o['saved-cals']; }
+  return t;
+}
+function hoFromRecv(o){
+  const t=Object.assign({}, o);
+  if(t['__cals1']){ t['saved-cals']=hoCalsUnpack(t['__cals1']); delete t['__cals1']; }
+  return t;
+}
+/* 中身の数え方（画面に「時間外 12件」のように出す） */
+function hoCount(o){
+  const js=function(k, d){ try{ return JSON.parse(o[k]||d); }catch(e){ return JSON.parse(d); } };
+  const n=function(x){ return Array.isArray(x) ? x.length : Object.keys(x||{}).filter(function(k){ return x[k]!=='' && x[k]!=null; }).length; };
+  return { ot:n(js('overtime','{}')), md:n(js('memos-date','{}')), ml:n(js('memos-dial','{}')), cal:n(js('saved-cals','[]')),
+           lv:!!o['leave-base'], dial:o['my-dial']||'' };
+}
+function hoSumText(c){
+  return '時間外・年休の記録 '+c.ot+'件／日付メモ '+c.md+'件／番号メモ '+c.ml+'件／保存したカレンダー '+c.cal+'件'
+    +(c.lv ? '／年休の残り' : '')+(c.dial ? '／自分のダイヤ番号（'+escapeHtml(c.dial)+'番）' : '')+'／表示の設定など';
+}
+function hoImgCount(){
+  let n=0;
+  ['memoimgs-date','memoimgs-dial'].forEach(function(k){
+    try{ const x=JSON.parse(localStorage.getItem(HO_PRE+k)||'{}'); n+=Object.keys(x).length; }catch(e){}
+  });
+  return n;
+}
+/* LINE の1通に入りそうな長さの目安（はっきりした上限は分からないので、少し控えめに） */
+const HO_LONG = 9000;
+async function hoRenderSum(){
+  const el=document.getElementById('hoSum'); if(!el) return;
+  const o=hoCollect(), c=hoCount(o), im=hoImgCount();
+  const nWith=(await hoMessage(true)).length, nWo=(await hoMessage(false)).length;
+  const prev=document.getElementById('hoCals');
+  const on = prev ? prev.checked : (nWith<=HO_LONG);   // 長すぎる時は、最初はカレンダーを外しておく
+  el.innerHTML='<b>送るもの</b>：'+hoSumText(c)
+    +(im ? '<br>（メモの写真 '+im+'枚は送れません）' : '')
+    +(c.cal ? '<label class="ho-chk"><input type="checkbox" id="hoCals"'+(on?' checked':'')+' onchange="hoLenNote()"> 保存したカレンダー（'+c.cal+'件）も送る</label>' : '')
+    +'<div class="ho-small" id="hoLen" data-w="'+nWith+'" data-wo="'+nWo+'"></div>';
+  hoLenNote();
+}
+function hoLenNote(){
+  const el=document.getElementById('hoLen'); if(!el) return;
+  const n=parseInt(hoWithCals() ? el.dataset.w : el.dataset.wo, 10);
+  el.innerHTML='メッセージの長さ：約'+n.toLocaleString()+'文字'
+    +(n>HO_LONG ? '<br><span style="color:#ff9a3c">長いので、LINEで1通に入らないかもしれません。送れない時は、保存したカレンダーを外して送ってください。</span>' : '');
+}
+/* 英数字にする・戻す（「+」「/」「=」は LINE で切れたり化けたりしないよう使わない） */
+function hoB64(u8){
+  let s=''; const CH=0x8000;
+  for(let i=0;i<u8.length;i+=CH) s+=String.fromCharCode.apply(null, u8.subarray(i, i+CH));
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function hoUnB64(t){
+  t=t.replace(/-/g,'+').replace(/_/g,'/'); while(t.length%4) t+='=';
+  const s=atob(t), u=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i);
+  return u;
+}
+async function hoPack(obj){
+  const bytes=new TextEncoder().encode(JSON.stringify(obj));
+  if(typeof CompressionStream!=='undefined'){
+    try{
+      const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+      return 'Z'+hoB64(new Uint8Array(buf));
+    }catch(e){}
+  }
+  return 'J'+hoB64(bytes);   // 縮められない古い機種は、縮めずに送る
+}
+async function hoUnpack(p){
+  const u=hoUnB64(p.slice(1));
+  let txt;
+  if(p[0]==='Z'){
+    if(typeof DecompressionStream==='undefined') throw new Error('old');
+    const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+    txt=new TextDecoder().decode(buf);
+  }else txt=new TextDecoder().decode(u);
+  return JSON.parse(txt);
+}
+/* LINE に送る文。最初の数行は人が読む説明、最後の1行が中身 */
+function hoWithCals(){ const el=document.getElementById('hoCals'); return !el || el.checked; }
+async function hoMessage(cals){
+  if(cals===undefined) cals=hoWithCals();
+  const o0=hoCollect(), o=hoForSend(o0, cals), c=hoCount(hoFromRecv(o)), p=await hoPack(o), d=new Date();
+  return '📲 出退勤検索くん（{{DIA_NAME}}）の引き継ぎ\n'
+    +'時間外 '+c.ot+'件・メモ '+(c.md+c.ml)+'件・カレンダー '+c.cal+'件（'+(d.getMonth()+1)+'/'+d.getDate()+' 作成）\n'
+    +'新しい機種で：このメッセージを長押し→「コピー」→アプリのマイページ→「機種変更の引き継ぎ」→「貼り付けて受け取る」\n'
+    +'NSK1.'+'{{ID}}'+'.'+p.length+'.'+p;
+}
+async function hoCopyText(t){
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(t); return true; } }catch(e){}
+  try{   // 古い機種向け
+    const ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+    const ok=document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  }catch(e){ return false; }
+}
+async function hoSend(){
+  const t=await hoMessage();
+  if(navigator.share){
+    try{ await navigator.share({text:t}); return; }
+    catch(e){ if(e && e.name==='AbortError') return; }   // やめた時は何もしない
+  }
+  if(await hoCopyText(t)) showToast('📋 コピーしました。LINEのKeepメモに貼り付けて送ってください');
+  else showToast('うまくいきませんでした。もう一度押してください');
+}
+async function hoCopy(){
+  const t=await hoMessage();
+  if(await hoCopyText(t)) showToast('📋 コピーしました。LINEのKeepメモに貼り付けて送ってください');
+  else showToast('コピーできませんでした');
+}
+/* 受け取る：コピーした文を読み取る（できない時は、枠に貼ってもらう） */
+let _hoGot=null;
+async function hoRecv(){
+  let t='';
+  try{ if(navigator.clipboard && navigator.clipboard.readText) t=await navigator.clipboard.readText(); }catch(e){ t=''; }
+  if(t && t.indexOf('NSK1.')>=0){ hoRecvText(t); return; }
+  const pb=document.getElementById('hoPasteBox'); if(pb) pb.style.display='';
+  document.getElementById('hoRes').innerHTML = t
+    ? '<div class="ho-ng">コピーされている文が、引き継ぎのメッセージではないようです。LINEでもう一度「長押し →コピー」してから押すか、下の枠に貼ってください。</div>' : '';
+}
+async function hoRecvText(t){
+  const res=document.getElementById('hoRes');
+  _hoGot=null;
+  t=String(t||'');
+  const i=t.indexOf('NSK1.');
+  const m=(i>=0) ? t.slice(i).replace(/\s+/g,'').match(/^NSK1\.([a-z]+)\.(\d+)\.([ZJ][A-Za-z0-9_-]*)/) : null;
+  if(!m){ res.innerHTML='<div class="ho-ng">引き継ぎのメッセージが見つかりません。LINEで送ったメッセージを、長押し →「コピー」してください。</div>'; return; }
+  if(m[1]!=='{{ID}}'){
+    res.innerHTML='<div class="ho-ng">これは別のアプリ（記号「'+escapeHtml(m[1])+'」）の引き継ぎです。送った時と同じダイヤのアプリで受け取ってください。</div>'; return;
+  }
+  if(m[3].length!==parseInt(m[2],10)){
+    res.innerHTML='<div class="ho-ng">メッセージが途中までしかコピーされていないようです。LINEでもう一度、長押し →「コピー」してください。</div>'; return;
+  }
+  let o;
+  try{ o=await hoUnpack(m[3]); }
+  catch(e){
+    res.innerHTML = (e && e.message==='old')
+      ? '<div class="ho-ng">この機種では受け取れません。スマホの基本ソフトを新しくしてから、もう一度試してください。</div>'
+      : '<div class="ho-ng">メッセージを読み取れませんでした。LINEでもう一度、長押し →「コピー」してください。</div>';
+    return;
+  }
+  try{ o=hoFromRecv(o); }catch(e){ res.innerHTML='<div class="ho-ng">メッセージを読み取れませんでした。LINEでもう一度、長押し →「コピー」してください。</div>'; return; }
+  _hoGot=o;
+  res.innerHTML='<div class="ho-ok"><b>この内容を受け取ります</b><br>'+hoSumText(hoCount(o))
+    +'<br><span style="color:#ff9a3c">今この機種に入っている同じ物（時間外・メモなど）は、この内容に置き換わります。</span></div>'
+    +'<button class="ho-btn rcv" style="margin-top:10px" onclick="hoApply()">✅ この内容で受け取る</button>'
+    +'<button class="ho-sub" onclick="_hoGot=null; document.getElementById(\'hoRes\').innerHTML=\'\'">やめる</button>';
+}
+function hoApply(){
+  const o=_hoGot; if(!o) return;
+  try{
+    /* 送られてきた物だけを置き換える（カレンダーを外して送った時は、新しい機種のカレンダーはそのまま。メモの写真など送らない物もそのまま） */
+    Object.keys(o).forEach(function(s){
+      if(HO_SKIP.some(function(p){ return s.indexOf(p)===0; })) return;
+      localStorage.setItem(HO_PRE+s, String(o[s]));
+    });
+  }catch(e){
+    document.getElementById('hoRes').innerHTML='<div class="ho-ng">入れる途中でうまくいきませんでした（スマホの空きが足りないかもしれません）。</div>';
+    return;
+  }
+  document.getElementById('hoRes').innerHTML='<div class="ho-ok">✅ 受け取りました。アプリを開き直します…</div>';
+  setTimeout(function(){ location.reload(); }, 1500);
+}
+
 /* ==================================================================
    ==== 時間外の計算と保存 ====
    規則（つとむーんTさんの実例から起こしたもの）:
