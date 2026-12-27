@@ -3226,6 +3226,7 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして扱います（「営業所」と打てば出ます）。休憩所など、時刻表に無い場所も打てば出ます。</div>
+          <div class="bk-pt">💡 <b>富雄UT場</b>で探すと、富雄駅で休憩しているバスも「（本来は富雄駅休憩）」と付けて出ます（近くなので、富雄UT場で休むことがあるため）。</div>
           <div class="bk-pt">💡 結果の一番上に、何を基準に探したか（例：「🏁 降りた時刻 8:40（学園前駅）を基準に、前後10分」）が出ます。お客さんの話と合っているか確かめてください。次の電話の時は、日付の下の<b>「🧹 新しい問い合わせ」</b>を押すと全部消えて、日付・時刻も今に戻ります。</div>
           <div class="bk-pt">💡 <b>乗り継いだ</b>時は、1本ずつ分けて探します（例：富雄駅→学研北生駒駅で乗り継いで西向橋 → 「富雄駅と学研北生駒駅」「学研北生駒駅と西向橋」の2回）。忘れ物なら、忘れたバスの方だけで探せば十分です。</div>
           <div class="bk-pt">💡 結果の番号の横の<b>「🧭 ダイヤ内容」</b>で、その日のそのダイヤの行程を見られます。見つけた便の行まで自動で送り、黄色で点滅します。走っている便の時は、その便の<b>バス停の一覧も開いて、探したバス停の行も点滅</b>します。閉じると結果に戻ります。</div>
@@ -4882,6 +4883,15 @@ function rvRouteOpts(){
     return '<option value="'+escapeHtml(k)+'"'+(k===rvRoute?' selected':'')+'>'+escapeHtml(c[k])+'</option>'; }).join('');
 }
 /* 探す。0時〜2時台は前の日の 24時台の便も見る */
+/* 探した場所 → 本来の休憩場所。本来は右の場所で休憩するが、左の場所で休むこともある所（2026-12-27 乗務員さんより：
+   近大が休みの間は富雄UT場が空いているので、富雄駅休憩のバスが近くの富雄UT場で休むことがある）。
+   左で探すと、右の場所の「休憩」も「（本来は○○休憩）」を付けて出す。待機（休憩の書き込みが無い止まり）は出さない */
+const RV_REST_ALT = {'富雄UT場':'富雄駅'};
+function rvRestAlt(key){   // [探した場所, 本来の休憩場所] か null
+  let a=null;
+  Object.keys(RV_REST_ALT).forEach(function(k){ if(rvNorm(k)===key) a=[k, RV_REST_ALT[k]]; });
+  return a;
+}
 function rvSearch(tm){
   const d=rvDate(), days=[{d:d, add:0}];
   if(tm<180){ const y=new Date(d); y.setDate(y.getDate()-1); days.push({d:y, add:1440}); }
@@ -4914,10 +4924,13 @@ function rvSearch(tm){
     /* その時刻に、そのバス停・場所で休憩・待機していたバス（2026-12-26 休憩・待機の探し方をここへまとめた）。
        降りたバス停・系統で絞っている時は出さない（休んでいるバスは、どこへも行っていないので） */
     if(dkey || rvRoute) return;
+    const alt=rvRestAlt(key), altK=alt ? rvNorm(alt[1]) : '';
     rvStopsOn(x.d).forEach(function(r){
-      if(!r.places.some(function(p){ return rvNorm(p)===key; })) return;
+      const own=r.places.some(function(p){ return rvNorm(p)===key; });
+      const viaAlt=!own && altK && r.kind==='休憩' && r.places.some(function(p){ return rvNorm(p)===altK; });
+      if(!own && !viaAlt) return;
       if(!(r.s<=T && T<=r.e)) return;
-      hit.push(Object.assign({iso:xi, T:T, gap:0, rest:1}, r));
+      hit.push(Object.assign({iso:xi, T:T, gap:0, rest:1}, r, viaAlt ? {place:alt[0], alt:r.place} : {}));
     });
   });
   const tmOf=function(x){ return x.at ? x.at.m : x.s; };
@@ -4947,6 +4960,7 @@ function rvRestCard(r, kind, big){
     +'<div class="rv-tag">'+tag+'</div>'
     +'<div class="rv-no"><span>'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</span>'+rvNavBtn(r)+'</div>'
     +'<div class="rv-run">'+(r.kind==='休憩'?'☕ ':'🅿️ ')+escapeHtml(r.place)+'で'+r.kind+' <b>'+r.sa+'</b>〜<b>'+r.ed+'</b></div>'
+    +(r.alt ? '<div class="rv-form">（本来は'+escapeHtml(r.alt)+'休憩）</div>' : '')
     +rvLeg('前', r.prev)+rvLeg('次', r.next)
     +(r.note ? '<div class="rv-form">形：'+escapeHtml(r.note)+'の日</div>' : '')
     +'</div>';
