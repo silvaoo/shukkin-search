@@ -2277,6 +2277,8 @@ body.light #rvModal .rv-go.done{ color:#5f5b52; border-color:#d6d2c4; }
 .rv-run b{ color:var(--cyan); }
 .rv-sub{ font-size:calc(13px * var(--fs, 1)); color:var(--dim); margin-top:2px; line-height:1.5; }
 .rv-form{ font-size:calc(12.5px * var(--fs, 1)); color:var(--note); margin-top:3px; }
+.rv-free{ font-size:calc(16px * var(--fs, 1)); font-weight:bold; color:var(--text); margin-top:4px; }
+.rv-free b{ color:#ff8a3d; font-size:calc(18px * var(--fs, 1)); }
 /* ==== ダイヤ逆引き検索くんの昼モード（2026-12-23 つとむーんTさんより「昼モードだと文字が見にくい」）====
    参考の画像の色に合わせる：クリーム色の地・白い札・濃い緑の見出し・濃い字。夜モードは今まで通り */
 body.light #rvModal .ml-box{ background:#f6f4ee; border-color:#dcd8cc; }
@@ -2306,6 +2308,8 @@ body.light #rvModal .rv-no{ color:#1e6b45; }
 body.light #rvModal .rv-card.near .rv-no{ color:#2a2a2a; }
 body.light #rvModal .rv-run{ color:#2a2a2a; }
 body.light #rvModal .rv-run b{ color:#0b4f9c; }
+body.light #rvModal .rv-free{ color:#2a2a2a; }
+body.light #rvModal .rv-free b{ color:#c2410c; }
 body.light #rvModal .rv-other{ color:#2a2a2a; }
 body.light #rvModal .rv-other b{ color:#0b4f9c; }
 body.light #rvModal .rv-sub{ color:#5f5b52; }
@@ -3222,10 +3226,11 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
             <li><b>① いつ</b>：最初は今日です。押すと日付を変えられます（平日・土曜・日祝は自動）</li>
             <li><b>② 乗ったバス停</b>（見かけた所・止まっていた所も）と<b>降りたバス停・行き先</b>を打つ。分かる方だけでもよい。2文字ほど打つと候補が出るので、押して選ぶ（例：「西登」→ 西登美ヶ丘一丁目など）。<b>ひらがなのまま</b>でも出ます（例：「にしと」「みつがらす」）。両方入れたり<b>系統</b>を入れたりすると、さらに絞れます。カードに、もう片方のバス停を通る時刻も出ます<br>例：学研北生駒駅から乗って学園前駅で降りた。降りた時刻（8:40）だけ覚えている → ②に学研北生駒駅と学園前駅、③で「🏁 降りた時刻」を押して 8:40</li>
             <li><b>③ 覚えている時刻</b>：<b>「🚏 乗った・見かけた時刻」</b>か<b>「🏁 降りた時刻」</b>かを押して選び、ダイヤルで合わせる（最初は今の時刻）。バス停を片方しか入れていない時は、そのバス停の時刻として探します</li>
-            <li><b>④</b> 分かっていることを全部入れたら<b>「🔍 この内容で探す」</b>を押す。そのバス停を<b>前後10分</b>に通るバスが、時刻の近い順に出ます（幅は5〜30分に変えられます）。押したあとに何か変えたら、もう一度押します。その時刻に<b>そこで休憩・待機していたバス</b>は、その下に「☕ 休憩・待機していたバス」としてまとめて出ます</li>
+            <li><b>④</b> 分かっていることを全部入れたら<b>「🔍 この内容で探す」</b>を押す。そのバス停を<b>前後10分</b>に通るバスが、時刻の近い順に出ます（幅は5〜30分に変えられます）。押したあとに何か変えたら、もう一度押します。その時刻に<b>そこで休憩・待機していたバス</b>は、その下に「☕ 休憩・待機しているバス」としてまとめて出ます。<b>あと何分あいているか</b>が出て、あいている時間の長い順に並びます。前後の幅のうちに着いて<b>休憩に入るバス</b>も出ます</li>
           </ol>
           <div class="bk-pt">💡 前後の幅に無い時は、少し離れた時刻のバスを点線の枠で「近い」として出します。バス停の時刻がまだ無い便（スクール便など）は、始発・終点の時刻で探します。</div>
           <div class="bk-pt">💡 学研北生駒駅で15分以上止まるバスは、営業所にいるものとして扱います（「営業所」と打てば出ます）。休憩所など、時刻表に無い場所も打てば出ます。</div>
+          <div class="bk-pt">💡 事故・故障で<b>急に1本走ってほしい時</b>は、近くのバス停と今の時刻で探すと、休憩中のバス（15分以上止まるバス）が、あいている時間の長い順に出ます。</div>
           <div class="bk-pt">💡 <b>富雄UT場</b>で探すと、富雄駅で休憩しているバスも「（本来は富雄駅休憩）」と付けて出ます（近くなので、富雄UT場で休むことがあるため）。</div>
           <div class="bk-pt">💡 結果の一番上に、何を基準に探したか（例：「🏁 降りた時刻 8:40（学園前駅）を基準に、前後10分」）が出ます。お客さんの話と合っているか確かめてください。次の電話の時は、日付の下の<b>「🧹 新しい問い合わせ」</b>を押すと全部消えて、日付・時刻も今に戻ります。</div>
           <div class="bk-pt">💡 <b>乗り継いだ</b>時は、1本ずつ分けて探します（例：富雄駅→学研北生駒駅で乗り継いで西向橋 → 「富雄駅と学研北生駒駅」「学研北生駒駅と西向橋」の2回）。忘れ物なら、忘れたバスの方だけで探せば十分です。</div>
@@ -4931,8 +4936,11 @@ function rvSearch(tm){
       const own=r.places.some(function(p){ return rvNorm(p)===key; });
       const viaAlt=!own && altK && r.kind==='休憩' && r.places.some(function(p){ return rvNorm(p)===altK; });
       if(!own && !viaAlt) return;
-      if(!(r.s<=T && T<=r.e)) return;
-      hit.push(Object.assign({iso:xi, T:T, gap:0, rest:1}, r, viaAlt ? {place:alt[0], alt:r.place} : {}));
+      const ex = viaAlt ? {place:alt[0], alt:r.place} : {};
+      if(r.s<=T && T<=r.e){ hit.push(Object.assign({iso:xi, T:T, gap:0, rest:1, free:r.e-T}, r, ex)); return; }
+      /* 間もなく休憩に入るバス：前後○分の幅のうちに着いて、15分以上休む（2026-12-27 乗務員さんより。
+         事故・故障で急に1本走ってほしいと無線で呼ぶ時に、休んでいる・休みに入るバスを探せるように） */
+      if(r.kind==='休憩' && T<r.s && r.s-T<=rvWin) hit.push(Object.assign({iso:xi, T:T, gap:r.s-T, rest:1, soon:r.s-T, free:r.e-r.s}, r, ex));
     });
   });
   const tmOf=function(x){ return x.at ? x.at.m : x.s; };
@@ -4953,7 +4961,7 @@ function rvNavBtn(r){
   return '<button class="rv-nav" onclick="rvOpenNav(\''+r.code+'\',\''+escapeHtml(r.no)+'\',\''+r.iso+'\',\''+d+'\',\''+a+'\','+(r.T!=null ? r.T : 'null')+sa+')">🧭 ダイヤ内容</button>';
 }
 function rvRestCard(r, kind, big){
-  let tag = kind==='hit' ? 'その時刻に'+r.kind+'していた' : '';
+  let tag = kind==='hit' ? (r.soon!=null ? r.soon+'分後に休憩に入る' : 'その時刻に'+r.kind+'していた') : '';
   if(kind==='near'){
     const g=Math.abs(r.gap);
     tag = '近い・'+(r.gap>0 ? '言われた時刻の'+g+'分あとに着いた' : '言われた時刻の'+g+'分まえに出た');
@@ -4963,6 +4971,8 @@ function rvRestCard(r, kind, big){
     +'<div class="rv-no"><span>'+escapeHtml(r.dia)+' '+escapeHtml(r.no)+'番</span>'+rvNavBtn(r)+'</div>'
     +'<div class="rv-run">'+(r.kind==='休憩'?'☕ ':'🅿️ ')+escapeHtml(r.place)+'で'+r.kind+' <b>'+r.sa+'</b>〜<b>'+r.ed+'</b></div>'
     +(r.alt ? '<div class="rv-form">（本来は'+escapeHtml(r.alt)+'休憩）</div>' : '')
+    +(r.free!=null ? '<div class="rv-free">⏳ '+(r.soon!=null ? '<b>'+r.soon+'分後</b>に着いて、<b>'+r.free+'分</b>あく'
+                       : 'あと<b>'+r.free+'分</b>'+(r.kind==='休憩' ? 'あいている' : 'で出る'))+'</div>' : '')
     +rvLeg('前', r.prev)+rvLeg('次', r.next)
     +(r.note ? '<div class="rv-form">形：'+escapeHtml(r.note)+'の日</div>' : '')
     +'</div>';
@@ -5030,7 +5040,15 @@ function rvShow(){
       + (rvRoute ? '<br>系統：'+escapeHtml(rvRoute) : '')
       + '</div>' : '';
     /* 休憩・待機していたバスは、走っている便の下に別の枠で出す（大きい駅だと休んでいるバスが多く、走っている便が埋もれるので） */
-    const rests=r0.hit.filter(function(x){ return x.rest; }).sort(function(a,b){ return a.s-b.s; });
+    /* あいている時間の長い順（同じなら今休んでいる方を先に）。同じバスが「今は待機・間もなく休憩」の時は休憩の方だけ */
+    const rb={};
+    r0.hit.forEach(function(x){
+      if(!x.rest) return;
+      const k=x.iso+'|'+x.code+'|'+x.no, o=rb[k];
+      if(!o || (o.soon==null && o.kind!=='休憩' && x.soon!=null) || (o.soon!=null && x.soon==null && x.kind==='休憩')) rb[k]=x;
+    });
+    const rests=Object.keys(rb).map(function(k){ return rb[k]; })
+      .sort(function(a,b){ return (b.free-a.free) || ((a.soon||0)-(b.soon||0)) || (a.s-b.s); });
     const r={hit:r0.hit.filter(function(x){ return !x.rest; }), near:r0.near};
     let h=basis;
     if(r.hit.length===1) h+=rvCard(r.hit[0],'hit',true);
@@ -5045,7 +5063,8 @@ function rvShow(){
       h+='<div class="rv-msg">このバス停を、その時刻の前後'+(rvWin+20)+'分に通るバスはありません。日付・バス停・時刻を確かめてください</div>';
     }
     if(rests.length){
-      h+='<div class="rv-msg rv-restmsg">☕ その時刻に、ここで休憩・待機していたバス（'+rests.length+'台）。前の便・次の便で見分けてください</div>'
+      h+='<div class="rv-msg rv-restmsg">☕ ここで休憩・待機しているバス（'+rests.length+'台）。あいている時間の長い順です'
+        +(rests.some(function(x){ return x.soon!=null; }) ? '。'+rvWin+'分以内に休憩に入るバスも出しています' : '')+'</div>'
         +rests.map(function(x){ return rvCard(x,'hit',false); }).join('');
     }
     out.innerHTML=h;
