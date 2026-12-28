@@ -433,6 +433,13 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-row.rv-hit { background:#ffe14d !important; color:#1a1a2e !important; opacity:1 !important; font-style:normal;
   border-radius:6px; box-shadow:inset 0 0 0 3px #ff5a1f !important; animation:rvHitBlink .5s ease-in-out 0s 8 alternate !important; }   /* 逆引きで見つけた便（2026-12-23） */
 @keyframes rvHitBlink { from { background:#ffe14d; } to { background:#ffffff; } }
+/* ダイヤ内容の「いま」の行（2026-12-28）。逆引きで見つけた便と同じ色。開いた時だけ点滅 */
+.nav-row.now { background:#ffe14d !important; color:#1a1a2e !important; opacity:1 !important; font-style:normal;
+  border-radius:6px; box-shadow:inset 0 0 0 3px #ff5a1f !important; animation:none !important; align-items:center; }
+.nav-row.now.now-blink { animation:rvHitBlink .5s ease-in-out 0s 6 alternate !important; }
+.nav-row .now-tag { flex:none; margin-left:auto; margin-right:4px; padding:1px 7px; border-radius:999px; background:#ff5a1f; color:#fff;
+  font-size:calc(11px * var(--fs, 1)); font-weight:900; font-style:normal; white-space:nowrap; }
+@media (prefers-reduced-motion: reduce) { .nav-row.now.now-blink { animation:none !important; } }
 .nav-row.has-st { cursor:pointer; }
 .nav-row .st-b { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #9cc9ad; border-radius:6px;
   font-size:calc(11px * var(--fs, 1)); font-weight:700; font-style:normal; color:#1e6b45; white-space:nowrap; }   /* バス停ごとの時刻がある便の印（2026-12-25） */
@@ -6839,7 +6846,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v416';
+const APP_VERSION   = 'v417';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -7061,7 +7068,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.85';
+const APP_LABEL = 'バージョン 4.86';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -13577,8 +13584,9 @@ function openNav(){
   navSetTitle('🧭 ダイヤ内容');   // 入口の名前に合わせた（2026-11-07）。中身は今日のナビのまま
   document.getElementById('navModal').classList.add('active');
   document.body.style.overflow='hidden';
-  renderNav();
   document.getElementById('navModal').scrollTop=0;
+  _navNowGo=true;   // 開いた時だけ「いま」の行まで滑らせて点滅（15秒ごとの出し直しでは動かさない）
+  renderNav();
   clearInterval(_navTimer);
   _navTimer=setInterval(renderNav, 15000);   // 開いている間は15秒ごとに出し直す
 }
@@ -13629,6 +13637,7 @@ function navFromDetail(iso, dial){
   openNavPreview(iso, dial);
 }
 function closeNav(){
+  _navNowAnim++;   // 「いま」への自動スクロールを止める
   document.getElementById('navModal').classList.remove('active');
   /* 下にカレンダーなどが開いたままなら、画面の固定はそのままにする */
   if(!document.querySelector('.cal-modal.active, #rvModal.active')) document.body.style.overflow='';
@@ -14021,6 +14030,64 @@ function renderNav(){
   const keep=navKeepState(lb);
   lb.innerHTML=L+'</div>';
   navApplyState(lb, keep);
+  if(!pv) navMarkNow(lb, nm, curTrip, nextTrip);
+}
+
+/* ==== ダイヤ内容の「いま」の行（2026-12-28 乗務員さんより） ====
+   今の時間帯の行を、逆引きで見つけた便と同じ黄色＋オレンジの縁にして「◀ いま」を付ける。
+   走っている便 → その便、休憩中 → その休憩の行、それ以外（乗務の前・折り返し・中間解放）→ 次の便。乗務が終わったら付けない。
+   開いた時だけ、そこまでゆっくり自動でスクロールして点滅（クイック検索の自動スクロールより少しゆっくり）。
+   指で画面に触れたら、スクロールはそこで止める */
+let _navNowGo=false, _navNowAnim=0, _navNowBlinkTo=0;
+function navMarkNow(lb, nm, curTrip, nextTrip){
+  const rows=[].slice.call(lb.querySelectorAll('.nav-row'));
+  const tm=function(r){ return ((r.querySelector('.tm')||{}).textContent||'').trim(); };
+  let t=null;
+  if(curTrip) t=rows.find(function(r){ return !r.classList.contains('rest') && tm(r)===curTrip.d+'→'+curTrip.a; }) || null;
+  if(!t) t=rows.find(function(r){
+    if(!r.classList.contains('rest')) return false;
+    const p=tm(r).split('→'), a=navMin(p[0]), b=navMin(p[1]);
+    return a!=null && b!=null && a<=nm && nm<b;
+  }) || null;
+  if(!t && nextTrip) t=rows.find(function(r){ return !r.classList.contains('rest') && tm(r)===nextTrip.d+'→'+nextTrip.a; }) || null;
+  const go=_navNowGo; _navNowGo=false;
+  if(!t) return;
+  t.classList.add('now');
+  const tg=document.createElement('span'); tg.className='now-tag'; tg.textContent='◀ いま'; t.appendChild(tg);
+  if(go) _navNowBlinkTo=Date.now()+3000;
+  if(Date.now()<_navNowBlinkTo) t.classList.add('now-blink');   // バス停の時刻が届いて出し直した時も点滅を続ける
+  if(go) navScrollToRow();
+}
+function navScrollToRow(){
+  const md=document.getElementById('navModal');
+  if(!md) return;
+  const my=++_navNowAnim;
+  setTimeout(function(){
+    if(my!==_navNowAnim || !md.classList.contains('active')) return;
+    const row=md.querySelector('#navList .nav-row.now');   // 間に出し直していることがあるので、その時の行を探し直す
+    if(!row) return;
+    const from=md.scrollTop;
+    const want=row.getBoundingClientRect().top - md.getBoundingClientRect().top + md.scrollTop - md.clientHeight*0.4;
+    const goal=Math.max(0, Math.min(want, md.scrollHeight-md.clientHeight));
+    const dist=goal-from;
+    if(Math.abs(dist)<24) return;                         // もう見えている
+    let reduce=false; try{ reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    if(reduce){ md.scrollTop=goal; return; }
+    const dur=Math.min(5000, Math.max(1600, Math.abs(dist)*1.4));   // クイック検索（1.1倍・1.2〜4秒）より少しゆっくり
+    const stop=function(){ _navNowAnim++; };
+    md.addEventListener('touchstart', stop, {once:true, passive:true});
+    md.addEventListener('wheel', stop, {once:true, passive:true});
+    const t0=performance.now();
+    const step=function(now){
+      if(my!==_navNowAnim) return;                         // 指で触った・閉じた・開き直した
+      const p=Math.min(1,(now-t0)/dur);
+      const e=p<0.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2;      // ゆっくり始まってゆっくり止まる
+      md.scrollTop=from+dist*e;
+      if(p<1) requestAnimationFrame(step);
+      else{ md.removeEventListener('touchstart', stop); md.removeEventListener('wheel', stop); }
+    };
+    requestAnimationFrame(step);
+  }, 600);   // 開いて、上のいまの状況を一度見てから
 }
 
 /* 休憩の場所の出し方。学研北生駒駅で15分以上止まる時は、営業所に入って休む（逆引きと同じ決まり。2026-12-27 乗務員さんより） */
