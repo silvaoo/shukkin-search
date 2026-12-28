@@ -1674,6 +1674,11 @@ body.multi .only-multi{ display:block !important; }
 .rl-note{ margin-top:3px; font-size:calc(15px * var(--fs, 1)); line-height:1.5; color:#4b4f5e; font-weight:700; }
 .rl-note div{ padding-left:1.45em; text-indent:-1.45em; }
 .rl-note div.c{ text-indent:0; }
+.rl-note div.rl-park{ color:#1565c0; }
+.park-line{ margin-top:6px; font-size:calc(14px * var(--fs, 1)); font-weight:bold; color:#4fc3f7; }
+body.light .park-line{ color:#0b4f9c; }
+.park-line.rcd-park{ margin-top:10px; padding:10px; background:#e8f1ff; border-radius:8px; color:#0b4f9c; }
+.rc-park{ font-size:calc(8.5px * var(--fs, 1)); color:#1565c0; font-weight:bold; line-height:1.25; }
 .rl-sub{ margin-top:3px; font-size:calc(15px * var(--fs, 1)); line-height:1.5; color:#b4560a; font-weight:800; }
 .rl-sub + .rl-sub{ margin-top:0; }
 .rl-sub.kyu, .rl-sub.ot{ color:#2459a6; }     /* 公出・指定公出・時間外＝青 */
@@ -3270,6 +3275,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>大きい字が<b>出勤〜退勤</b>、右の札が<b>労働時間</b></li>
             <li>中間ダイヤは<b>前半・後半の2行</b></li>
             <li>休みの日は<b>「公休」</b></li>
+            <li>営業所の構内に自分の車を停めてよいダイヤの日は<b>「🅿️ 学北駐車可」</b>などと出ます（営業所に貼ってある「場内自家用車駐車場 指定ダイヤ番号」のとおり）。カレンダーのマスには<b>「🅿️学北」</b>と短く出ます</li>
           </ul>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-3.jpg" alt="検索結果" loading="lazy" onerror="this.style.display='none'">
           <div class="only-single">
@@ -3725,6 +3731,36 @@ const ALL_DIAS = [
   { code:'c',     name:'北大和Ｃ', repo:'shukkin-search-c',     url:'../shukkin-search-c/dia-c.json' },
   { code:'yobi',  name:'予備',     repo:'shukkin-search-yobi',  url:'../shukkin-search-yobi/dia-yobi.json' }
 ];
+/* ==== 構内の自家用車駐車場（2026-12-28 乗務員さんより） ====
+   決まったダイヤに当たった日だけ、営業所の構内に自分の車を停めてよい（それ以外のダイヤは少し離れた駐車場）。
+   営業所に貼ってある「場内自家用車駐車場 指定ダイヤ番号」（2026-10-01改正）を写したもの。
+   場所ごとに {ダイヤ: {平:[番号], 土:[番号], 日祝:[番号]}}。出す名前は「学北駐車可」など（乗務員さんより。paper は紙の書き方）。学北指定の「予1・予23」と洗車機裏は予備ダイヤ、三角地帯は学園前Ａ。
+   紙の「WS1」（学北・平日）「WS8」（生北・平日）は入れない（乗務員さんより「WSは無視していい」）。紙が変わったらここを直す */
+const PARK_REV = '2026-10-01';
+const PARK = [
+  { name:'学北駐車可', paper:'学北指定', short:'学北', d:{ a:{ '平':[3,13,18,25,42,49,62,74,80,88], '土':[3,13,25,26,37,62,74,76,80,88,89], '日祝':[1,3,13,15,25,37,49,62,74,76,89] },
+                                     yobi:{ '平':[1], '土':[1], '日祝':[23] } } },
+  { name:'三角地帯駐車可', paper:'三角地帯', short:'三角', d:{ a:{ '平':[37], '土':[63], '日祝':[63] } } },
+  { name:'生北駐車可', paper:'生北指定', short:'生北', d:{ ikoma:{ '平':[1,12,29,34,35,42,50,52], '土':[1,2,12,39,41,50,55,56,57], '日祝':[1,2,12,39,41,50,55,56,57] } } },
+  { name:'洗車機裏駐車可', paper:'洗車機裏', short:'洗車', d:{ yobi:{ '平':[10,24], '土':[10,24], '日祝':[10,24] } } },
+  { name:'BA北駐車可', paper:'BA北指定', short:'BA北', d:{ ba:{ '平':[7,13,23,26], '土':[7,12,25,26], '日祝':[7,12,25,26] } } },
+  { name:'C北駐車可', paper:'C北指定', short:'C北',  d:{ c:{ '平':[2], '土':[2], '日祝':[2] } } }
+];
+/* その日のダイヤ（番号と平・土・日祝）が構内に停めてよいダイヤなら、その場所 {name, short} を返す。違えば null */
+function parkOf(dn, dt, code){
+  code = code || (IS_MULTI ? (CUR_DIA && CUR_DIA.code) : '{{ID}}');
+  const t = String(dt||'').replace(/u$/,''), n = parseInt(dn,10);
+  if(!code || !t || !n) return null;
+  for(let i=0;i<PARK.length;i++){
+    const x=PARK[i].d[code];
+    if(x && x[t] && x[t].indexOf(n)>=0) return PARK[i];
+  }
+  return null;
+}
+function parkLine(dn, dt, cls){
+  const p=parkOf(dn, dt);
+  return p ? '<div class="'+(cls||'park-line')+'">🅿️ '+escapeHtml(p.name)+'</div>' : '';
+}
 const ALL_SEL_KEY = '{{ID}}-sel-dia';   // 最後に選んだダイヤ
 /* ダイヤごとの色（apps.json から build.py が入れる）。スペシャルでダイヤを切り替えたら、
    そのダイヤのアプリと同じ色にする（2026-11-09 乗務員さんより） */
@@ -4270,7 +4306,7 @@ function _updateTodayPreview(){
     box.innerHTML=`<b>${v}番ダイヤ</b> → ${m}/${d}（${dtLabel}）勤務: <span class="warn-text">要確認</span>${slot.n?' 📌'+slot.n:''}`;
     return;
   }
-  const noteHtml=slot.n?`<div class="today-note">📌 ${slot.n}</div>`:'';
+  const noteHtml=(slot.n?`<div class="today-note">📌 ${slot.n}</div>`:'')+parkLine(v, dt, 'park-line today-park');   // 構内に停めてよい日（2026-12-28）
   box.innerHTML=`${cgStampHtml(toISO(today), v)}<div class="today-head"><b>${v}番ダイヤ</b> ／ ${m}/${d}（${dtLabel}）</div>
     ${timeBoxHtml(slot,'tb-today')}${noteHtml}${dutyCarryHtml()}`;
 }
@@ -12598,6 +12634,7 @@ function renderResultCal(){
           body=`<div class="rc-line"><span>要確認</span></div>`;
         }
         if(rs.n) body+=`<div class="rc-note2">${escapeHtml(String(rs.n).slice(0,10))}</div>`;
+        { const pk=parkOf(r.dn, r.dt); if(pk) body+=`<div class="rc-park">🅿️${escapeHtml(pk.short)}</div>`; }   // 構内に停めてよい日（2026-12-28）
       }
       // その日にメモ（日付メモ or その日のダイヤ番号のメモ）があれば印を付ける
       const hasTxt = getDateMemo(iso) || (r.dn && getDialMemo(r.dn));
@@ -12776,6 +12813,7 @@ function rlDayHtml(dt, r, tap, todayIso, all){
       return i ? '<div class="c">'+escapeHtml(t)+'</div>' : '<div>📌 '+escapeHtml(t)+'</div>';
     }).join('');
   }
+  if(useNote && !und){ const pk=parkOf(r.dn, r.dt); if(pk) note+='<div class="rl-park">🅿️ '+escapeHtml(pk.name)+'</div>'; }   // 構内に停めてよい日（2026-12-28）
   const hasTxt = getDateMemo(iso) || (r.dn && getDialMemo(r.dn));
   const hasImg = getDateImgs(iso).length || (r.dn && getDialImgs(r.dn).length);
   if(hasTxt || hasImg) note+='<div>'+(hasTxt?'📝 メモあり':'')+(hasImg?(hasTxt?'　':'')+'📷 写真あり':'')+'</div>';
@@ -14027,6 +14065,7 @@ function openRcDetail(iso){
     html+=`<div class="rcd-row"><span class="lbl">出退勤時間</span><span class="val">${formatDisplayTime(r.slot.o)}</span></div>`;
     html+=`<div class="rcd-row"><span class="lbl">労働時間</span><span class="val">${formatDisplayLabor(r.slot.w)}</span></div>`;
     if(r.slot.n) html+=`<div class="rcd-note">📌 ${escapeHtml(r.slot.n)}</div>`;
+    html+=parkLine(r.dn, r.dt, 'park-line rcd-park');   // 構内に停めてよい日（2026-12-28）
   }
   // メモがあれば見せる
   const dm=getDateMemo(iso), dlm=getDialMemo(r.dn);
