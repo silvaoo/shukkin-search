@@ -1950,6 +1950,10 @@ html.xt-lock, html.xt-lock body{ overscroll-behavior-y:none; }
 @keyframes xtSmoke{ 0%{ transform:translate(0,0) scale(.3); opacity:.95; }
   100%{ transform:translate(var(--dx),var(--dy)) scale(var(--sc)); opacity:0; } }
 .xt-open:active{ transform:translateY(2px); box-shadow:0 1px 0 #7d5f22; }
+/* 隠しコマンドのボタン（2026-12-29）。逆引きは緑。2つの時は縦に並ぶ。出てくる時はクイック検索のボタンの下にもぐらせる */
+.xt-open.hc-rv{ border-color:#2f8a50; background:linear-gradient(180deg,#c8f2d6,#74d295 55%,#3fa864); color:#0f2a18; box-shadow:0 2px 0 #1f6b3b; }
+.xt-open.hc-rv:active{ box-shadow:0 1px 0 #1f6b3b; }
+.quick-grid{ position:relative; z-index:1; }
 /* ふりかえりの一覧は、暗い画面の中に紙の箱を置く */
 .rl-paper{ background:linear-gradient(180deg,#fbf4e3,#f4ead2); border:1.5px solid #c9a24a; border-radius:12px;
   padding:2px 12px 10px; margin:4px 0 10px; box-shadow:0 2px 8px rgba(0,0,0,.3); }
@@ -2924,7 +2928,8 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
   <!-- 隠しスイッチ（時間外先取り検索）は、マイページの上の3行（データ出典・注意書き）のどこかを3秒以内に5回たたく。
        2026-12-05：一番下の3行から、乗務員さんの希望で注意書きのところへ移した -->
   <!-- 版・ダイヤ・作った人を2行に（2026-12-13） -->
-  <div class="ft-bottom">
+  <!-- 隠しスイッチ（ダイヤ逆引き検索くん）は、この版・ダイヤの2行を3秒以内に5回（2026-12-29。時間外先取りとは別の合図） -->
+  <div class="ft-bottom" onclick="rvSecretTap()">
     <div class="app-info" id="appInfo"></div>
     <div class="app-info ft-dia"><span id="diaInfo"></span><span class="credit">by AIタケタニ</span></div>
   </div>
@@ -4430,10 +4435,17 @@ function rvClose(){
   document.body.style.overflow='';
 }
 /* 控えを先に使い、アプリを開いてから1回は読み直す */
+/* 行程の控えの置き場所。ふつうの検索くんは、自分の分は NAV（いつもの控え）、ほかは代走の行程と同じ控えにする（端末の容量を二重に使わない。2026-12-29） */
+function rvCacheKey(code){
+  if(IS_MULTI) return NAV_KEY+'-'+code;
+  return code==='{{ID}}' ? '' : NAV_KEY+'-o-'+code;
+}
 function rvLoad(){
+  if(!IS_MULTI && NAV && NAV.dials && !RV_TRIPS['{{ID}}']) RV_TRIPS['{{ID}}']=NAV;
   ALL_DIAS.forEach(function(d){
     if(RV_TRIPS[d.code]) return;
-    try{ const c=localStorage.getItem(NAV_KEY+'-'+d.code); if(c){ const j=JSON.parse(c); if(j && j.dials) RV_TRIPS[d.code]=j; } }catch(e){}
+    const k=rvCacheKey(d.code); if(!k) return;
+    try{ const c=localStorage.getItem(k); if(c){ const j=JSON.parse(c); if(j && j.dials) RV_TRIPS[d.code]=j; } }catch(e){}
   });
   if(rvFetched){ rvBuild(); return; }
   rvFetched = true;
@@ -4443,7 +4455,9 @@ function rvLoad(){
       .then(function(j){
         if(!j || !j.dials) return;
         RV_TRIPS[d.code]=j;
-        try{ localStorage.setItem(NAV_KEY+'-'+d.code, JSON.stringify(j)); }catch(e){}
+        if(!IS_MULTI && d.code!=='{{ID}}') NAV_OTHER[d.code]=j;
+        const k=rvCacheKey(d.code);
+        if(k) try{ localStorage.setItem(k, JSON.stringify(j)); }catch(e){}
       }).catch(function(){});
   })).then(function(){
     const m=document.getElementById('rvModal');
@@ -4813,6 +4827,14 @@ const RV_QUICK = ['学園前駅（北口）','学園前駅（南口）','生駒�
 /* 結果のダイヤ内容を開く。いったんそのダイヤに切り替え、閉じたら元のダイヤに戻す（closeNav から） */
 let rvNavBack = null;
 function rvOpenNav(code, no, iso, d, a, T, sn, sm){
+  if(!IS_MULTI){
+    /* ふつうの検索くん（隠しコマンドで出す。2026-12-29）。自分のダイヤはそのまま、ほかのダイヤは行程だけ借りて見る */
+    if(code!=='{{ID}}' && !RV_TRIPS[code]){ showToast('このダイヤの行程を読み込めていません'); return; }
+    openNavPreview(iso, no, code==='{{ID}}' ? '' : code);
+    rvPendSt = null;
+    if(d) setTimeout(function(){ rvMarkNav(d, a, T, sn, sm); }, 60);
+    return;
+  }
   if(!ALL_DB[code]){ showToast('このダイヤのデータを読み込めていません'); return; }
   if(CUR_DIA!==code){
     if(rvNavBack===null) rvNavBack = CUR_DIA;
@@ -9766,16 +9788,7 @@ function xtSecretTap(){
   const on=!xtEnabled();
   _xtOn=on;
   showToast(on ? '🙋 時間外先取り検索くんをオンにしました（クイック検索の下）' : '時間外先取り検索くんをオフにしました');
-  xtPaintTopBtn();
-  if(on){
-    /* プシュ〜！と音と煙で出てくる。ボタンが見える所までスクロールしてから（2026-12-05：一度止めたが、やはりあった方がよいと乗務員さんの希望で戻した） */
-    const box=document.getElementById('xtTopBtn'), b=box && box.querySelector('.xt-open-top');
-    if(b){
-      try{ box.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
-      b.style.opacity='0';   // スクロールの間は隠しておき、煙と一緒に出す
-      setTimeout(function(){ b.style.opacity=''; b.classList.add('pop'); xtPushSound(); xtPuff(box); }, 450);
-    }
-  }
+  hcSet('xt', on);   // 出し方（音・煙・2つ目の押し出し）は hcSet にまとめた（2026-12-29）
 }
 /* 「プシュ〜」の音：ざーっという音を高い方から低い方へ絞り、最後に小さく「ポン」（2026-12-04） */
 function xtPushSound(){
@@ -9810,9 +9823,98 @@ function xtPuff(box){
   }
 }
 /* クイック検索の下のボタン（オンの時だけ） */
+/* ==== クイック検索の下の隠しボタン（2026-12-29 乗務員さんより） ====
+   時間外先取り検索くん（注意書きを5回）と、ダイヤ逆引き検索くん（いちばん下の版・ダイヤの2行を5回）は別々の合図。
+   時間外先取りは一部の人にしか教えていないので、片方を出してももう片方は出さない。
+   2つとも出した時は縦に並べ、あとから出した方がクイック検索のすぐ下に入って、前からあるボタンを1段下へ押し出す。
+   どちらもオンはアプリを開いている間だけ（開き直したら消える） */
+let _hcOrder=[];   // 上から順。'xt'＝時間外先取り、'rv'＝逆引き
+let _rvOn=false, _rvTaps=[];
+function rvSecretTap(){
+  if(IS_MULTI || XT_VIEW) return;   // スペシャル検索くんは前から逆引きがある
+  const now=Date.now();
+  _rvTaps=_rvTaps.filter(function(t){ return now-t<3000; });
+  _rvTaps.push(now);
+  if(_rvTaps.length<5) return;
+  _rvTaps=[];
+  _rvOn=!_rvOn;
+  showToast(_rvOn ? '🔍 ダイヤ逆引き検索くんをオンにしました（クイック検索の下）' : 'ダイヤ逆引き検索くんをオフにしました');
+  hcSet('rv', _rvOn);
+}
+const HC_BTN={
+  xt:'<button class="xt-open xt-open-top" data-hc="xt" onclick="openXt()">🙋 時間外先取り検索くん</button>',
+  rv:'<button class="xt-open xt-open-top hc-rv" data-hc="rv" onclick="rvOpen()">🔍 ダイヤ逆引き検索くん</button>'
+};
 function xtPaintTopBtn(){
   const el=document.getElementById('xtTopBtn'); if(!el) return;
-  el.innerHTML=(IS_MULTI || !xtEnabled()) ? '' : '<button class="xt-open xt-open-top" onclick="openXt()">🙋 時間外先取り検索くん</button>';
+  if(IS_MULTI){ el.innerHTML=''; return; }
+  _hcOrder=_hcOrder.filter(function(k){ return k==='xt' ? xtEnabled() : _rvOn; });
+  el.innerHTML=_hcOrder.map(function(k){ return HC_BTN[k]; }).join('');
+}
+/* オン・オフ。オンにした方は一番上に入れる */
+function hcSet(k, on){
+  const el=document.getElementById('xtTopBtn'); if(!el) return;
+  const old={};   // 前からあるボタンの位置（押し出す動きに使う）
+  [].forEach.call(el.querySelectorAll('[data-hc]'), function(b){ old[b.getAttribute('data-hc')]=b.getBoundingClientRect().top; });
+  _hcOrder=_hcOrder.filter(function(x){ return x!==k; });
+  if(on) _hcOrder.unshift(k);
+  xtPaintTopBtn();
+  const nb=on ? el.querySelector('[data-hc="'+k+'"]') : null;
+  const moved=[].filter.call(el.querySelectorAll('[data-hc]'), function(b){ const h=b.getAttribute('data-hc'); return h!==k && old[h]!=null; });
+  const reduce=(function(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } })();
+  if(!on){
+    /* 消した時は、残ったボタンがすっと上がる */
+    moved.forEach(function(b){ const d=old[b.getAttribute('data-hc')]-b.getBoundingClientRect().top;
+      if(d && b.animate && !reduce) b.animate([{transform:'translateY('+d+'px)'},{transform:'none'}], {duration:260, easing:'ease-out'}); });
+    return;
+  }
+  if(!nb) return;
+  try{ el.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+  nb.style.opacity='0';   // スクロールの間は隠しておく
+  moved.forEach(function(b){ b.style.transform='translateY('+(old[b.getAttribute('data-hc')]-b.getBoundingClientRect().top)+'px)'; });   // 前のボタンは元の場所のまま待つ
+  setTimeout(function(){
+    nb.style.opacity='';
+    xtPushSound();
+    if(!moved.length || reduce || !nb.animate){
+      /* 1つ目は今まで通り「ポン」と出す */
+      moved.forEach(function(b){ b.style.transform=''; });
+      nb.classList.add('pop'); xtPuff(el);
+      return;
+    }
+    /* 2つ目：クイック検索の下から割り込むように入り、前のボタンを1段下へ押し出す */
+    const r=nb.getBoundingClientRect(), br=el.getBoundingClientRect(), h=r.height;   // 動かす前の、止まる場所
+    nb.style.transformOrigin='50% 0';   // 上（クイック検索の下）から下へ伸びる
+    setTimeout(function(){ nb.style.transformOrigin=''; }, 700);
+    nb.animate([
+      { transform:'translateY('+(-h*0.6)+'px) scaleY(.15)', opacity:0 },
+      { transform:'translateY(0) scaleY(1.12)', opacity:1, offset:.55 },
+      { transform:'translateY(0) scaleY(.96)', offset:.78 },
+      { transform:'none' }
+    ], { duration:600, easing:'cubic-bezier(.3,.7,.4,1)' });
+    moved.forEach(function(b){
+      const d=b.style.transform; b.style.transform='';
+      const an=b.animate([
+        { transform:d },
+        { transform:d, offset:.25 },                 // 押されるまで少し待つ
+        { transform:'translateY(6px) scaleY(.94)', offset:.75 },   // 押されて少し行き過ぎ、つぶれる
+        { transform:'none' }
+      ], { duration:640, easing:'cubic-bezier(.3,.7,.4,1)' });
+    });
+    setTimeout(function(){ hcPuffAt(el, r.left-br.left+r.width/2, r.top-br.top+r.height/2); }, 300);
+  }, 450);
+}
+function hcPuffAt(box, x, y){
+  for(let i=0;i<9;i++){
+    const p=document.createElement('div'); p.className='xt-smoke';
+    const a=Math.PI*2*i/9 + Math.random()*0.5, r=40+Math.random()*50;
+    p.style.left=x+'px'; p.style.top=y+'px';
+    p.style.setProperty('--dx', Math.round(Math.cos(a)*r*1.3)+'px');
+    p.style.setProperty('--dy', Math.round(Math.sin(a)*r*0.6)+'px');
+    p.style.setProperty('--sc', (1.3+Math.random()*1.0).toFixed(2));
+    p.style.animationDelay=(Math.random()*0.1).toFixed(2)+'s';
+    box.appendChild(p);
+    setTimeout(function(){ p.remove(); }, 1500);
+  }
 }
 let _xtDays=[];
 function xtHM(m){ return Math.floor(m/60)+':'+String(m%60).padStart(2,'0'); }
@@ -13313,7 +13415,9 @@ function navStoreGet(key, def){
 }
 function navStoreSet(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){} }
 /* スペシャル検索くんでは、ダイヤごとに分けて覚える（番号が同じでも中身が違うため） */
-function navAltKey(iso){ return '{{ID}}-nav-alt-'+(IS_MULTI ? CUR_DIA+'-' : '')+iso; }
+function navAltKey(iso){ return '{{ID}}-nav-alt-'+(IS_MULTI ? CUR_DIA+'-' : (navForeign() ? navForeign()+'-' : ''))+iso; }
+/* ふつうの検索くんで、逆引きからほかのダイヤの行程を見ている時はそのダイヤの code。それ以外は ''（2026-12-29） */
+function navForeign(){ return (!IS_MULTI && _navPv && _navPv.code && _navPv.code!=='{{ID}}') ? _navPv.code : ''; }
 /* 「着いた」をやめたので、前に残した着いた時刻は起動の時に消す（2026-11-25） */
 (function(){
   try{
@@ -13330,8 +13434,10 @@ function navAltKey(iso){ return '{{ID}}-nav-alt-'+(IS_MULTI ? CUR_DIA+'-' : '')+
 function navPlan(date, dialOverride, dtOv){
   const iso=toISO(date), dt=dtOv || dayType(date);
   const v = dialOverride ? parseInt(dialOverride,10) : parseInt(document.getElementById('todayInput').value);
-  if(!(v>=1 && v<=CUR_MAX)) return {err:'先に「今日は ◯ 番ダイヤ」に番号を入れてください'};
-  const rec = dtOv ? null : otLoad()[iso];
+  /* 逆引きの結果から、ほかのダイヤの行程を見る時（ふつうの検索くん。2026-12-29）。自分の記録は混ぜない */
+  const fc = navForeign();
+  if(!fc && !(v>=1 && v<=CUR_MAX)) return {err:'先に「今日は ◯ 番ダイヤ」に番号を入れてください'};
+  const rec = (dtOv || fc) ? null : otLoad()[iso];
   if(otIsLeave(rec)) return {err:(dialOverride ? 'この日' : '今日')+'は年休です。ゆっくり休んでください'};
   const pieces=[], rinji=[]; let other=false;
   if(otIsRest(rec)){
@@ -13354,6 +13460,10 @@ function navPlan(date, dialOverride, dtOv){
       pieces.push({dial:parseInt(x.dial,10), part:x.part||'all', v:x.v||'', ai:ai, code:'{{ID}}',
                    pick:(x.pick && x.pick.d) || null, pslot:(x.pick && x.pick.o) ? {o:x.pick.o, w:x.pick.w} : null, pw:otPickWord(x)});
     });
+  }else if(fc){
+    const os = RV_TRIPS[fc] || navOtherGet(fc);
+    if(!os) return {err:'このダイヤの行程を読み込めていません'};
+    pieces.push({dial:v, part:'all', code:fc, src:os});
   }else{
     pieces.push({dial:v, part:'all', code:'{{ID}}'});
   }
@@ -13618,9 +13728,9 @@ function navNextHtml(today){
   }
   return skip ? '<div class="nav-next">'+skip+'</div>' : '';
 }
-function openNavPreview(iso, dial){
+function openNavPreview(iso, dial, code){
   if(!navRevOk()){ showToast('このダイヤの行程のデータがありません'); return; }
-  _navPv = {iso:iso, dial:parseInt(dial,10)}; _navDt = null; _navFromLive = false;
+  _navPv = {iso:iso, dial:parseInt(dial,10), code:code||''}; _navDt = null; _navFromLive = false;
   navClearList();
   clearInterval(_navTimer); _navTimer=null;
   navSetTitle('🧭 ダイヤ内容');
@@ -13731,7 +13841,9 @@ function renderNav(){
   const pl=navPlan(now, pv ? pv.dial : null, dto);
   if(pl.err){ head.innerHTML=''; st.innerHTML='<div class="nav-msg">'+pl.err+'</div>'; lb.innerHTML=''; return; }
 
-  const dnm = IS_MULTI ? ((ALL_DIAS.find(function(x){ return x.code===CUR_DIA; })||{}).name || '') : '';
+  const fgn = navForeign();
+  const dnm = IS_MULTI ? ((ALL_DIAS.find(function(x){ return x.code===CUR_DIA; })||{}).name || '')
+            : '';   // ほかのダイヤを見ている時は、下の「予備12番」のように番号の方にダイヤの名前が付く
   head.innerHTML = '<div class="nav-dial">'+(dnm ? dnm+'　' : '')+(now.getMonth()+1)+'/'+now.getDate()+'（'+dtBase(dayType(now))+'）　'
       + pl.label+navChugataHtml(pl.items)+'</div>'
     + navDtHtml(now, dto)
@@ -13771,7 +13883,7 @@ function renderNav(){
   if(!trips.some(function(x){ return !x.k; })){
     let m='<b>'+dayWord+'は営業の便が無い勤務です</b>（予備など）';
     /* 出退勤表の備考（例: 予備バー（営業所待機））があれば一緒に出す（2026-10-21） */
-    const nsl = (pl.dials.length===1 && DB[pl.dials[0]]) ? DB[pl.dials[0]][dto || dayType(now)] : null;
+    const nsl = (!fgn && pl.dials.length===1 && DB[pl.dials[0]]) ? DB[pl.dials[0]][dto || dayType(now)] : null;
     if(nsl && nsl.n) m+='<br><br>📌 <b>'+escapeHtml(nsl.n)+'</b>';
     if(pl.io){
       m+='<br><br>'+pl.io.in.map(function(x,i){
@@ -13825,7 +13937,7 @@ function renderNav(){
     if(nv) h+='<div class="nav-then">⚠ 経由に注意する便が <b>'+nv+'本</b> あります（下の一覧の色の付いた便）</div>';
     /* 今日の分なら、いまの状況（今日のナビ）へすぐ切り替えられるようにする */
     const tv=parseInt((document.getElementById('todayInput')||{}).value,10);
-    if(pv.iso===todayIso && tv===pv.dial){
+    if(pv.iso===todayIso && tv===pv.dial && !fgn){
       h+='<div class="nav-acts"><button class="nav-btn2" onclick="openNav()">🧭 いまの状況を見る</button></div>';
     }
   }else if(nm < navMin(first.d)){
