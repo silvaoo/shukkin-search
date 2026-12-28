@@ -900,6 +900,12 @@ body.light .bk-zoom button.on { border-color: #c76f1e; color: #a35200; }   /* �
 .bk-h { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; padding-bottom: 8px; border-bottom: 2px solid #e3d4b2;
   font-family: var(--mincho); font-weight: 900; font-size: calc(19px * var(--fs, 1) * var(--bkz, 1)); color: #1e2a4a; line-height: 1.35; }
 .bk-h span { font-size: 1.15em; }
+/* 取扱説明書の「NEW」（2026-12-29）。赤で点滅 */
+.bk-new { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #e53935; color: #fff !important;
+  font-style: normal; font-weight: 900; letter-spacing: .04em; line-height: 1.4; vertical-align: middle;
+  font-size: calc(10.5px * var(--fs, 1) * var(--bkz, 1)); animation: bkNewBlink .8s ease-in-out infinite alternate; }
+@keyframes bkNewBlink { from { opacity: 1; } to { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .bk-new { animation: none; } }
 .bk-lead { font-size: calc(14px * var(--fs, 1) * var(--bkz, 1)); font-weight: 800; color: #2b2620; line-height: 1.6; margin: 0 0 10px; }
 .bk-steps { list-style: none; counter-reset: bks; margin: 0 0 10px; padding: 0; }
 .bk-steps > li { counter-increment: bks; position: relative; padding: 7px 0 7px calc(34px * var(--bkz, 1)); font-size: calc(13.5px * var(--fs, 1) * var(--bkz, 1));
@@ -3289,6 +3295,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>番号の横の<b>銀色の「ダイヤ内容」</b>を押す</li>
             <li>出勤・退勤、最初の便、<b>便の一覧</b>（発車・到着・行き先・系統）が出る</li>
             <li>今日なら<b>「出勤まであと何分」</b>も出る</li>
+            <li>今日の欄から開くと、<b>今の時間帯の行</b>（走っている便・休憩中・次の便）が<b>黄色とオレンジの縁</b>になって<b>「◀ いま」</b>が付き、そこまで自動でゆっくりスクロールします（途中で画面に触れると止まります）<span class="bk-new" data-new="2026-12-28">NEW</span></li>
             <li>便の右の<b>「🚏 バス停 ▼」</b>を押すと、その便の<b>途中のバス停と時刻</b>が開く（もう一度押すと閉じる）</li>
           </ol>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
@@ -3318,11 +3325,11 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
         </section>
 
         <!-- 2026-12-29：ふつうの検索くんにも出すページにした（隠しコマンドの入れ方つき。時間外先取りは書かない）。きほんの最後に置く -->
-        <section class="bk-page" data-t="ダイヤ逆引き検索くん" data-ic="🔍" data-ch="きほん">
+        <section class="bk-page" data-t="ダイヤ逆引き検索くん" data-ic="🔍" data-ch="きほん" data-new="2026-12-29" data-new-for="single">
           <div class="bk-lead">「何時に、どこで」から、どのダイヤの何番のバスかを探します。忘れ物や問い合わせの時に使えます。</div>
           <ol class="bk-steps">
             <li class="only-multi">トップの<b>「🔍 ダイヤ逆引き検索くん」</b>を押す</li>
-            <li class="only-single"><b>隠しコマンド</b>で出します。画面の下の方の注意書き<b>「⚠ あくまでも目安としてお使いください…」</b>を<b>3秒以内に5回</b>たたくと、クイック検索の下に<b>「🔍 ダイヤ逆引き検索くん」</b>が出るので押す。アプリを開き直すと隠れます（もう一度5回たたくと消えます）</li>
+            <li class="only-single">普段はあまり使わない機能だと思うので、画面の邪魔にならないように<b>普段は隠す</b>ことにしました。<b>隠しコマンド</b>で出します。画面の下の方の注意書き<b>「⚠ あくまでも目安としてお使いください…」</b>を<b>3秒以内に5回</b>たたくと、クイック検索の下に<b>「🔍 ダイヤ逆引き検索くん」</b>が出るので押す。アプリを開き直すと隠れます（もう一度5回たたくと消えます）</li>
             <li><b>① いつ</b>：最初は今日です。押すと日付を変えられます（平日・土曜・日祝は自動）</li>
             <li><b>② 乗った駅・バス停・バスがいた所</b>（途中から乗ったバス停・見かけた所・休憩していた所も）と<b>降りた駅・バス停・行き先</b>を打つ。分かる方だけでもよい。2文字ほど打つと候補が出るので、押して選ぶ（例：「西登」→ 西登美ヶ丘一丁目など）。<b>ひらがなのまま</b>でも出ます（例：「にしと」「みつがらす」）。両方入れたり<b>系統</b>を入れたりすると、さらに絞れます。カードに、もう片方のバス停を通る時刻も出ます<br>例：学研北生駒駅から乗って学園前駅で降りた。降りた時刻（8:40）だけ覚えている → ②に学研北生駒駅と学園前駅、③で「🏁 降りた時刻」を押して 8:40</li>
             <li><b>③ その時刻</b>：<b>「🚏 乗った・いた時刻」</b>か<b>「🏁 降りた時刻」</b>かを押して選び、ダイヤルで合わせる（最初は今の時刻）。バス停を片方しか入れていない時は、そのバス停の時刻として探します</li>
@@ -11544,6 +11551,17 @@ function bkShowT(t){
 /* ==== 使い方の本（2026-12-16） ====
    1ページずつ出す。見出し・ページ番号・目次は、このアプリで出すページだけで作る */
 let _bkI=0, _bkPages=null;
+/* 取扱説明書の「NEW」（2026-12-29 乗務員さんより）。新しい機能のページ・行に赤で点滅させる。
+   ページは <section data-new="2026-12-29">（data-new-for="single" ならふつうの検索くんだけ）、行の中は <span class="bk-new" data-new="…">NEW</span>。
+   付けた日から2週間で自動で消える */
+const BK_NEW_DAYS = 14;
+function bkIsNew(el, multi){
+  const d=el.getAttribute('data-new'); if(!d) return false;
+  const f=el.getAttribute('data-new-for');
+  if((f==='single' && multi) || (f==='multi' && !multi)) return false;
+  const t=new Date(d+'T00:00:00+09:00').getTime();
+  return !isNaN(t) && Date.now() < t + BK_NEW_DAYS*86400000;
+}
 function bkPages(){
   if(_bkPages) return _bkPages;
   const multi=document.body.classList.contains('multi');
@@ -11555,12 +11573,15 @@ function bkPages(){
   _bkPages.forEach(function(p,i){
     if(i===0) return;
     const t=p.getAttribute('data-t')||'', ic=p.getAttribute('data-ic')||'', c=p.getAttribute('data-ch')||'';
-    p.insertAdjacentHTML('afterbegin', (c ? '<div class="bk-ch">'+c+'</div>' : '')+'<h3 class="bk-h"><span>'+ic+'</span>'+t+'</h3>');
+    const nw=bkIsNew(p, multi) ? '<em class="bk-new">NEW</em>' : '';
+    p.insertAdjacentHTML('afterbegin', (c ? '<div class="bk-ch">'+c+'</div>' : '')+'<h3 class="bk-h"><span>'+ic+'</span>'+t+nw+'</h3>');
     p.insertAdjacentHTML('beforeend', '<div class="bk-pg">— '+i+' —</div>');
     if(c && c!==ch){ ch=c; toc+='<div class="bk-toc-ch">'+c+'</div>'; }
     toc+='<button class="bk-toc-row" onclick="bkShow('+i+',1)"><span class="bk-toc-ic">'+ic+'</span>'
-       +'<span class="bk-toc-t">'+t+'</span><span class="bk-toc-p">'+i+'</span></button>';
+       +'<span class="bk-toc-t">'+t+nw+'</span><span class="bk-toc-p">'+i+'</span></button>';
   });
+  /* 行の中の NEW は、2週間たったら消す */
+  [].forEach.call(document.querySelectorAll('#bk .bk-new[data-new]'), function(e){ if(!bkIsNew(e, multi)) e.remove(); });
   const el=document.getElementById('bkToc');
   if(el) el.innerHTML=toc;
   return _bkPages;
