@@ -3271,6 +3271,7 @@ try{ if(localStorage.getItem('a-theme')==='light') document.body.classList.add('
             <li>大きい字が<b>出勤〜退勤</b>、右の札が<b>労働時間</b></li>
             <li>中間ダイヤは<b>前半・後半の2行</b></li>
             <li>休みの日は<b>「公休」</b></li>
+            <li>近大・帝大が休みの日は、出退勤表の<b>「休暇中」の時刻</b>で出ます（春休みは「春休」。📌に「近大の休暇中ダイヤ」などと出ます）<span class="bk-new" data-new="2026-12-29">NEW</span></li>
             <li>営業所の構内に自分の車を停めてよいダイヤの日は<b>「🅿️ 学北駐車可」</b>などと出ます（営業所に貼ってある「場内自家用車駐車場 指定ダイヤ番号」のとおり）。カレンダーのマスには<b>「🅿️学北」</b>と短く出ます</li>
           </ul>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-3.jpg" alt="検索結果" loading="lazy" onerror="this.style.display='none'">
@@ -3769,7 +3770,7 @@ const PARK = [
 /* その日のダイヤ（番号と平・土・日祝）が構内に停めてよいダイヤなら、その場所 {name, short} を返す。違えば null */
 function parkOf(dn, dt, code){
   code = code || (IS_MULTI ? (CUR_DIA && CUR_DIA.code) : 'a');
-  const t = String(dt||'').replace(/u$/,''), n = parseInt(dn,10);
+  const t = dtBase(dt), n = parseInt(dn,10);
   if(!code || !t || !n) return null;
   for(let i=0;i<PARK.length;i++){
     const x=PARK[i].d[code];
@@ -3938,8 +3939,8 @@ function kindaiNoteHtml(d, labels){
 /* 近大の休みの日は、形違いのうち「休暇中」「春休」の形を最初から選んでおく（その日に自分で選び直した形があれば、そちらが優先）。
    春休の形が無いダイヤは休暇中の形。北校・育西・あすか野小などのもう1つの分かれ目は、いちばん上の形（あり）に合わせる。
    生駒の「近大／それ以外の日」は、近大の休みの日は近大の便が走らないので「それ以外の日」（2026-11-20 乗務員さんより） */
-function kindaiPick(labels, d){
-  const mode=kindaiMode(d);
+function kindaiPick(labels, d){ return kindaiPickMode(labels, kindaiMode(d)); }
+function kindaiPickMode(labels, mode){
   if(!mode || !labels.some(function(l){ return /近大/.test(l); })) return 0;
   const idx=function(re){ return labels.map(function(l,i){ return re.test(l) ? i : -1; }).filter(function(i){ return i>=0; }); };
   let c = (mode==='haru') ? idx(/春休/) : [];
@@ -3959,7 +3960,8 @@ function kindaiPick(labels, d){
    来年度の学年暦が出たら書き足す */
 const TEIDAI_OFF = [
   ['2026-08-06','2026-09-25','夏休み'],   // 夏季休暇
-  ['2026-12-27','2027-01-06','冬休み']    // 冬季休暇（1/7 年初講義開始）
+  ['2026-12-27','2027-01-06','冬休み'],   // 冬季休暇（1/7 年初講義開始）
+  ['2027-02-06','2027-04-07','春休み', 1] // 春休み（未定。学年暦では後期定期試験が 2/5 まで。2026-12-29 仮に入れた。決まったら直して、最後の 1 を消す）
 ];
 function teidaiOff(d){
   const iso=toISO(d);
@@ -4018,22 +4020,80 @@ function teidaiAltSlot(sl){
   _teidaiAlt.set(sl, r);
   return r;
 }
+/* 近大が休みの日の勤務（2026-12-29 乗務員さんより：1/7 の 30番前半が近大通常の時刻で出ていた）。
+   出退勤表の備考（例「近大通常・北校あり ／ 休暇中・北校あり:6:20/8:38(2:07/5:02) ／ …」）から、
+   休暇中（春休みは春休、無ければ休暇中。生駒は「それ以外の日」）の形を kindaiPickMode で選んで作る。
+   北校・育西・あすか野小などのもう1つの分かれ目は、いちばん上の形（あり）に合わせる（ダイヤ内容と同じ）。
+   備考の時刻は一部だけのことがある：「6:20/8:38」＝前半だけ、「〜16:43/19:52」＝後半だけ、かっこが無いのは労働時間だけ（時刻は同じ）。
+   作れなければ元のまま */
+const _kindaiAlt = { kyuka:new WeakMap(), haru:new WeakMap() };
+function univMergeTimes(mo, ao){
+  mo=String(mo||'').trim(); ao=String(ao||'').trim();
+  if(!ao) return mo;
+  const T='\\d{1,2}:\\d{2}';
+  const sp = /\s\/\s/.test(mo) ? ' / ' : '/';
+  const mid=new RegExp('^('+T+')\\s*\\/\\s*('+T+')\\s*〜\\s*('+T+')\\s*\\/\\s*('+T+')$');
+  const one=new RegExp('^('+T+')\\s*〜\\s*('+T+')$');
+  const half1=new RegExp('^('+T+')\\s*\\/\\s*('+T+')$');
+  const half2=new RegExp('^〜\\s*('+T+')\\s*\\/\\s*('+T+')$');
+  const tail1=new RegExp('^〜\\s*('+T+')$');
+  if(mid.test(ao) || one.test(ao)) return ao;                       // 時刻が全部ある
+  const m=mid.exec(mo), o1=one.exec(mo);
+  let x;
+  if(m && (x=half1.exec(ao))) return x[1]+sp+x[2]+'〜'+m[3]+sp+m[4];   // 前半だけ替わる
+  if(m && (x=half2.exec(ao))) return m[1]+sp+m[2]+'〜'+x[1]+sp+x[2];   // 後半だけ替わる
+  if(o1 && (x=tail1.exec(ao))) return o1[1]+'〜'+x[1];
+  return '';
+}
+function kindaiAltSlot(sl, mode){
+  const cache=_kindaiAlt[mode] || _kindaiAlt.kyuka;
+  if(cache.has(sl)) return cache.get(sl);
+  let r=sl;
+  const seg=String(sl.n).split(/\s*／\s*/);
+  const main=(seg[0]||'').trim();
+  if(/近大/.test(main) && !/[:：]\s*\d/.test(main.replace(/[\uFF08(][^)\uFF09]*[)\uFF09]/g,''))){
+    const alts=[];
+    seg.slice(1).forEach(function(x){
+      const m=/^(.+?)[:：]\s*(.+)$/.exec(x.trim()); if(!m) return;
+      let o=m[2].trim(), w='';
+      const pm=/^(.*?)\s*\(([^)]*)\)\s*$/.exec(o);
+      if(pm){ o=pm[1].trim(); w=pm[2].trim(); } else { w=o; o=''; }   // かっこが無いのは労働時間だけ
+      if(o==='同時刻') o='';
+      alts.push({k:m[1].trim(), o:o, w:w});
+    });
+    const i=kindaiPickMode([main].concat(alts.map(function(a){ return a.k; })), mode);
+    const a=(i>0) ? alts[i-1] : null;
+    const o=a ? univMergeTimes(sl.o, a.o) : '';
+    if(a && o){
+      const rest=[main+':'+sl.o+'('+sl.w+')'].concat(seg.slice(1).filter(function(z,j){ return alts[j]!==a; }));
+      r=Object.assign({}, sl, {o:o, w:a.w || sl.w, n:'近大の'+(mode==='haru' ? '春休' : '休暇中')+'ダイヤ（'+a.k+'） ／ '+rest.join(' ／ ')});
+    }
+  }
+  cache.set(sl, r);
+  return r;
+}
 /* 帝大が休みの平日・土曜は、dayType が「平u」「土u」を返す。
    どのダイヤのデータにもこの名前は無いので、どのデータでも「平」「土」をそのまま返し、
    帝大の備考がある勤務だけ、休みの日の時刻に替えて返す（データを読み込む所が多いので、ここでまとめて受ける）。
    行程（trips）も「平」「土」がそのまま返り、形は univPick が日付で選ぶ */
+/* 2026-12-29：近大の休みの日も「平k」「土k」（休暇中）「平h」「土h」（春休み）を返す。帝大と重なる日は「平uk」など */
 ['平','土'].forEach(function(t){
-  Object.defineProperty(Object.prototype, t+'u', {
-    configurable:true, enumerable:false,
-    get:function(){
-      const v=this[t];
-      return (v && typeof v==='object' && typeof v.n==='string' && v.n.indexOf('帝大')>=0) ? teidaiAltSlot(v) : v;
-    },
-    set:function(v){ Object.defineProperty(this, t+'u', {value:v, writable:true, configurable:true, enumerable:true}); }
+  ['u','k','h','uk','uh'].forEach(function(sf){
+    Object.defineProperty(Object.prototype, t+sf, {
+      configurable:true, enumerable:false,
+      get:function(){
+        const v=this[t];
+        if(!(v && typeof v==='object' && typeof v.n==='string')) return v;
+        if(sf.indexOf('u')>=0 && v.n.indexOf('帝大')>=0) return teidaiAltSlot(v);
+        if(/[kh]/.test(sf) && v.n.indexOf('近大')>=0) return kindaiAltSlot(v, sf.indexOf('h')>=0 ? 'haru' : 'kyuka');
+        return v;
+      },
+      set:function(v){ Object.defineProperty(this, t+sf, {value:v, writable:true, configurable:true, enumerable:true}); }
+    });
   });
 });
 /* 平日・土曜・日祝（「平u」「土u」は帝大が休みの日）を、平・土・日祝 に戻す。表示や比べる時に使う */
-function dtBase(t){ return String(t||'').replace(/u$/,''); }
+function dtBase(t){ return String(t||'').replace(/[ukh]+$/,''); }
 
 /* 日付の種別（平日／土曜／日祝）を判定する（お盆期間は土曜日ダイヤ扱い）。
    帝大が休みの平日・土曜は「平u」「土u」（上の説明） */
@@ -4043,7 +4103,8 @@ function dayType(d){
   if(isObon(d)) t='土';
   else if(w===0||isHol(d)) return '日祝';
   else t=(w===6) ? '土' : '平';
-  return teidaiOff(d) ? t+'u' : t;
+  const km=kindaiMode(d);   // 近大の休み（2026-12-29）。日祝はもともと近大の便が無い
+  return t + (teidaiOff(d) ? 'u' : '') + (km==='haru' ? 'h' : km ? 'k' : '');
 }
 
 /* ==== 勤務日（2026-11-12 乗務員さんより） ====
@@ -4474,7 +4535,7 @@ function rvLoad(){
 }
 function rvDate(iso){ return new Date((iso||rvIso)+'T00:00:00'); }
 function rvDayWord(d){
-  const t=String(dayType(d)).replace('u','');
+  const t=dtBase(dayType(d));
   return t==='平' ? '平日' : t==='土' ? '土曜' : '日祝';
 }
 /* 形違いのうち、その日に使う形。近大・帝大の休みは日付で選び、選べないものは全部返す */
@@ -4638,7 +4699,7 @@ const _rvDay={key:'', list:[]};
 function rvStopTrips(d){
   const key=toISO(d)+'|'+rvStopsVer+'|'+Object.keys(RV_TRIPS).length;
   if(_rvDay.key===key) return _rvDay.list;
-  const dk=String(dayType(d)).replace('u','');
+  const dk=dtBase(dayType(d));
   const list=rvTripsOn(d).map(function(r){
     const S=(typeof stopsGetV==='function') ? stopsGetV(r.v ? String(r.v) : '_') : null;
     const e=S && S.trips && S.trips[[dk, r.f, r.d].join('|')];
@@ -6876,7 +6937,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v417';
+const APP_VERSION   = 'v418';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -7098,7 +7159,7 @@ async function stopPush(){
 /* 版と端末の様子をフッターに出す。
    「通知が来ない」と言われたときに、入れ方や許可の状態を
    その場で確かめられるようにするため。 */
-const APP_LABEL = 'バージョン 4.86';
+const APP_LABEL = 'バージョン 4.87';
 
 function renderAppInfo(){
   const box = document.getElementById('appInfo');
@@ -14109,7 +14170,7 @@ function renderNav(){
      ・系統表の「休」の行はこれに置き換える */
   const rows = pl.items.filter(function(x){ return x.k!=='休'; });
   stopsLoad();
-  const dk = String(dto || dayType(now)).replace('u','');
+  const dk = dtBase(dto || dayType(now));
   const rowHtml = function(x){
     const past = navMin(x.a)<=nm, cur=(x===curTrip||x===nextTrip);
     const vcol=navViaColor(x), vmul=navViaMulti(x);
