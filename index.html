@@ -1523,6 +1523,17 @@ body.light .today-countdown.cd-red  { color: #d42a2a; border-color: rgba(212,42,
 .day-date.holiday { color: var(--pink); }
 .day-date.saturday { color: var(--cyan); }
 .day-badge { font-size: calc(12px * var(--fs, 1)); padding: 3px 10px; border-radius: 12px; font-weight: 700; white-space: nowrap; }
+.day-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+/* 近大の形の札（2026-12-29）。通常は落ち着いた青、休みの形は目立つ橙 */
+.univ-tag { font-size: calc(12px * var(--fs, 1)); padding: 3px 9px; border-radius: 12px; font-weight: 800; white-space: nowrap;
+  color: #9fc2ff; border: 1px solid #5b7fbf; background: rgba(91,127,191,.14); }
+.univ-tag.off { color: #1a1206; background: #ff9f43; border-color: #ff9f43; }
+.univ-tag.today-univ { margin-left: 6px; vertical-align: middle; }
+.rcd-univ { margin: 6px 0 2px; }
+.rcd-univ .univ-tag { color: #1f4e9c; border-color: #6d8fcf; background: #e8f0ff; }
+.rcd-univ .univ-tag.off { color: #fff; background: #e8760c; border-color: #e8760c; }
+body.light .univ-tag { color: #1f4e9c; border-color: #6d8fcf; background: #e8f0ff; }
+body.light .univ-tag.off { color: #fff; background: #e8760c; border-color: #e8760c; }
 .badge-week { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid var(--green); }
 .badge-sat  { background: rgba(0,245,255,0.1); color: var(--cyan); border: 1px solid var(--cyan); }
 .badge-hday { background: rgba(255,0,128,0.1); color: var(--pink); border: 1px solid var(--pink); }
@@ -4014,7 +4025,7 @@ function teidaiAltSlot(sl){
     if(a && /\d{1,2}:\d{2}.*〜.*\d{1,2}:\d{2}/.test(a.o)){
       const rest=[main+':'+sl.o+'('+sl.w+')'].concat(alts.filter(function(z){ return z!==a; })
                    .map(function(z){ return z.k+':'+z.o+'('+z.w+')'; }));
-      r=Object.assign({}, sl, {o:a.o, w:a.w, n:'帝大の休暇中ダイヤ（'+a.k+'） ／ '+rest.join(' ／ ')});
+      r=Object.assign({}, sl, {o:a.o, w:a.w, n:'帝大の休暇中ダイヤ（'+a.k+'） ／ '+rest.join(' ／ '), _td:'休暇中'});
     }
   }
   _teidaiAlt.set(sl, r);
@@ -4066,11 +4077,40 @@ function kindaiAltSlot(sl, mode){
     const o=a ? univMergeTimes(sl.o, a.o) : '';
     if(a && o){
       const rest=[main+':'+sl.o+'('+sl.w+')'].concat(seg.slice(1).filter(function(z,j){ return alts[j]!==a; }));
-      r=Object.assign({}, sl, {o:o, w:a.w || sl.w, n:'近大の'+(mode==='haru' ? '春休' : '休暇中')+'ダイヤ（'+a.k+'） ／ '+rest.join(' ／ ')});
+      r=Object.assign({}, sl, {o:o, w:a.w || sl.w, n:'近大の'+(mode==='haru' ? '春休' : '休暇中')+'ダイヤ（'+a.k+'） ／ '+rest.join(' ／ '),
+                               _kd:(mode==='haru' && /春休/.test(a.k)) ? '春休' : '休暇中'});
     }
   }
   cache.set(sl, r);
   return r;
+}
+/* ==== 近大・帝大の形の札（2026-12-29 乗務員さんより：通常か休暇中か、パッと見で分かるように） ====
+   近大・帝大で時刻が変わるダイヤの日だけ、「🎓 近大通常」「🎓 近大休暇中」（春休みは「🎓 近大春休」）、
+   「🎓 帝大通常」「🎓 帝大休暇中」を出す。
+   代走・公出で付いたダイヤも見る（どれか1つでも休みの形なら「休暇中」） */
+function univStOf(sl){
+  const r={};
+  if(!sl || typeof sl!=='object' || typeof sl.n!=='string') return r;
+  if(sl._kd) r['近大']=sl._kd;
+  else if(sl.n.indexOf('近大')>=0 && kindaiAltSlot(sl,'kyuka')!==sl) r['近大']='通常';
+  if(sl._td) r['帝大']=sl._td;
+  else if(sl.n.indexOf('帝大')>=0 && teidaiAltSlot(sl)!==sl) r['帝大']='通常';
+  return r;
+}
+function univTagHtml(iso, slot, cls){
+  const ss=[]; if(slot) ss.push(slot);
+  if(!IS_MULTI){
+    const rec=otLoad()[iso];
+    if(rec && rec.adds && !otIsLeave(rec)){
+      const d=new Date(iso+'T00:00:00');
+      rec.adds.forEach(function(a){ try{ const x=otSlotOf(a.code||'a', a.dial, d, a.v); if(x) ss.push(x); }catch(e){} });
+    }
+  }
+  const st={};
+  ss.forEach(function(x){ const o=univStOf(x); Object.keys(o).forEach(function(u){ if(!st[u] || o[u]!=='通常') st[u]=o[u]; }); });
+  return ['近大','帝大'].filter(function(u){ return st[u]; }).map(function(u){
+    return '<span class="univ-tag'+(st[u]==='通常' ? '' : ' off')+(cls ? ' '+cls : '')+'">🎓 '+u+st[u]+'</span>';
+  }).join('');
 }
 /* 帝大が休みの平日・土曜は、dayType が「平u」「土u」を返す。
    どのダイヤのデータにもこの名前は無いので、どのデータでも「平」「土」をそのまま返し、
@@ -4388,7 +4428,7 @@ function _updateTodayPreview(){
     return;
   }
   const noteHtml=(slot.n?`<div class="today-note">📌 ${slot.n}</div>`:'')+parkLine(v, dt, 'park-line today-park');   // 構内に停めてよい日（2026-12-28）
-  box.innerHTML=`${cgStampHtml(toISO(today), v)}<div class="today-head"><b>${v}番ダイヤ</b> ／ ${m}/${d}（${dtLabel}）</div>
+  box.innerHTML=`${cgStampHtml(toISO(today), v)}<div class="today-head"><b>${v}番ダイヤ</b> ／ ${m}/${d}（${dtLabel}）${univTagHtml(toISO(today), slot, 'today-univ')}</div>
     ${timeBoxHtml(slot,'tb-today')}${noteHtml}${dutyCarryHtml()}`;
 }
 
@@ -5930,7 +5970,7 @@ function otTodayHtml(v,m,d,dtLabel,r){
     : '<span class="today-badge sub">⏱ '+({振替:'振替', 減便:'減便'}[otSubWord(r)] || '代走あり')+'</span>';
   let h='<div class="off-wrap">'
       + stampHtml(toISO(dd0), !slot0 && !und0)
-      + '<div class="today-head"><b>'+m+'/'+d+'（'+dtLabel+'）</b>'+badge+'</div>'
+      + '<div class="today-head"><b>'+m+'/'+d+'（'+dtLabel+'）</b>'+badge+univTagHtml(toISO(dd0), slot0, 'today-univ')+'</div>'
       + otActualBoxHtml(r, dd0, v, slot0, 'tb-today');
 
   h+='<div class="today-note">⏱ 時間外 '+otFmt(r.min)
@@ -6937,7 +6977,7 @@ const PUSH_BAR_KEY  = 'a-push-bar';     // どの版のときに帯を閉じた�
 const PUSH_FAIL_KEY = 'a-push-fail';    // 預け直しに続けて失敗した回数
 /* 案内を出し分けるための版。sw.js の版と合わせて上げる。
    これが変わると「更新された」とみなして、もう一度だけ案内を出す。 */
-const APP_VERSION   = 'v418';
+const APP_VERSION   = 'v419';
 const PUSH_SYNC_KEY = 'a-push-synced';  // 最後に預け直した日
 
 /* 宛先をサーバーに預ける（すでにあれば上書き） */
@@ -11968,7 +12008,7 @@ function dayCardHtml(r){
       ${stampHtml(r.iso, !r.slot)}
       <div class="day-header">
         <div class="${dateClass}">${r.m}/${r.d}（${r.dw}）${r.hol?'🎌':''}</div>
-        <div class="${badgeClass}">${badgeText}</div>
+        <div class="day-tags">${univTagHtml(r.iso, isOff ? null : r.slot)}<div class="${badgeClass}">${badgeText}</div></div>
       </div>
       ${NAV_ON
         ? `<div class="day-dial has-nav">${r.dn}<span> 番</span>${cgStampHtml(r.iso, r.dn)}<button class="dial-nav-btn" data-iso="${r.iso}" data-dial="${r.dn}" data-dt="${r.dt}" data-off="${isOff?1:0}"${navPvAvail(r.iso, r.dn, r.dt, isOff)?'':' style="display:none"'} onclick="openNavPreview('${r.iso}',${r.dn})">🧭 ダイヤ内容</button></div>`
@@ -14323,6 +14363,7 @@ function openRcDetail(iso){
     html+=`<div class="rcd-row"><span class="lbl">出退勤時間</span><span class="val">時刻未定</span></div>`;
     if(und.n) html+=`<div class="rcd-note">📌 ${escapeHtml(und.n)}</div>`;
   }else{
+    { const ut=univTagHtml(iso, r.slot); if(ut) html+=`<div class="rcd-univ">${ut}</div>`; }   // 近大の形（2026-12-29）
     html+=`<div class="rcd-row"><span class="lbl">出退勤時間</span><span class="val">${formatDisplayTime(r.slot.o)}</span></div>`;
     html+=`<div class="rcd-row"><span class="lbl">労働時間</span><span class="val">${formatDisplayLabor(r.slot.w)}</span></div>`;
     if(r.slot.n) html+=`<div class="rcd-note">📌 ${escapeHtml(r.slot.n)}</div>`;
