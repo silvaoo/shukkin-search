@@ -17,6 +17,7 @@ const CACHE_FILES = [
     './logs.html',      // 更新履歴。別ファイルに分けてある
 {{SW_DIA_LINE}}
     './mascot.png',
+    './images/newyear-2027.jpg',   // 年賀状。圏外でも絵が出るように（2027/1/4 以降に外す）
     './icons/icon-192.png',
     './manifest.json',
     './qr.js',          // QRコードの部品。圏外でも共有画面が出せるように

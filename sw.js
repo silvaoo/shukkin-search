@@ -10,7 +10,7 @@
 
 // キャッシュ名にバージョンを入れておき、更新のたびにこの値を変えることで
 // 新しいService Workerが「更新あり」と判定されるようにする
-const CACHE_VERSION = 'a-shukkin-v419';
+const CACHE_VERSION = 'a-shukkin-v420';
 const CACHE_FILES = [
     './',
     './index.html',
@@ -18,6 +18,7 @@ const CACHE_FILES = [
     './dia-a.json',        // ダイヤのデータ。圏外でも使えるよう控えておく
     './trips-a.json',     // 今日のナビの行程。圏外でも使えるよう控えておく
     './mascot.png',
+    './images/newyear-2027.jpg',   // 年賀状。圏外でも絵が出るように（2027/1/4 以降に外す）
     './icons/icon-192.png',
     './manifest.json',
     './qr.js',          // QRコードの部品。圏外でも共有画面が出せるように

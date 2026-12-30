@@ -6855,6 +6855,7 @@ function updateClock(){
     if(df && df.value===window._clockDay) df.value=toISO(t); // 未変更なら開始日も今日に更新
   }
   window._clockDay=key;
+  try{ nyDayCheck(); }catch(e){}   // 三が日の年賀状（開きっぱなしの時）
 }
 
 /* ==== オフライン対応 (Service Worker) ====
@@ -7496,6 +7497,13 @@ function initSW(){
     /* 時間外先取り検索のリンク・返事で開いた時は読み込み直さない（初めて開いた人だと、見ている途中で画面が消えるため）。
        新しい版は次に開いた時に使われる */
     if(xtUrlParam('xt') || xtUrlParam('xtok')) return;
+    /* 年賀状を出した後は読み込み直さない。初めて開いた端末で、出ている年賀状が勝手に消えていた（2026-12-30）。
+       画面はいつも先にネットから取っているので、もう新しい版になっている。更新の帯だけ片付ける */
+    if(window._nyShown){
+      const ub=document.getElementById('update-banner');
+      if(ub && ub.style.display==='block'){ ub.style.display='none'; document.body.style.paddingTop=''; }
+      return;
+    }
     refreshing=true; window.location.reload();
   });
 }
@@ -7611,15 +7619,12 @@ async function loadNews(){
     NEWS_ITEMS=Array.isArray(data.items)
       ? data.items.filter(x=>x&&x.fileId&&(!x.until||String(x.until)>=today)
                           &&(!Array.isArray(x.apps)||!x.apps.length||x.apps.indexOf(me)>=0)) : [];
-    /* 三が日はお知らせが無くてもバナーを出す（タップで年賀状。2026-12-13 つとむーんTさんより
-       「三が日くらいはトップページにお知らせがありますバナーも出して、あの年賀状を見せたい」） */
-    if(NEWS_ITEMS.length>0 || nyDaysNow()){
+    if(NEWS_ITEMS.length>0){
       const b=document.getElementById('news-banner');
       if(b)b.style.display='';
     }
   }catch(e){
-    /* 圏外や通信失敗の時は黙って何もしない(バナーを出さないだけ)。三が日は年賀状のためにバナーを出す */
-    try{ if(nyDaysNow()){ const b=document.getElementById('news-banner'); if(b)b.style.display=''; } }catch(e2){}
+    /* 圏外や通信失敗の時は黙って何もしない(バナーを出さないだけ) */
   }
 }
 
@@ -7633,8 +7638,7 @@ function handleNewsClick(){
     b.style.display='none';                 // 帯は消して、中身を出す
     b._bursting=false;
     try{
-      if(nyDaysNow()) showNewYear(true);    // 三が日は年賀状（ほかのお知らせは閉じた後に）
-      else openNewsModal();
+      openNewsModal();
     }catch(e){ showToast('⚠ 画面を開けません: '+e.message); }
   },900);
 }
@@ -15082,23 +15086,21 @@ window.onload=async function(){
     }
   }catch(e){}
   // 年賀状（2026-12-13 つとむーんTさんより）
-  //  ・年明けの通知（2027-01-01 0:00）をタップして来た時
-  //  ・1/1〜1/3 の間は、アプリを開くたびに何度でも（「1日〜3日まで何度も表示させて」）
+  //  ・1/1〜1/3 の間は、アプリを開くたび・読み込み直すたびに何度でも（「次回から表示しない」を押すまで）
   //    時間外先取りのリンク・返事・共有から開いた時は、その画面のじゃまをしないよう出さない
+  //  ・?ny=2027 は、年が明ける前のお試し用。元日と同じ出方をする。
+  //    印はURLに残すので、読み込み直してもまた出る（2026-12-30 つとむーんTさんより）
   try{
-    const nyTap=/[?&]ny=2027(&|$)/.test(bootSearch);
-    const nyT=Date.now(), nyDays=(nyT>=Date.parse('2027-01-01T00:00:00+09:00') && nyT<Date.parse('2027-01-04T00:00:00+09:00'));
+    const nyTap=/[?&]ny=2027(&|$)/.test(bootSearch), nyDays=nyDaysNow();
     const nyPlain=!bootSearch && !/xt/.test(bootHash);
     /* 「次回から表示しない」を押した人には、開いた時に出さない（2026-12-21 つとむーんTさんより）。
        覚えるのは三が日の間だけで、1/4 以降に開いた時に自動で消す（来年の年賀状のじゃまをしない） */
     let nyHide=false;
     try{
-      if(nyT>=Date.parse('2027-01-04T00:00:00+09:00')) localStorage.removeItem(NY_HIDE_KEY);
-      else nyHide = localStorage.getItem(NY_HIDE_KEY)==='1';
+      if(Date.now()>=Date.parse('2027-01-04T00:00:00+09:00')) localStorage.removeItem(NY_HIDE_KEY);
+      nyHide = (nyDays ? localStorage : sessionStorage).getItem(NY_HIDE_KEY)==='1';
     }catch(e){}
-    if(nyTap) setTimeout(function(){ showNewYear(false); }, 1100);                  // 通知をタップして来た時はいつも出す
-    else if(nyDays && nyPlain && !nyHide) setTimeout(function(){ showNewYear('auto'); }, 1100);   // 起動の絵が消えてから
-    if(nyTap) history.replaceState(null,'',location.pathname);        // 印はURLから消しておく
+    if((nyTap || (nyDays && nyPlain)) && !nyHide) setTimeout(showNewYear, 1100);   // 起動の絵が消えてから
   }catch(e){}
   // 一斉通知に付けたドライブの画像をタップして来た時は、その画像を出す（2026-12-13 お知らせ送信アプリから選べる）
   try{
@@ -15122,31 +15124,47 @@ function nyDaysNow(){
   const t=Date.now();
   return t>=Date.parse('2027-01-01T00:00:00+09:00') && t<Date.parse('2027-01-04T00:00:00+09:00');
 }
-/* 年賀状（年明けの通知をタップした時・1/1〜1/3 にアプリを開いた時・三が日のお知らせバナーをタップした時。2026-12-13）
-   fromBanner：お知らせバナーから来た時。ほかのお知らせもあれば、閉じた後にそれも出す */
+/* 年賀状（1/1〜1/3 にアプリを開いた時。2026-12-13）
+   三が日にお知らせの帯からも出していたが、開けば出るので要らないと、つとむーんTさんより（2026-12-30 に外した）。
+   帯は、本物のお知らせがある時だけ、ふだんどおり出る */
 const NY_HIDE_KEY='{{ID}}-ny-hide-2027';   // 「次回から表示しない」の印（三が日の間だけ。1/4 以降に開くと消す）
-function showNewYear(fromBanner){
+function showNewYear(){
   if(document.getElementById('nyCard')) return;
+  window._nyShown=true;   // このあとの自動の読み込み直しを止める（initSW）
   const d=document.createElement('div');
   d.id='nyCard'; d.className='ny-card';
-  d._then=!!(fromBanner===true && NEWS_ITEMS.length);
   d.innerHTML='<div class="ny-in"><img src="images/newyear-2027.jpg" alt="あけましておめでとうございます 2027 本年もよろしくお願いいたします">'
     +'<button onclick="closeNewYear()">🎍 今年もよろしく！（閉じる）</button>'
-    +(fromBanner==='auto' ? '<button class="ny-hide" onclick="hideNewYear()">次回から表示しない</button>' : '')   // 開いた時に勝手に出た時だけ
+    +'<button class="ny-hide" onclick="hideNewYear()">次回から表示しない</button>'
     +'</div>';
   d.addEventListener('click', function(e){ if(e.target===d) closeNewYear(); });   // 外側をタップしても閉じる
   document.body.appendChild(d);
   requestAnimationFrame(function(){ d.classList.add('on'); });
 }
+/* 前の日から開きっぱなしのアプリに戻った時も、三が日は年賀状を出す（2026-12-30 つとむーんTさん「年明けに確実に出てくるか心配」）。
+   時計（updateClock）から毎秒呼ばれる。画面を見ている間に0時を過ぎた時も同じ。
+   出すのはその日の1回だけ。開き直した時は、今までどおり毎回出る（起動の所） */
+function nyDayCheck(){
+  const d=new Date(), k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  if(!window._nyDay){ window._nyDay=k; return; }          // 開いた日の分は、起動の所で出している
+  if(window._nyDay===k || document.hidden) return;
+  window._nyDay=k;
+  if(!nyDaysNow()) return;
+  if(xtUrlParam('xt') || xtUrlParam('xtok') || document.querySelector('.xt-modal.active')) return;   // 時間外先取りの途中はじゃましない
+  let hide=false; try{ hide=localStorage.getItem(NY_HIDE_KEY)==='1'; }catch(e){}
+  if(!hide) showNewYear();
+}
 function hideNewYear(){
-  try{ localStorage.setItem(NY_HIDE_KEY,'1'); }catch(e){}
+  /* 年が明ける前のお試し（?ny=2027）で押した分は、その画面を閉じるまでしか覚えない。元日に出なくなると困るため */
+  const real=nyDaysNow();
+  try{ (real ? localStorage : sessionStorage).setItem(NY_HIDE_KEY,'1'); }catch(e){}
   closeNewYear();
-  showToast('次からは開いても出しません（上のお知らせの帯を押せば、また見られます）');
+  showToast(real ? '次からは開いても出しません'
+                 : '次からは出しません（お試しなので、元日にはちゃんと出ます）');
 }
 function closeNewYear(){
   const d=document.getElementById('nyCard'); if(!d) return;
   d.classList.remove('on'); setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 320);
-  if(d._then) setTimeout(function(){ try{ openNewsModal(); }catch(e){} }, 340);   // ほかのお知らせも続けて
 }
 function hideLaunchSplash(){var s=document.getElementById('launch-splash');if(!s||s.classList.contains('hide'))return;s.classList.add('hide');setTimeout(function(){s.style.display='none';},450);}
 (function(){window.addEventListener('load',function(){setTimeout(hideLaunchSplash,1000);loadNews();});setTimeout(hideLaunchSplash,3000);})();
