@@ -1952,4 +1952,9 @@ apps.json の NEXT_REV / NEXT_JSON
   なので「次回から表示しない」を押した人には、もう出す所が無い。
 - 公開は6つ同時（つとむーんTさんより。北大和Ｃも使っている乗務員がいるので、Ｃだけ先に試すのはしない）。
 - 試し方：Chrome は時計を差し替えて、iPhone と同じ系統の WebKit（webkit2gtk-driver）は faketime で時計を進めて試した。控えの保存を遅らせると①が再現する。
-- 2027/1/4 以降に外すもの：master.html の showNewYear・hideNewYear・closeNewYear・nyDaysNow・nyDayCheck（updateClock の呼び出しも）・NY_HIDE_KEY・起動の所・initSW の _nyShown・.ny- の CSS、master-sw.js の控えの1行、6つの images/newyear-2027.jpg。
+- **年賀状のコードは外さない**（同日、つとむーんTさんより「年賀状機能は毎年やりたいので置いといて。出る画像は毎年変える」）。上の 12/13・12/21 の「1/4 以降に片付ける」「消してよい」は取り消し。
+  1/4 になれば日付で自然に止まる（時計を 1/4 にして確かめた）。
+- 年が明けて落ち着いたら：年を1か所（例 NY_YEAR）で持つ形に直す。いま 2027 と直接書いてある所：
+  master.html の nyDaysNow の2つの日付・NY_HIDE_KEY・showNewYear の画像の名前・起動の所（?ny=2027 と、印を消す日付）、master-sw.js の控えの1行、6つの images/newyear-2027.jpg。
+  その年の絵がまだ無いのに出てしまわないよう、年は自動で進めず、絵を入れた時に手で変える。
+- 毎年12月：絵（images/newyear-<年>.jpg を6つ全部）→ 年を変える → build → 時計を 12/31・1/1・1/3・1/4 にして試す → 6つ同時に公開。
