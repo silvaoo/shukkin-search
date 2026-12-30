@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       title:
-        description: 'タイトル（例: 営業所からの連絡）'
-        required: true
-        default: '📢 お知らせ'
+        description: 'タイトル（省略可。例: 営業所からの連絡）。空なら見出しは「🚌 出退勤検索くん」'
+        required: false
+        default: ''
       body:
         description: '本文'
         required: true

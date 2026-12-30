@@ -87,7 +87,8 @@ async function sendOne(at, token, title, body, link) {
       message: {
         token,
         // link：タップした時にアプリに付ける印（2026-12-13〜。無ければ今までどおりアプリが開くだけ）
-        data: link ? { title, body, tag: 'shukkin-news', link } : { title, body, tag: 'shukkin-news' },
+        // title：空なら付けない。受け取る側（firebase-messaging-sw.js）が見出しに「🚌 出退勤検索くん」を出す（2026-12-30）
+        data: Object.assign({ body, tag: 'shukkin-news' }, title ? { title } : {}, link ? { link } : {}),
         webpush: { headers: { Urgency: 'high', TTL: '86400' } }
       }
     })
@@ -110,7 +111,6 @@ async function sendOne(at, token, title, body, link) {
   console.log('=== お知らせの一斉送信 ===\n');
   if (linkRaw && !link) throw new Error('タップした時の印の形が違います: ' + linkRaw);
 
-  if (!title) throw new Error('タイトルが空です');
   if (!body)  throw new Error('本文が空です');
 
   // 対象アプリ。空欄またはallなら全部
@@ -128,7 +128,7 @@ async function sendOne(at, token, title, body, link) {
   }
 
   console.log('対象ダイヤ:', apps.map((a) => APP_NAMES[a]).join('、'));
-  console.log('タイトル  :', title);
+  console.log('タイトル  :', title || '（なし。見出しは「🚌 出退勤検索くん」）');
   console.log('本文      :');
   body.split('\n').forEach((l) => console.log('    ' + l));
   console.log('タップ    :', link === '?ny=2027' ? '年賀状を出す'

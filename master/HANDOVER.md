@@ -1958,3 +1958,8 @@ apps.json の NEXT_REV / NEXT_JSON
   master.html の nyDaysNow の2つの日付・NY_HIDE_KEY・showNewYear の画像の名前・起動の所（?ny=2027 と、印を消す日付）、master-sw.js の控えの1行、6つの images/newyear-2027.jpg。
   その年の絵がまだ無いのに出てしまわないよう、年は自動で進めず、絵を入れた時に手で変える。
 - 毎年12月：絵（images/newyear-<年>.jpg を6つ全部）→ 年を変える → build → 時計を 12/31・1/1・1/3・1/4 にして試す → 6つ同時に公開。
+
+## 2026-12-30 一斉通知はタイトル無しでも送れる（お知らせ送信くん）
+- つとむーんTさんより「タイトル無しでも送信できるように」。大晦日の挨拶（一斉通知）を送るため。
+- 直した所：shukkin-admin の index.html（空でも止めない・見本の見出し・確かめの文と履歴は「（タイトルなし）」）、send-news.yml（title を必須から外し、既定も空に）、send-news.js（空なら title を付けずに送る）。
+- 受け取る側（6つの firebase-messaging-sw.js）は直していない。もともと title が無ければ「🚌 出退勤検索くん」を出す作り。通知は見出しを空にできないため。
