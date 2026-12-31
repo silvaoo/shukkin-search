@@ -439,6 +439,9 @@ body.light #todayPreviewBox > .cg-stamp { background:#fdecec; }
 .nav-row.now.now-blink { animation:rvHitBlink .5s ease-in-out 0s 6 alternate !important; }
 .nav-row .now-tag { flex:none; margin-left:auto; margin-right:4px; padding:1px 7px; border-radius:999px; background:#ff5a1f; color:#fff;
   font-size:calc(11px * var(--fs, 1)); font-weight:900; font-style:normal; white-space:nowrap; }
+/* まだ始まっていない便の札は、文字が長いので行の上に置く（便の名前の幅を取らない。2026-12-31） */
+.nav-row.now.lead { position:relative; padding-top:calc(29px * var(--fs, 1)); }
+.nav-row.now.lead .now-tag { position:absolute; top:calc(7px * var(--fs, 1)); left:8px; margin:0; font-size:calc(12px * var(--fs, 1)); }
 @media (prefers-reduced-motion: reduce) { .nav-row.now.now-blink { animation:none !important; } }
 .nav-row.has-st { cursor:pointer; }
 .nav-row .st-b { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #9cc9ad; border-radius:6px;
@@ -3305,7 +3308,7 @@ try{ if(localStorage.getItem('{{ID}}-theme')==='light') document.body.classList.
             <li>番号の横の<b>銀色の「ダイヤ内容」</b>を押す</li>
             <li>出勤・退勤、最初の便、<b>便の一覧</b>（発車・到着・行き先・系統）が出る</li>
             <li>今日なら<b>「出勤まであと何分」</b>も出る</li>
-            <li>今日の欄から開くと、<b>今の時間帯の行</b>（走っている便・休憩中・次の便）が<b>黄色とオレンジの縁</b>になって<b>「◀ いま」</b>が付き、そこまで自動でゆっくりスクロールします（途中で画面に触れると止まります）<span class="bk-new" data-new="2026-12-28">NEW</span></li>
+            <li>今日の欄から開くと、<b>今の時間帯の行</b>（走っている便・休憩中）が<b>黄色とオレンジの縁</b>になって<b>「◀ いま」</b>が付き、そこまで自動でゆっくりスクロールします。乗務の前なら、最初の便に<b>「▼ ここからスタート」</b>が付きます（途中で画面に触れると止まります）<span class="bk-new" data-new="2026-12-28">NEW</span></li>
             <li>便の右の<b>「🚏 バス停 ▼」</b>を押すと、その便の<b>途中のバス停と時刻</b>が開く（もう一度押すと閉じる）</li>
           </ol>
           <img class="bk-img" onclick="showImgViewer(this.src)" src="images/guide-nav.jpg" alt="ダイヤ内容" loading="lazy" onerror="this.style.display='none'">
@@ -14268,16 +14271,27 @@ function renderNav(){
   const keep=navKeepState(lb);
   lb.innerHTML=L+'</div>';
   navApplyState(lb, keep);
-  if(!pv) navMarkNow(lb, nm, curTrip, nextTrip);
+  if(!pv){
+    /* まだ始まっていない便に「いま」は付けない（2026-12-31 つとむーんTさんより「乗務の前に いま はおかしい。ここからスタート のほうが合う」）。
+       乗務の前＝ここからスタート、中間解放の間（後半の最初の便）＝後半はここから、折り返しなどの待ち＝次はここから */
+    let lead='次はここから';
+    if(nm < navMin(first.d)) lead='ここからスタート';
+    else if(nextTrip && pl.io && pl.io.in.length>1){
+      const h2=navMin(pl.io.in[1]), nd=navMin(nextTrip.d);
+      if(nd>=h2 && !trips.some(function(x){ const d=navMin(x.d); return d>=h2 && d<nd && !x.k; })) lead='後半はここから';
+    }
+    navMarkNow(lb, nm, curTrip, nextTrip, lead);
+  }
 }
 
 /* ==== ダイヤ内容の「いま」の行（2026-12-28 乗務員さんより） ====
    今の時間帯の行を、逆引きで見つけた便と同じ黄色＋オレンジの縁にして「◀ いま」を付ける。
-   走っている便 → その便、休憩中 → その休憩の行、それ以外（乗務の前・折り返し・中間解放）→ 次の便。乗務が終わったら付けない。
+   走っている便 → その便、休憩中 → その休憩の行に「◀ いま」。
+   それ以外（乗務の前・折り返し・中間解放）→ 次の便の上に「▼ ここからスタート」など（lead）。乗務が終わったら付けない。
    開いた時だけ、そこまでゆっくり自動でスクロールして点滅（クイック検索の自動スクロールより少しゆっくり）。
    指で画面に触れたら、スクロールはそこで止める */
 let _navNowGo=false, _navNowAnim=0, _navNowBlinkTo=0;
-function navMarkNow(lb, nm, curTrip, nextTrip){
+function navMarkNow(lb, nm, curTrip, nextTrip, lead){
   const rows=[].slice.call(lb.querySelectorAll('.nav-row'));
   const tm=function(r){ return ((r.querySelector('.tm')||{}).textContent||'').trim(); };
   let t=null;
@@ -14287,11 +14301,13 @@ function navMarkNow(lb, nm, curTrip, nextTrip){
     const p=tm(r).split('→'), a=navMin(p[0]), b=navMin(p[1]);
     return a!=null && b!=null && a<=nm && nm<b;
   }) || null;
-  if(!t && nextTrip) t=rows.find(function(r){ return !r.classList.contains('rest') && tm(r)===nextTrip.d+'→'+nextTrip.a; }) || null;
+  let isNext=false;
+  if(!t && nextTrip){ t=rows.find(function(r){ return !r.classList.contains('rest') && tm(r)===nextTrip.d+'→'+nextTrip.a; }) || null; isNext=!!t; }
   const go=_navNowGo; _navNowGo=false;
   if(!t) return;
   t.classList.add('now');
-  const tg=document.createElement('span'); tg.className='now-tag'; tg.textContent='◀ いま'; t.appendChild(tg);
+  if(isNext) t.classList.add('lead');
+  const tg=document.createElement('span'); tg.className='now-tag'; tg.textContent=isNext ? '▼ '+(lead||'次はここから') : '◀ いま'; t.appendChild(tg);
   if(go) _navNowBlinkTo=Date.now()+3000;
   if(Date.now()<_navNowBlinkTo) t.classList.add('now-blink');   // バス停の時刻が届いて出し直した時も点滅を続ける
   if(go) navScrollToRow();
