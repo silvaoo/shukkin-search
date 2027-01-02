@@ -4973,7 +4973,7 @@ function rvOpenNav(code, no, iso, d, a, T, sn, sm){
   if(!IS_MULTI){
     /* ふつうの検索くん（隠しコマンドで出す。2026-12-29）。自分のダイヤはそのまま、ほかのダイヤは行程だけ借りて見る */
     if(code!=='{{ID}}' && !RV_TRIPS[code]){ showToast('このダイヤの行程を読み込めていません'); return; }
-    openNavPreview(iso, no, code==='{{ID}}' ? '' : code);
+    openNavPreview(iso, no, code==='{{ID}}' ? '' : code, true);
     rvPendSt = null;
     if(d) setTimeout(function(){ rvMarkNav(d, a, T, sn, sm); }, 60);
     return;
@@ -4984,7 +4984,7 @@ function rvOpenNav(code, no, iso, d, a, T, sn, sm){
     selectDia(code);
   }
   if(RV_TRIPS[code] && !(NAV && NAV.meta && NAV.meta.code===code)) NAV = RV_TRIPS[code];
-  openNavPreview(iso, no);
+  openNavPreview(iso, no, '', true);
   rvPendSt = null;
   if(d) setTimeout(function(){ rvMarkNav(d, a, T, sn, sm); }, 60);
 }
@@ -13631,7 +13631,8 @@ function navStoreGet(key, def){
 }
 function navStoreSet(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){} }
 /* スペシャル検索くんでは、ダイヤごとに分けて覚える（番号が同じでも中身が違うため） */
-function navAltKey(iso){ return '{{ID}}-nav-alt-'+(IS_MULTI ? CUR_DIA+'-' : (navForeign() ? navForeign()+'-' : ''))+iso; }
+/* solo：逆引きから見ている番号の形は、自分のその日の形とは別に覚える（2027-01-02） */
+function navAltKey(iso, solo){ return '{{ID}}-nav-alt-'+(IS_MULTI ? CUR_DIA+'-' : (navForeign() ? navForeign()+'-' : ''))+(solo ? 'rv'+_navPv.dial+'-' : '')+iso; }
 /* ふつうの検索くんで、逆引きからほかのダイヤの行程を見ている時はそのダイヤの code。それ以外は ''（2026-12-29） */
 function navForeign(){ return (!IS_MULTI && _navPv && _navPv.code && _navPv.code!=='{{ID}}') ? _navPv.code : ''; }
 /* 「着いた」をやめたので、前に残した着いた時刻は起動の時に消す（2026-11-25） */
@@ -13653,7 +13654,8 @@ function navPlan(date, dialOverride, dtOv){
   /* 逆引きの結果から、ほかのダイヤの行程を見る時（ふつうの検索くん。2026-12-29）。自分の記録は混ぜない */
   const fc = navForeign();
   if(!fc && !(v>=1 && v<=CUR_MAX)) return {err:'先に「今日は ◯ 番ダイヤ」に番号を入れてください'};
-  const rec = (dtOv || fc) ? null : otLoad()[iso];
+  const solo = !!(dialOverride && _navPv && _navPv.solo && _navPv.iso===iso && String(_navPv.dial)===String(v));   // 逆引きから開いた番号
+  const rec = (dtOv || fc || solo) ? null : otLoad()[iso];
   if(otIsLeave(rec)) return {err:(dialOverride ? 'この日' : '今日')+'は年休です。ゆっくり休んでください'};
   const pieces=[], rinji=[]; let other=false;
   if(otIsRest(rec)){
@@ -13687,7 +13689,7 @@ function navPlan(date, dialOverride, dtOv){
   pieces.forEach(function(pc, i){ pc.pk=i; if(!pc.src) pc.src=NAV; });
   /* 形違い（近大通常／休暇中、ふれあいセンター休業日 など）。どれを使うかは日ごとに覚える。
      以前の true（2つ目の形）もそのまま読めるようにしておく */
-  const sv = navStoreGet(navAltKey(iso), null);
+  const sv = navStoreGet(navAltKey(iso, solo), null);
   let sel = (sv===true) ? 1 : (typeof sv==='number' ? sv : 0);
   const autoSel = (sv===null);   // その日まだ選んでいなければ、近大の休みに合わせて選ぶ（2026-11-20）
   let varLabels=null, items=[], off=true, io=null, nodata='';
@@ -13944,9 +13946,11 @@ function navNextHtml(today){
   }
   return skip ? '<div class="nav-next">'+skip+'</div>' : '';
 }
-function openNavPreview(iso, dial, code){
+/* solo：ダイヤ逆引き検索くんから開いた時。見たいのはその番号のダイヤなので、自分の代走・年休などの記録は混ぜない
+   （2027-01-02 つとむーんTさんより「70番の内容を見たいのに、今走っている22番が入っている」） */
+function openNavPreview(iso, dial, code, solo){
   if(!navRevOk()){ showToast('このダイヤの行程のデータがありません'); return; }
-  _navPv = {iso:iso, dial:parseInt(dial,10), code:code||''}; _navDt = null; _navFromLive = false;
+  _navPv = {iso:iso, dial:parseInt(dial,10), code:code||'', solo:!!solo}; _navDt = null; _navFromLive = false;
   navClearList();
   clearInterval(_navTimer); _navTimer=null;
   navSetTitle('🧭 ダイヤ内容');
@@ -14012,7 +14016,7 @@ function navSetDt(t){
   document.getElementById('navModal').scrollTop = 0;
 }
 function navSetAlt(i){
-  navStoreSet(navAltKey(_navPv ? _navPv.iso : toISO(dutyDate())), i);
+  navStoreSet(navAltKey(_navPv ? _navPv.iso : toISO(dutyDate()), !!(_navPv && _navPv.solo)), i);
   renderNav();
 }
 /* 代走で入れた14番（奈良学園）の形を、ナビから選び直す（2026-11-04）。
@@ -14153,7 +14157,7 @@ function renderNav(){
     if(nv) h+='<div class="nav-then">⚠ 経由に注意する便が <b>'+nv+'本</b> あります（下の一覧の色の付いた便）</div>';
     /* 今日の分なら、いまの状況（今日のナビ）へすぐ切り替えられるようにする */
     const tv=parseInt((document.getElementById('todayInput')||{}).value,10);
-    if(pv.iso===todayIso && tv===pv.dial && !fgn){
+    if(pv.iso===todayIso && tv===pv.dial && !fgn && !(pv.solo && otLoad()[pv.iso])){   // 逆引きで見ている時、自分の今日が代走などなら出さない
       h+='<div class="nav-acts"><button class="nav-btn2" onclick="openNav()">🧭 いまの状況を見る</button></div>';
     }
   }else if(nm < navMin(first.d)){
