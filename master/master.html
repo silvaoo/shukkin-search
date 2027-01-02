@@ -685,6 +685,9 @@ body.light .dial-nav-btn, body.light .dial-row-nav, .rcd-dial .dial-nav-btn, .rc
 .rc-detail.active { display: flex; }
 /* 長押しでのぞいている間（指を離すと消える）。押せないボタンは隠す */
 .rc-detail.peek button { display: none !important; }
+/* iPhoneは約0.5秒で「字の選択」も始まる。指の下に出たこの画面の字が選ばれて、字だけ浮いた変な絵になることがあった
+   （2027-01-02 つとむーんTさんの写真）。のぞいている間は、選べない・指が当たらないようにする */
+.rc-detail.peek, .rc-detail.peek * { pointer-events: none !important; user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none !important; }
 .rc-detail.peek .rc-detail-box::after { content: '指を離すと閉じます'; display: block; margin-top: 12px; text-align: center;
   font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: #6b7080; }
 .rc-detail-box {
@@ -12737,13 +12740,15 @@ function initRcLongPress(){
     stop(); _rcLpUp=0;                                     // 新しく触った分の「押した」は捨てない
     if(e.touches.length!==1) return;                       // 2本指（拡大）は対象外
     _rcLpOn=false;
+    if(pk.classList.contains('peek')){ closeRcDetail(); return; }   // 離したことを受け取れずに残った時は、次に触ったら消す
     const el=e.target, c=el.closest ? el.closest('.rescal-grid .cal-day[onclick]') : null;
     if(!c) return;
     x0=e.touches[0].clientX; y0=yy=e.touches[0].clientY;
     tm=setTimeout(function(){
-      tm=null; _rcLpOn=true; c.click();
-      if(!pk.classList.contains('active')){ _rcLpOn=false; return; }
-      pk.classList.add('peek');
+      tm=null; _rcLpOn=true;
+      pk.classList.add('peek');                            // 出す前に付ける（出た瞬間から、字の選択の対象にしない）
+      c.click();
+      if(!pk.classList.contains('active')){ _rcLpOn=false; pk.classList.remove('peek'); return; }
       /* 押している間にカレンダーが描き直されてマスが外れても、離したことが分かるように、触った所に直接付ける */
       el.addEventListener('touchend', end, {once:true, passive:false});
       el.addEventListener('touchcancel', end, {once:true, passive:false});
